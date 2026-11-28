@@ -17,7 +17,8 @@ app.commandLine.appendSwitch("force-device-scale-factor", "1.5"); // 1280x720 wi
 app.whenReady().then(async () => {
   const win = new BrowserWindow({ width: 1280, height: 720, useContentSize: true, show: false, paintWhenInitiallyHidden: true, webPreferences: { backgroundThrottling: false } });
   await win.loadURL(URL + "?render");
-  await win.webContents.executeJavaScript("window.__ready");
+  const timeout = new Promise((_, no) => setTimeout(() => no(new Error("page not ready after 60 s (did the dev server reload it?)")), 60000));
+  await Promise.race([win.webContents.executeJavaScript("window.__ready"), timeout]);
   const n = Math.ceil((await win.webContents.executeJavaScript("window.__duration")) * FPS);
   for (let i = 0; i < n; i++) {
     await win.webContents.executeJavaScript(`window.__seek(${i / FPS})`);
