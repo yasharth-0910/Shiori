@@ -6,13 +6,13 @@ Japanese public tenders are long, dense and written in official-document Japanes
 
 \*Privacy in Shiori means this: the app reads and processes your documents only on your own computer, runs its language model locally, makes no network requests while you work, and sends no telemetry. The only network use is downloading a model, which you start yourself and which sends none of your documents. This describes the shipped app, not how it was built: during development, some public tender documents, including some whose sites reserve rights, were sent to cloud AI services to prepare reference labels (docs/decisions.md, D-111). The app does not call any cloud service.
 
-> Early work in progress. There is no installer yet. You can run it from source (see below).
+> Early release. Download it from **[shiori.yasharth.xyz](https://shiori.yasharth.xyz)** or [GitHub Releases](https://github.com/yasharth-0910/Shiori/releases/latest), or run it from source (see below).
 
-## Demo video
+## Trailer
 
-[![Shiori intro video: reading a Japanese tender in English, with sources](https://img.youtube.com/vi/NeasBmbAPtA/maxresdefault.jpg)](https://youtu.be/NeasBmbAPtA)
+[![Shiori trailer: an answer traced back to its sentence in a Japanese tender](docs/assets/shiori-trailer.jpg)](https://youtu.be/rN87z-pDwtk)
 
-<sub>35 seconds of the desktop app on one public tender (Wakayama Prefecture): open a document, see the fields in English, click one to jump to its source sentence, and search the document when a field is not found. [Watch on YouTube](https://youtu.be/NeasBmbAPtA).</sub>
+<sub>36 seconds, made from real screenshots of the app. [Watch on YouTube](https://youtu.be/rN87z-pDwtk). The original screen recording, 35 seconds of the app on one Wakayama Prefecture tender, is [here](https://youtu.be/NeasBmbAPtA).</sub>
 
 ## Screenshots
 
