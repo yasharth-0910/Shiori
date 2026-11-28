@@ -39,3 +39,6 @@ app/public/
 /build/
 packaging/build/
 app/release/
+
+# Local preview config for the Claude desktop app
+.claude/launch.json

@@ -1,0 +1,17 @@
+{
+  "name": "shiori-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "@fontsource-variable/literata": "^5.3.0",
+    "gsap": "^3.15.1"
+  }
+}

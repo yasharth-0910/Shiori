@@ -1366,3 +1366,15 @@ Decision:
 Alternatives: `"ignore"` for the sidecar's stderr when packaged (the audit's suggestion; not chosen, the task asks for a pipe and a count); `windowsHide` written at each spawn with a source scan for it (rejected: one function is simpler to check).
 Consequences: the sidecar's own event lines (`job_failed`, `translate_failed` and so on) and any Python traceback are no longer visible anywhere, in dev runs too. A sidecar fault shows as an exit code and a line count; to read the lines, run `uv run python -m sidecar` by hand. A log line may be missing for a child stopped as the app quits. Not changed: `core/`, `sidecar/`, the storage files, `EXTRACTOR_VERSION` (0.3.0). Windows behaviour is unverified until an rc build is tried on Windows. W01 stays open (design in `docs/windows_audit.md` section 5).
 
+
+## D-127: A public website in `website/`, separate from the app
+
+Date: 2026-11-29
+Context: Yasharth asked for a project website on Vercel that shows the current status and the roadmap and lets people download the installers without going through GitHub.
+Decision:
+- The site lives in `website/` (Vite, GSAP, Literata font from `@fontsource-variable/literata`, all MIT or OFL). It is a static build; Vercel's Root Directory is `website`. Nothing in `app/`, `core/` or `sidecar/` imports it, and it imports nothing from them.
+- The site may make network requests, the app still may not. It makes one: the GitHub API for the latest release (download links and sizes; the HTML ships with v0.1.2 links so it works without it). The trailer is served from the site; YouTube is only a plain link. No analytics, no cookies, fonts served from the site.
+- It shows the v0.1 test numbers and limits as in the README, with links to the reports, and the D-111 note on how the labels were made.
+- Screenshots and the launch trailer (`website/public/trailer.mp4`) are real captures of the app on the Wakayama notice (open license, credited on the page), made with the dev-only `SHIORI_SHOT*` harness. The trailer is a GSAP timeline (`website/trailer/`) rendered frame by frame in Electron and encoded with ffmpeg. Its opening shows first pages of five open-license tenders outside the test split (Digital Agency c8448fb9, 10be3ae3, 2baf6023; Wakayama 081d2756, 2f2f5bd3; webcheck passed). Its soundtrack (`website/trailer/music.m4a`) is "Forward to the Future" from the ElevenLabs free advertising music library, which states the tracks are royalty free with no copyright claimed; it is cut from 9.653 s so the drums come in as the app window rises, and every scene change sits on the track's bar grid (120 BPM).
+Alternatives: a separate repo (rejected: two places to keep in step); Next.js (rejected: a single static page needs no server).
+Consequences: the roadmap section on the site is hand-written and must be updated with each release. The site lives at shiori.yasharth.xyz: the domain is added in the Vercel dashboard, and Cloudflare DNS has a CNAME `shiori` to `cname.vercel-dns.com` with the proxy off (DNS only), so Vercel can issue the certificate. Site copy is plain English for outside readers and does not cite decision numbers.
