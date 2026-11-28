@@ -279,3 +279,5 @@ Rules for this file: every line cites a decision number (D-NN, `docs/decisions.m
 - 2026-11-28 (D-126): Windows audit W03 and U1 fixed in `app/` (`child.ts`: no console window, sidecar stderr counted and never logged). The sidecar's log lines are no longer visible, in dev runs too. W01 is a design only. Not run on Windows.
 
 - 2026-11-28 (D-125): measurement plan written (`docs/measurement_plan.md`). Plan change: Phase 6 now waits on its gates, not on D-10, and trains only on filtered Qwen self-distillation. No gate passes yet. Review gates cover open documents only (37 dev, 29 test) and count reviewed rows only. Training data is open documents only (88 from 12 train orgs today).
+
+- 2026-11-29 (D-127): project website in `website/` for Vercel: status, honest test numbers, roadmap, direct downloads from the latest GitHub release, and a launch trailer rendered from fresh real screenshots of the app. Not deployed yet; it will live at shiori.yasharth.xyz.

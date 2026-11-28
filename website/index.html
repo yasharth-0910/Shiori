@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shiori: Japanese tenders, in English, with receipts</title>
+  <meta name="description" content="Shiori is a free desktop app that reads Japanese public tenders on your own computer and tells you what they say in English. Click any answer to see the exact sentence it came from." />
+  <link rel="canonical" href="https://shiori.yasharth.xyz/" />
+  <meta property="og:url" content="https://shiori.yasharth.xyz/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Shiori: Japanese tenders, in English, with receipts" />
+  <meta property="og:description" content="A free desktop app that reads Japanese tenders for you. Every answer links to the sentence it came from, and nothing leaves your computer." />
+  <meta property="og:image" content="https://shiori.yasharth.xyz/og.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#1c1a19" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="ribbon" aria-hidden="true"><span class="ribbon-fill"></span><span class="ribbon-kanji">栞</span></div>
+
+  <header class="nav">
+    <a class="brand" href="#top"><span class="brand-mark" lang="ja">栞</span>Shiori</a>
+    <nav aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#numbers">Numbers</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="https://github.com/yasharth-0910/Shiori">GitHub</a>
+    </nav>
+    <a class="btn btn-small" href="#download">Download</a>
+  </header>
+
+  <main id="main">
+    <!-- Hero: the one orchestrated moment. A real notice, a red box, a thread to the English answer. -->
+    <section class="hero" id="top">
+      <div class="hero-copy">
+        <h1 class="hero-title">
+          <span class="line">Japanese tenders,</span>
+          <span class="line">in English,</span>
+          <span class="line">with receipts.</span>
+        </h1>
+        <p class="lede">Drop in a Japanese tender and Shiori tells you what it says: the deadlines, who can bid, what to send. Click any answer and it shows you the exact sentence it came from. All of it runs on your own computer.</p>
+        <div class="cta">
+          <a class="btn" id="hero-dl" href="https://github.com/yasharth-0910/Shiori/releases/latest">Download Shiori</a>
+          <a class="btn btn-ghost" href="https://github.com/yasharth-0910/Shiori">Source on GitHub</a>
+        </div>
+        <p class="fine" id="hero-fine">Free and open source. Early access.</p>
+      </div>
+
+      <div class="stage" aria-label="Animation: an answer being traced back to its Japanese sentence">
+        <svg class="thread" aria-hidden="true"><path id="thread-path" d="" /></svg>
+        <div class="paper" lang="ja">
+          <p class="doc-head">入　札　公　告</p>
+          <p>令和8年度和歌山県財務会計システム構築委託・運用保守及び機器等賃貸借について、次のとおり<span class="tgt" data-t="2">一般競争入札を行う</span>ので、（略）規定に基づき公告する。</p>
+          <p class="indent"><span class="tgt" data-t="1">令和8年9月15日</span></p>
+          <p>1　一般競争入札に付する事項</p>
+          <p class="indent">（1）事業年度</p>
+          <p class="indent2">令和8年度から令和15年度まで</p>
+          <p class="indent">（2）業務の名称</p>
+          <p class="indent2"><span class="tgt" data-t="0">令和8年度和歌山県財務会計システム構築委託・運用保守及び機器等賃貸借</span></p>
+          <p class="indent">（3）業務の内容</p>
+          <p class="indent2">仕様書による。</p>
+          <span class="hl-box" aria-hidden="true"></span>
+        </div>
+        <article class="field-card" aria-live="polite">
+          <header><span class="f-label">Title</span><span class="chip chip-ok">Verified</span></header>
+          <p class="f-value">Fiscal Year 2026 Wakayama Prefecture Financial Accounting System Construction Entrustment, Operation and Maintenance, and Equipment and Other Lease</p>
+          <p class="f-meta"><span class="f-mt">Machine translation</span><span class="f-page">p. 1</span></p>
+        </article>
+        <p class="stage-note">Real lines and real answers from a 2026 Wakayama Prefecture tender.</p>
+      </div>
+    </section>
+
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track" lang="ja">
+        <span>入札公告 <i>tender notice</i></span><span>入札説明書 <i>bid instructions</i></span><span>仕様書 <i>specification</i></span><span>提出期限 <i>submission deadline</i></span><span>令和8年 <i>2026</i></span><span>一般競争入札 <i>open competitive bidding</i></span><span>業務の名称 <i>project name</i></span>
+        <span>入札公告 <i>tender notice</i></span><span>入札説明書 <i>bid instructions</i></span><span>仕様書 <i>specification</i></span><span>提出期限 <i>submission deadline</i></span><span>令和8年 <i>2026</i></span><span>一般競争入札 <i>open competitive bidding</i></span><span>業務の名称 <i>project name</i></span>
+      </div>
+    </div>
+
+    <!-- Showcase: real screenshots, pinned and stepped through on scroll -->
+    <section class="showcase" id="app">
+      <div class="show-inner">
+        <div class="show-text">
+          <h2>The real app, on a real tender.</h2>
+          <ol class="show-steps">
+            <li class="is-on"><h3>Watch it read</h3><p>You see every step as it happens: which sentences go to the model, and each answer the moment it's checked.</p></li>
+            <li><h3>Get the answers</h3><p>23 fields, each marked Verified, Needs review or Not found. If it can't back an answer up, it says so instead of guessing.</p></li>
+            <li><h3>Check the source</h3><p>Click any answer and the PDF jumps to that page with the sentence boxed in red.</p></li>
+            <li><h3>Never miss a deadline</h3><p>Every date in Japan time and in yours, next to the original wording. Export them to a spreadsheet or your calendar.</p></li>
+          </ol>
+        </div>
+        <div class="window">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Shiori</span></div>
+          <div class="window-shots">
+            <img src="/shots/app/answers.webp" alt="Shiori reading a tender: progress steps on the left, answers appearing live on the right" width="1920" height="1000" />
+            <img src="/shots/app/fields.webp" alt="The Fields tab: 12 Verified, 3 Needs review, 8 Not found, with the title, issuer and notice date in English" width="1920" height="1000" loading="lazy" />
+            <img src="/shots/app/citation.webp" alt="The title answer opened, with its English translation and Japanese source, and the same sentence boxed in red in the PDF" width="1920" height="1000" loading="lazy" />
+            <img src="/shots/app/deadlines.webp" alt="The Deadlines tab: bid by mail 26 Oct 2026 17:00 Japan time and bid in person 27 Oct 2026 14:00, each with local time" width="1920" height="1000" loading="lazy" />
+          </div>
+        </div>
+      </div>
+      <div class="video" id="trailer">
+        <video src="/trailer.mp4" poster="/shots/app/trailer-poster.webp" controls playsinline preload="none" width="1920" height="1080"></video>
+        <p class="fine">A 36 second trailer made from real screenshots. Prefer the raw screen recording? It's <a href="https://youtu.be/NeasBmbAPtA">on YouTube</a>.</p>
+      </div>
+    </section>
+
+    <!-- How it works: a real sequence, so it is numbered -->
+    <section class="how" id="how">
+      <h2>How it avoids making things up.</h2>
+      <div class="how-grid">
+        <svg class="how-thread" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 10 100"><path d="M5 0 V100" /></svg>
+        <ol class="how-steps">
+          <li>
+            <span class="n">1</span>
+            <h3>Cut into sentences</h3>
+            <p>The text is split into sentences using Japanese punctuation rules. Each one gets a number and remembers exactly where it sits on the page.</p>
+          </li>
+          <li>
+            <span class="n">2</span>
+            <h3>Plain code where it can</h3>
+            <p>Dates like 令和8年 (that's 2026), amounts in 万 and 億, and tax wording are handled by tested code, not AI. The local model only does the lists: who can bid, deadlines, and documents to send.</p>
+          </li>
+          <li>
+            <span class="n">3</span>
+            <h3>The model can only point</h3>
+            <p>It doesn't write answers freely. It points at sentence numbers, and code checks that the answer is really in those sentences.</p>
+          </li>
+          <li>
+            <span class="n">4</span>
+            <h3>No proof, no answer</h3>
+            <p>If the check fails, the answer is dropped and you see Not found. An honest blank beats a confident wrong answer.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Privacy: the hanko stamp -->
+    <section class="privacy" id="privacy">
+      <div class="privacy-copy">
+        <h2>Your document stays on your computer.</h2>
+        <p>The window that shows your document can't reach the internet at all. The AI runs on your machine, the logs only keep timings and counts, and there's no tracking of any kind.</p>
+        <p>The only time Shiori goes online is when you download the model the first time (about 5.7 GB). That download sends nothing about you or your documents.</p>
+      </div>
+      <div class="seals">
+        <figure class="seal-card">
+          <div class="seal"><span class="count" data-to="0">0</span></div>
+          <figcaption>connections to the outside world during a full run, checked <span class="count" data-to="103">103</span> times</figcaption>
+          <a class="receipt" href="https://github.com/yasharth-0910/Shiori/blob/main/docs/privacy.md">How this was checked</a>
+        </figure>
+        <figure class="seal-card">
+          <div class="seal"><span class="count" data-to="0">0</span></div>
+          <figcaption>requests made by the window that shows your document</figcaption>
+          <a class="receipt" href="https://github.com/yasharth-0910/Shiori/blob/main/tests/test_app_filter_electron.py">See the test</a>
+        </figure>
+      </div>
+      <p class="footnote">Not yet proven with a full packet capture. And to be upfront: while building Shiori, I used cloud AI on some public tenders to create test answers. The app itself never touches the cloud.</p>
+    </section>
+
+    <!-- Numbers: honest -->
+    <section class="numbers" id="numbers">
+      <h2>The honest numbers.</h2>
+      <p class="sub">From one test on 10 tenders it had never seen, run once, with nothing tweaked afterwards.</p>
+      <div class="bars">
+        <div class="bar" style="--v:88"><div class="bar-head"><span>Pointed at the right sentence</span><b><span class="count" data-to="88">88</span>%</b></div><div class="bar-track"><i></i></div><p>136 of 155 citations were the right sentence.</p></div>
+        <div class="bar" style="--v:43"><div class="bar-head"><span>Got the field right</span><b><span class="count" data-to="43">43</span>%</b></div><div class="bar-track"><i></i></div><p>82 of 190, counting the times Not found was the correct answer.</p></div>
+        <div class="bar warn" style="--v:12"><div class="bar-head"><span>Showed a wrong answer</span><b><span class="count" data-to="12">12</span>%</b></div><div class="bar-track"><i></i></div><p>23 of 190, mostly in the long lists.</p></div>
+        <div class="bar warn" style="--v:50"><div class="bar-head"><span>Said Not found when the answer was there</span><b><span class="count" data-to="50">50</span>%</b></div><div class="bar-track"><i></i></div><p>63 of 126. It plays it too safe right now.</p></div>
+        <div class="bar" style="--v:0"><div class="bar-head"><span>Showed an answer its own source didn't support</span><b><span class="count" data-to="0">0</span>%</b></div><div class="bar-track"><i></i></div><p>0 of 63. The check never let one through.</p></div>
+      </div>
+    </section>
+
+    <!-- Roadmap: horizontal track on desktop -->
+    <section class="roadmap" id="roadmap">
+      <div class="road-head">
+        <h2>Where it is and where it's going.</h2>
+        <p class="sub">Last updated 29 November 2026.</p>
+      </div>
+      <div class="road-viewport">
+        <ol class="road-track">
+          <li class="done"><span class="when">24 Nov 2026</span><h3>v0.1.0 is out</h3><p>Read a tender, get the answers, check every source and export the deadlines.</p></li>
+          <li class="done"><span class="when">24 Nov 2026</span><h3>Installers for every desktop</h3><p>One download for Mac, Windows and Linux.</p></li>
+          <li class="done"><span class="when">26 to 27 Nov</span><h3>v0.1.1 and v0.1.2</h3><p>Tighter privacy: no hidden tracking, no outside calls, no file names in logs.</p></li>
+          <li class="now"><span class="when">Working on it</span><h3>Your Library, saved</h3><p>Keep your documents between sessions, encrypted on your own disk.</p></li>
+          <li class="now"><span class="when">Working on it</span><h3>Windows, fully supported</h3><p>Runs smoothly on everyday Windows laptops, no GPU needed.</p></li>
+          <li class="next"><span class="when">Next</span><h3>Checked by native speakers</h3><p>Every answer reviewed by a fluent Japanese reader.</p></li>
+          <li class="next"><span class="when">Next</span><h3>Sharper lists</h3><p>Better eligibility, deadline and document lists from a model fine-tuned on real tenders.</p></li>
+          <li class="next"><span class="when">Later</span><h3>Scanned PDFs</h3><p>Read scanned tenders too, with built-in text recognition.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Download -->
+    <section class="download" id="download">
+      <h2>Download Shiori <span id="dl-version">0.1.2</span></h2>
+      <p class="sub">The app itself is small. The AI model (about 5.7 GB) downloads the first time you open it, or Shiori can use one you already have.</p>
+      <div class="dl-grid">
+        <a class="dl" data-os="mac-arm" href="https://github.com/yasharth-0910/Shiori/releases/download/v0.1.2/Shiori-0.1.2-mac-arm64.dmg">
+          <b>macOS, Apple Silicon</b><span class="dl-file">.dmg</span><span class="dl-size">168 MB</span><span class="dl-tag">Recommended</span>
+        </a>
+        <a class="dl" data-os="mac-intel" href="https://github.com/yasharth-0910/Shiori/releases/download/v0.1.2/Shiori-0.1.2-mac-x64.dmg">
+          <b>macOS, Intel</b><span class="dl-file">.dmg</span><span class="dl-size">179 MB</span><span class="dl-tag">Beta</span>
+        </a>
+        <a class="dl" data-os="win" href="https://github.com/yasharth-0910/Shiori/releases/download/v0.1.2/Shiori-0.1.2-win-x64.exe">
+          <b>Windows</b><span class="dl-file">.exe</span><span class="dl-size">160 MB</span><span class="dl-tag">Beta</span>
+        </a>
+        <a class="dl" data-os="linux" href="https://github.com/yasharth-0910/Shiori/releases/download/v0.1.2/Shiori-0.1.2-linux-x86_64.AppImage">
+          <b>Linux</b><span class="dl-file">.AppImage</span><span class="dl-size">201 MB</span><span class="dl-tag">Beta</span>
+        </a>
+      </div>
+      <details class="unsigned">
+        <summary>Your computer will warn you the first time. Here's why, and what to click.</summary>
+        <p>Apple and Microsoft charge for developer certificates, and this is a one-person project, so the app isn't signed yet.</p>
+        <p><b>Mac:</b> open the .dmg, drag Shiori into Applications and open it. When macOS stops it, go to System Settings, then Privacy &amp; Security, and click Open Anyway. If it says the app is damaged, run <code>xattr -cr /Applications/Shiori.app</code> in Terminal and try again.</p>
+        <p><b>Windows:</b> if you see "Windows protected your PC", click More info, then Run anyway.</p>
+        <p><b>Linux:</b> run <code>chmod +x Shiori-*.AppImage</code>, then open it. On Ubuntu 22.04 or newer you may need <code>sudo apt install libfuse2</code> first.</p>
+        <p>Want to make sure the file wasn't tampered with? Every release comes with checksums. <a id="dl-release" href="https://github.com/yasharth-0910/Shiori/releases/latest">All files are on GitHub</a>.</p>
+      </details>
+    </section>
+
+    <section class="help">
+      <h2 lang="en">Do you read Japanese?</h2>
+      <p>I'm looking for a native Japanese speaker, or someone with JLPT N1, to check Shiori's answers. Run it on any tender and tell me where the English or the highlighted sentence is off. Nothing would help the project more right now.</p>
+      <div class="cta">
+        <a class="btn" href="https://www.linkedin.com/in/yasharth-singh-b2493b284/">Message me on LinkedIn</a>
+        <a class="btn btn-ghost" href="https://github.com/yasharth-0910/Shiori/issues/new">Open an issue</a>
+        <a class="btn btn-ghost" href="https://buymeacoffee.com/yashaarth/shiori-reading-japanese-tender-documents-english-sources">Buy me a coffee</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p><span lang="ja">栞</span> Shiori is a personal project.</p>
+    <p>Tenders shown on this page are from Wakayama Prefecture and the Digital Agency (2026), used under their open terms of use.</p>
+  </footer>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

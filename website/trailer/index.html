@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Shiori trailer</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+    #fit { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; }
+    #stage {
+      position: relative; width: 1920px; height: 1080px; overflow: hidden; flex: none;
+      background: radial-gradient(120% 90% at 50% 40%, #262220 0%, #1c1a19 55%, #141211 100%);
+      color: #ece4d3; font-family: "Literata Variable", Georgia, serif;
+    }
+    .ja { font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; }
+    .abs { position: absolute; }
+    .center { left: 0; right: 0; text-align: center; }
+    #kanji { top: 250px; font-size: 420px; line-height: 1; }
+    #word { top: 720px; font-size: 64px; letter-spacing: 0.02em; }
+    #ribbon { left: 1640px; top: 0; width: 64px; height: 560px; background: #e2553f; transform-origin: top; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 26px), 0 100%); }
+    .cap { left: 140px; right: 140px; font-size: 86px; font-weight: 450; line-height: 1.08; letter-spacing: -0.02em; }
+    .cap small { display: block; font-size: 38px; color: #a39a89; letter-spacing: 0; margin-top: 22px; font-weight: 400; }
+    .cap .w { display: inline-block; }
+    #pages { inset: 0; perspective: 1800px; }
+    #pages div { position: absolute; left: 1220px; top: 110px; width: 620px; height: 877px; background: #fff center / cover no-repeat; box-shadow: 0 40px 80px -20px rgba(0,0,0,.8); border-radius: 4px; }
+    #win { left: 210px; top: 190px; width: 1500px; height: 823px; border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 80px 160px -40px rgba(0,0,0,.95), 0 0 0 1px #3a3532; transform-origin: 50% 30%; }
+    #bar { height: 42px; background: #ebe6dc; display: flex; align-items: center; gap: 10px; padding: 0 18px; }
+    #bar i { width: 14px; height: 14px; border-radius: 50%; background: #e0574c; }
+    #bar i:nth-child(2) { background: #e5b33d; } #bar i:nth-child(3) { background: #5cb557; }
+    #view { position: relative; width: 1500px; height: 781px; overflow: hidden; }
+    #cam { position: absolute; left: 0; top: 0; width: 1500px; height: 781px; transform-origin: 0 0; }
+    #cam img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+    .ring { position: absolute; border: 5px solid #e2553f; border-radius: 8px; opacity: 0; box-shadow: 0 0 0 9999px rgba(20,18,17,0); }
+    #seal { left: 810px; top: 300px; width: 300px; height: 300px; border-radius: 50%; display: grid; place-items: center; color: #e2553f; font-size: 170px; font-weight: 600;
+      box-shadow: inset 0 0 0 10px #e2553f, inset 0 0 0 22px #1c1a19, inset 0 0 0 28px #e2553f; }
+    #end { inset: 0; display: grid; place-content: center; text-align: center; }
+    #end .k { font-size: 220px; line-height: 1; }
+    #end h1 { font-size: 110px; font-weight: 450; margin: 20px 0 10px; letter-spacing: -0.02em; }
+    #end p { font-size: 40px; color: #a39a89; margin: 6px 0; }
+    #end .url { color: #ece4d3; margin-top: 40px; font-size: 36px; }
+    #credit { left: 140px; bottom: 40px; font-size: 22px; color: #6f675b; }
+  </style>
+</head>
+<body>
+  <div id="fit"><div id="stage">
+    <div id="ribbon" class="abs"></div>
+    <div id="kanji" class="abs center ja">栞</div>
+    <div id="word" class="abs center">Shiori</div>
+
+    <div id="pages" class="abs"><div style="background-image:url(/shots/pages/p0.webp)"></div><div style="background-image:url(/shots/pages/p1.webp)"></div><div style="background-image:url(/shots/pages/p2.webp)"></div><div style="background-image:url(/shots/pages/p3.webp)"></div><div style="background-image:url(/shots/pages/p4.webp)"></div></div>
+
+    <div id="win" class="abs">
+      <div id="bar"><i></i><i></i><i></i></div>
+      <div id="view"><div id="cam">
+        <img data-k="welcome" src="/shots/app/welcome.webp" alt="" />
+        <img data-k="reading" src="/shots/app/reading.webp" alt="" />
+        <img data-k="answers" src="/shots/app/answers.webp" alt="" />
+        <img data-k="fields" src="/shots/app/fields.webp" alt="" />
+        <img data-k="citation" src="/shots/app/citation.webp" alt="" />
+        <img data-k="deadlines" src="/shots/app/deadlines.webp" alt="" />
+        <div class="ring" id="ring"></div>
+      </div></div>
+    </div>
+
+    <div id="c1" class="abs cap" style="top:320px; right:980px; font-size:76px">Japanese tenders are long, dense and written in official Japanese.</div>
+    <div id="c2" class="abs cap" style="top:60px; text-align:center">Shiori reads them for you. In English.</div>
+    <div id="c3" class="abs cap" style="top:60px; text-align:center">The AI runs on your own computer.</div>
+    <div id="c4" class="abs cap" style="top:60px; text-align:center">Verified, Needs review, or Not found.</div>
+    <div id="c5" class="abs cap" style="top:60px; text-align:center">Click one. See the sentence it came from.</div>
+    <div id="c6" class="abs cap" style="top:60px; text-align:center">Deadlines, in Japan time and yours.</div>
+    <div id="c7" class="abs cap" style="top:680px; text-align:center">Nothing leaves your computer.<small>No uploads. No telemetry. The model runs locally.</small></div>
+    <div id="seal" class="abs">0</div>
+
+    <div id="end" class="abs">
+      <div class="k ja">栞</div>
+      <h1>Shiori</h1>
+      <p>Japanese tenders, in English, with receipts.</p>
+      <p>Free for Mac, Windows and Linux.</p>
+      <p class="url" id="url">shiori.yasharth.xyz</p>
+    </div>
+    <div id="credit" class="abs">Real screenshots of Shiori. Tenders: Wakayama Prefecture and the Digital Agency, 2026, used under their open terms of use.</div>
+  </div></div>
+  <script type="module" src="./trailer.js"></script>
+</body>
+</html>
