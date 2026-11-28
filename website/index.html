@@ -9,7 +9,7 @@
   <meta property="og:url" content="https://shiori.yasharth.xyz/" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Shiori: Japanese tenders, in English, with receipts" />
-  <meta property="og:description" content="A free desktop app that reads Japanese tenders for you. Every answer links to the sentence it came from, and nothing leaves your computer." />
+  <meta property="og:description" content="A free desktop app that reads Japanese tenders for you. Every answer links to the sentence it came from, and your documents never leave your computer." />
   <meta property="og:image" content="https://shiori.yasharth.xyz/og.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#1c1a19" />
@@ -143,21 +143,21 @@
       <div class="privacy-copy">
         <h2>Your document stays on your computer.</h2>
         <p>The window that shows your document can't reach the internet at all. The AI runs on your machine, the logs only keep timings and counts, and there's no tracking of any kind.</p>
-        <p>The only time Shiori goes online is when you download the model the first time (about 5.7 GB). That download sends nothing about you or your documents.</p>
+        <p>The only time Shiori goes online is when you download the model the first time (about 5.7 GB). That download never includes your documents.</p>
       </div>
       <div class="seals">
         <figure class="seal-card">
           <div class="seal"><span class="count" data-to="0">0</span></div>
-          <figcaption>connections to the outside world during a full run, checked <span class="count" data-to="103">103</span> times</figcaption>
+          <figcaption>connections to outside servers during a full run on my Mac, checked <span class="count" data-to="103">103</span> times</figcaption>
           <a class="receipt" href="https://github.com/yasharth-0910/Shiori/blob/main/docs/privacy.md">How this was checked</a>
         </figure>
         <figure class="seal-card">
           <div class="seal"><span class="count" data-to="0">0</span></div>
-          <figcaption>requests made by the window that shows your document</figcaption>
+          <figcaption>attempts to reach the internet from the window that shows your document</figcaption>
           <a class="receipt" href="https://github.com/yasharth-0910/Shiori/blob/main/tests/test_app_filter_electron.py">See the test</a>
         </figure>
       </div>
-      <p class="footnote">Not yet proven with a full packet capture. And to be upfront: while building Shiori, I used cloud AI on some public tenders to create test answers. The app itself never touches the cloud.</p>
+      <p class="footnote">Measured on a Mac, not yet with a full packet capture or on Windows. And to be upfront: while building Shiori, I used cloud AI on some public tenders to create test answers. The app itself never touches the cloud.</p>
     </section>
 
     <!-- Numbers: honest -->
@@ -183,7 +183,7 @@
         <ol class="road-track">
           <li class="done"><span class="when">24 Nov 2026</span><h3>v0.1.0 is out</h3><p>Read a tender, get the answers, check every source and export the deadlines.</p></li>
           <li class="done"><span class="when">24 Nov 2026</span><h3>Installers for every desktop</h3><p>One download for Mac, Windows and Linux.</p></li>
-          <li class="done"><span class="when">26 to 27 Nov</span><h3>v0.1.1 and v0.1.2</h3><p>Tighter privacy: no hidden tracking, no outside calls, no file names in logs.</p></li>
+          <li class="done"><span class="when">26 to 27 Nov</span><h3>v0.1.1 and v0.1.2</h3><p>Tighter privacy: no hidden tracking, no background network calls, no file names in logs.</p></li>
           <li class="now"><span class="when">Working on it</span><h3>Your Library, saved</h3><p>Keep your documents between sessions, encrypted on your own disk.</p></li>
           <li class="now"><span class="when">Working on it</span><h3>Windows, fully supported</h3><p>Runs smoothly on everyday Windows laptops, no GPU needed.</p></li>
           <li class="next"><span class="when">Next</span><h3>Checked by native speakers</h3><p>Every answer reviewed by a fluent Japanese reader.</p></li>
