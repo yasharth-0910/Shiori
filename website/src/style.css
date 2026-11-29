@@ -19,7 +19,8 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scrollbar-width: none; } /* the red ribbon is the scrollbar */
+html::-webkit-scrollbar { display: none; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body {
   margin: 0;
@@ -108,11 +109,26 @@ section { padding: clamp(5rem, 12vh, 9rem) clamp(1.25rem, 6vw, 6rem); position: 
 .doc-head { text-align: center; font-weight: 700; letter-spacing: 0.3em; margin-bottom: 0.6rem !important; }
 .indent { padding-left: 1em; }
 .indent2 { padding-left: 2.6em; }
+.indent3 { padding-left: 3.8em; }
+/* Try it: answer buttons, and a page that scrolls to the sentence */
+.picks { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0 0 1rem 12%; }
+.pick {
+  font: inherit; font-size: 0.85rem; color: var(--dim); background: transparent; border: 0; cursor: pointer;
+  padding: 0.35rem 0.85rem; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--rule);
+  transition: color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.pick:hover { color: var(--washi); box-shadow: inset 0 0 0 1px var(--dim); }
+.pick[aria-pressed="true"] { background: var(--shu); color: #1a0d0a; box-shadow: none; }
+.stage .paper { max-height: 26rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.stage .paper::-webkit-scrollbar { display: none; }
+.paper .pg { font: 0.75rem/1 var(--serif); color: #8a8174; text-align: right; border-top: 1px dashed #d6ccba; margin: 1rem -1rem 0.6rem !important; padding-top: 0.35rem; }
+.tgt.nw { white-space: nowrap; } /* a short answer split over two lines would get a box around both whole lines */
+.tgt { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--app-red) 55%, transparent); text-underline-offset: 0.35em; }
 .hl-box { position: absolute; border: 2px solid var(--app-red); border-radius: 3px; background: rgba(186, 51, 36, 0.07); pointer-events: none; opacity: 0; }
 .thread { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 3; pointer-events: none; }
 .thread path { fill: none; stroke: var(--shu); stroke-width: 2; stroke-linecap: round; }
 .field-card {
-  position: absolute; left: 0; bottom: 0; width: min(22rem, 70%); z-index: 4;
+  position: absolute; left: 0; bottom: 0; width: min(24rem, 72%); z-index: 4;
   background: var(--sumi-2); border: 1px solid var(--rule); border-left: 3px solid var(--shu);
   border-radius: 10px; padding: 1rem 1.2rem; box-shadow: 0 30px 60px -20px rgba(0,0,0,0.8);
 }
@@ -132,7 +148,9 @@ section { padding: clamp(5rem, 12vh, 9rem) clamp(1.25rem, 6vw, 6rem); position: 
   .field-card { position: relative; width: 100%; bottom: auto; }
   .stage-note { position: static; text-align: left; }
   .thread { display: none; }
-  .f-value { min-height: 7em; } /* room for the longest answer, so the loop doesn't push the page around */
+  .f-value { min-height: 10em; } /* room for the longest answer, so switching answers doesn't push the page around */
+  .picks { margin-left: 0; margin-bottom: 0; }
+  .stage .paper { max-height: 21rem; }
 }
 
 /* Marquee */

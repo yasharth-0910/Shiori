@@ -68,6 +68,82 @@ fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
   .catch(() => {});
 
 
+/* Hero demo: the app's real answers for this notice (Wakayama, open license). Picking one scrolls the
+   page to its sentence, boxes it in red and shows the English, the way the app does. Index = data-t. */
+const ANSWERS = [
+  { label: "Title", value: "Fiscal Year 2026 Wakayama Prefecture Financial Accounting System Construction Entrustment, Operation and Maintenance, and Equipment and Other Lease", mt: true, page: 1 },
+  { label: "Notice date", value: "September 15, 2026", page: 1 },
+  { label: "Procurement type", value: "Open competitive bidding", page: 1 },
+  { label: "Bid, in person", value: "27 Oct 2026, 14:00 JST", page: 2 },
+  { label: "Bid, by mail (must arrive)", value: "26 Oct 2026, 17:00 JST", page: 2 },
+  { label: "Eligibility", value: "(2) In carrying out the bidding under (1), each bidder shall present a notification letter confirming that they have been notified by Wakayama Prefecture of their eligibility to participate in this open competitive bidding, or submit a copy thereof.", mt: true, page: 2 },
+];
+
+function makeDemo() {
+  const stage = $(".stage"), paper = $(".paper"), box = $(".hl-box"), card = $(".field-card"), path = $("#thread-path");
+  const picks = $$(".pick");
+  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let cur = -1, tl, auto = null;
+
+  // Box and thread for answer i, measured after the page has scrolled to it
+  function place(i, animate) {
+    const a = ANSWERS[i], tgt = $(`.tgt[data-t="${i}"]`, paper), pad = 4;
+    const s = stage.getBoundingClientRect(), p = paper.getBoundingClientRect(), r = tgt.getBoundingClientRect(), c = card.getBoundingClientRect();
+    gsap.set(box, { left: r.left - p.left + paper.scrollLeft - pad, top: r.top - p.top + paper.scrollTop - pad, width: r.width + pad * 2, height: r.height + pad * 2 });
+    const thread = getComputedStyle(path.parentNode).display !== "none"; // hidden on narrow screens
+    const x1 = r.left - s.left - pad, y1 = r.top - s.top + Math.min(r.height / 2, 14);
+    const x2 = c.left - s.left + c.width * 0.72, y2 = c.top - s.top;
+    if (thread) path.setAttribute("d", `M${x1},${y1} C${x1 - 90},${y1 + 10} ${x2 + 60},${y2 - 90} ${x2},${y2}`);
+    const len = thread ? path.getTotalLength() : 0;
+    $(".f-label", card).textContent = a.label;
+    $(".f-value", card).textContent = a.value;
+    $(".f-mt", card).textContent = a.mt ? "Machine translation" : "";
+    $(".f-page", card).textContent = `p. ${a.page}`;
+    if (!animate) return gsap.set([box, path], { opacity: 1, strokeDasharray: "none", scale: 1 });
+    gsap.timeline()
+      .fromTo(box, { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2)" })
+      .set(path, { strokeDasharray: len, strokeDashoffset: len, opacity: thread ? 1 : 0 })
+      .to(path, { strokeDashoffset: 0, duration: 0.6, ease: "power2.inOut" })
+      .fromTo(".f-value", { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.35 }, 0.2)
+      .to(card, { scale: 1.03, duration: 0.15, yoyo: true, repeat: 1 }, "-=0.15");
+  }
+
+  function show(i) {
+    if (i === cur) return;
+    cur = i;
+    picks.forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.i) === i)));
+    const animate = !still();
+    const tgt = $(`.tgt[data-t="${i}"]`, paper);
+    const top = tgt.getBoundingClientRect().top - paper.getBoundingClientRect().top + paper.scrollTop;
+    const y = gsap.utils.clamp(0, paper.scrollHeight - paper.clientHeight, top - paper.clientHeight * 0.2);
+    tl?.kill();
+    tl = gsap.timeline({ onComplete: () => place(i, animate) })
+      .to([box, path], { opacity: 0, duration: animate ? 0.15 : 0 })
+      .to(paper, { scrollTop: y, duration: animate ? 0.6 : 0, ease: "power2.inOut" });
+  }
+
+  // Someone tapped: stop the tour and follow them
+  const choose = (i) => { auto?.(); show(i); };
+  picks.forEach((b) => b.addEventListener("click", () => choose(Number(b.dataset.i))));
+  paper.addEventListener("click", (e) => { const t = e.target.closest(".tgt"); if (t) choose(Number(t.dataset.t)); });
+  // The thread points at a fixed spot, so it goes when the reader scrolls the page by hand
+  paper.addEventListener("scroll", () => { if (!tl?.isActive()) gsap.set(path, { opacity: 0 }); }, { passive: true });
+  addEventListener("resize", () => { if (cur >= 0) place(cur, false); });
+
+  // Tour through the answers until the reader picks one
+  function tour() {
+    let n = 0;
+    const next = () => { show(n++ % ANSWERS.length); call = gsap.delayedCall(4, next); };
+    let call = gsap.delayedCall(2.2, next);
+    auto = () => { call.kill(); auto = null; };
+    return () => auto?.();
+  }
+  if (still()) show(0);
+  return { tour };
+}
+const demo = makeDemo();
+
+
 /* ---------- Motion: only when the reader has not asked for less ---------- */
 
 const mm = gsap.matchMedia();
@@ -80,7 +156,7 @@ mm.add("(prefers-reduced-motion: no-preference)", () => {
   bars();
   howThread();
   gsap.from(".dl", { y: 40, opacity: 0, stagger: 0.08, duration: 0.7, ease: "power3.out", scrollTrigger: { trigger: ".dl-grid", start: "top 85%" } });
-  return citationLoop();
+  return demo.tour();
 });
 
 mm.add("(prefers-reduced-motion: no-preference) and (min-width: 961px)", () => {
@@ -110,53 +186,11 @@ function heroIntro() {
   tl.from(".hero-title .line", { yPercent: 60, opacity: 0, filter: "blur(10px)", duration: 1.1, stagger: 0.09 })
     .from(".lede, .hero .cta, #hero-fine", { y: 20, opacity: 0, duration: 0.8, stagger: 0.08 }, "-=0.7")
     .from(".paper", { x: 80, opacity: 0, rotate: 4, duration: 1.2 }, 0.2)
-    .from(".paper p", { opacity: 0, x: 12, duration: 0.5, stagger: 0.05, ease: "power2.out" }, 0.6)
+    .from(".paper p:nth-child(-n+10)", { opacity: 0, x: 12, duration: 0.5, stagger: 0.05, ease: "power2.out" }, 0.6)
+    .from(".pick", { y: 12, opacity: 0, duration: 0.5, stagger: 0.05 }, 0.9)
     .from(".field-card", { y: 40, opacity: 0, duration: 0.8 }, 1.2);
 }
 
-/* The signature: red box on the Japanese, red thread to the English answer */
-const FIELDS = [
-  { t: 0, label: "Title", value: "Fiscal Year 2026 Wakayama Prefecture Financial Accounting System Construction Entrustment, Operation and Maintenance, and Equipment and Other Lease", mt: "Machine translation" },
-  { t: 1, label: "Notice date", value: "September 15, 2026", mt: "" },
-  { t: 2, label: "Procurement type", value: "Open competitive bidding", mt: "" },
-];
-function citationLoop() {
-  const stage = $(".stage"), paper = $(".paper"), box = $(".hl-box"), card = $(".field-card"), path = $("#thread-path");
-  let i = 0, alive = true, tl;
-
-  function step() {
-    if (!alive) return;
-    const f = FIELDS[i % FIELDS.length];
-    const s = stage.getBoundingClientRect(), p = paper.getBoundingClientRect();
-    const r = $(`.tgt[data-t="${f.t}"]`).getBoundingClientRect();
-    const c = card.getBoundingClientRect();
-    const pad = 4;
-    const bx = r.left - p.left - pad, by = r.top - p.top - pad;
-    // thread: from the box's left edge down to the card's top edge
-    const x1 = r.left - s.left - pad, y1 = r.top - s.top + r.height / 2;
-    const x2 = c.left - s.left + c.width * 0.72, y2 = c.top - s.top;
-    const thread = getComputedStyle(path.parentNode).display !== "none"; // hidden on narrow screens
-    if (thread) path.setAttribute("d", `M${x1},${y1} C${x1 - 90},${y1 + 10} ${x2 + 60},${y2 - 90} ${x2},${y2}`);
-    const len = thread ? path.getTotalLength() : 0;
-
-    tl = gsap.timeline({ onComplete: () => { i++; step(); } });
-    tl.set(box, { left: bx, top: by, width: r.width + pad * 2, height: r.height + pad * 2 })
-      .fromTo(box, { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2)" })
-      .set(path, { strokeDasharray: len, strokeDashoffset: len, opacity: 1 })
-      .to(path, { strokeDashoffset: 0, duration: 0.7, ease: "power2.inOut" })
-      .to(card, { scale: 1.03, duration: 0.15, yoyo: true, repeat: 1 }, "-=0.1")
-      .call(() => {
-        $(".f-label", card).textContent = f.label;
-        $(".f-value", card).textContent = f.value;
-        $(".f-mt", card).textContent = f.mt;
-      }, null, "<")
-      .from(".f-value", { opacity: 0, y: 6, duration: 0.35 }, "<")
-      .to({}, { duration: 2.6 })
-      .to([box, path], { opacity: 0, duration: 0.4 });
-  }
-  const start = gsap.delayedCall(2.2, step);
-  return () => { alive = false; start.kill(); tl?.kill(); gsap.set([box, path], { opacity: 0 }); };
-}
 
 /* Marquee speeds up and reverses with the scroll */
 function marquee() {
