@@ -10,9 +10,9 @@ Japanese public tenders are long, dense and written in official-document Japanes
 
 ## Trailer
 
-[![Shiori trailer: an answer traced back to its sentence in a Japanese tender](docs/assets/shiori-trailer.jpg)](https://youtu.be/rN87z-pDwtk)
+[![Shiori trailer: an answer traced back to its sentence in a Japanese tender](docs/assets/shiori-trailer.jpg)](https://youtu.be/O2WyxcuTm4k)
 
-<sub>36 seconds, made from real screenshots of the app. [Watch on YouTube](https://youtu.be/rN87z-pDwtk). The original screen recording, 35 seconds of the app on one Wakayama Prefecture tender, is [here](https://youtu.be/NeasBmbAPtA).</sub>
+<sub>36 seconds, made from real screenshots of the app. [Watch on YouTube](https://youtu.be/O2WyxcuTm4k). The original screen recording, 35 seconds of the app on one Wakayama Prefecture tender, is [here](https://youtu.be/NeasBmbAPtA).</sub>
 
 ## Screenshots
 
