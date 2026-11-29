@@ -80,13 +80,29 @@ mm.add("(prefers-reduced-motion: no-preference)", () => {
   bars();
   howThread();
   gsap.from(".dl", { y: 40, opacity: 0, stagger: 0.08, duration: 0.7, ease: "power3.out", scrollTrigger: { trigger: ".dl-grid", start: "top 85%" } });
+  return citationLoop();
 });
 
 mm.add("(prefers-reduced-motion: no-preference) and (min-width: 961px)", () => {
   showcase();
   roadmap();
-  return citationLoop();
+  videoGrow(12);
 });
+
+mm.add("(prefers-reduced-motion: no-preference) and (max-width: 960px)", () => {
+  const undo = showcaseMobile();
+  videoGrow(0);
+  $$(".road-track li").forEach((li) => gsap.from(li, { opacity: 0, x: -24, duration: 0.7, ease: "power3.out", scrollTrigger: { trigger: li, start: "top 85%" } }));
+  return undo;
+});
+
+/* Trailer: the player grows to full size as it scrolls in */
+function videoGrow(radius) {
+  gsap.fromTo(".video video", { scale: 0.8, borderRadius: 28 }, {
+    scale: 1, borderRadius: radius, ease: "none",
+    scrollTrigger: { trigger: ".video", start: "top 95%", end: "top 40%", scrub: 0.5 },
+  });
+}
 
 /* Hero: lines rise, the notice slides in, then the citation loop starts */
 function heroIntro() {
@@ -119,8 +135,9 @@ function citationLoop() {
     // thread: from the box's left edge down to the card's top edge
     const x1 = r.left - s.left - pad, y1 = r.top - s.top + r.height / 2;
     const x2 = c.left - s.left + c.width * 0.72, y2 = c.top - s.top;
-    path.setAttribute("d", `M${x1},${y1} C${x1 - 90},${y1 + 10} ${x2 + 60},${y2 - 90} ${x2},${y2}`);
-    const len = path.getTotalLength();
+    const thread = getComputedStyle(path.parentNode).display !== "none"; // hidden on narrow screens
+    if (thread) path.setAttribute("d", `M${x1},${y1} C${x1 - 90},${y1 + 10} ${x2 + 60},${y2 - 90} ${x2},${y2}`);
+    const len = thread ? path.getTotalLength() : 0;
 
     tl = gsap.timeline({ onComplete: () => { i++; step(); } });
     tl.set(box, { left: bx, top: by, width: r.width + pad * 2, height: r.height + pad * 2 })
@@ -233,4 +250,64 @@ function roadmap() {
     scrollTrigger: { trigger: ".roadmap", start: "top top", end: () => `+=${dist()}`, pin: true, scrub: 0.6, invalidateOnRefresh: true },
   });
   gsap.from(".road-track li", { opacity: 0, y: 30, stagger: 0.08, duration: 0.6, scrollTrigger: { trigger: ".roadmap", start: "top 70%" } });
+}
+
+/* Phones: the same four steps, pinned, with a camera that zooms into the part of each screenshot that matters */
+// (Plain functions, not top-level consts: mm.add above calls them while the module is still loading.)
+// Transform for the shots box (SHOT * view height wide, origin top left) so rect r fills the view
+function camTo([x, y, w, h], view) {
+  const SHOT = 1920 / 1000; // screenshot width / height
+  const a = view.clientWidth / view.clientHeight;
+  const s = 0.95 * Math.min(a / (SHOT * w), 1 / h);
+  const fit = (lo, v) => (lo > 0 ? lo / 2 : gsap.utils.clamp(lo, 0, v)); // centered when smaller than the view
+  return { x: 100 * fit(a / SHOT - s, a / SHOT / 2 - (x + w / 2) * s), y: 100 * fit(1 - s, 0.5 - (y + h / 2) * s), s };
+}
+function showcaseMobile() {
+  const sec = $(".showcase"), view = $(".window-view"), shots = $(".window-shots");
+  const imgs = $$("img", shots), steps = $$(".show-steps li");
+  const WHOLE = [0, 0, 1, 1];
+  // [x, y, w, h] as fractions of the screenshot, measured by eye
+  const CAM = {
+    progress: [0.165, 0.1, 0.28, 0.62], // the reading steps
+    sent: [0.46, 0.4, 0.38, 0.4], // sentences given to the model
+    counts: [0, 0.06, 0.39, 0.5], // Verified / Needs review / Not found and the first answers
+    answer: [0.01, 0.3, 0.38, 0.35], // the opened title answer
+    pdf: [0.47, 0.42, 0.38, 0.2], // the same sentence boxed in the PDF
+    dates: [0.01, 0.07, 0.38, 0.22], // the deadlines
+  };
+  sec.classList.add("m-pin");
+  const cam = (r, d = 1) => ({
+    xPercent: () => camTo(r, view).x, yPercent: () => camTo(r, view).y, scale: () => camTo(r, view).s,
+    duration: d, ease: "power2.inOut",
+  });
+  const fadeIn = (i) => [imgs[i], { opacity: 0 }, { opacity: 1, duration: 0.3 }];
+  const marks = []; // timeline times where steps 2, 3 and 4 begin
+  const tl = gsap.timeline({
+    scrollTrigger: {
+      trigger: ".show-inner", start: "top top", end: "+=400%", pin: true, scrub: 0.8, invalidateOnRefresh: true,
+      onUpdate: (self) => {
+        const t = self.progress * tl.duration();
+        const n = marks.filter((m) => t >= m).length;
+        steps.forEach((s, i) => s.classList.toggle("is-on", i === n));
+      },
+    },
+  });
+  tl.set(shots, cam(WHOLE))
+    .to(shots, cam(CAM.progress))
+    .to(shots, cam(CAM.sent));
+  marks.push(tl.duration());
+  tl.to(shots, cam(WHOLE, 0.5))
+    .fromTo(...fadeIn(1), "<0.2")
+    .to(shots, cam(CAM.counts, 0.8))
+    .to({}, { duration: 0.4 });
+  marks.push(tl.duration());
+  tl.fromTo(...fadeIn(2))
+    .to(shots, cam(CAM.answer, 0.8))
+    .to(shots, cam(CAM.pdf))
+    .to({}, { duration: 0.3 });
+  marks.push(tl.duration());
+  tl.fromTo(...fadeIn(3))
+    .to(shots, cam(CAM.dates))
+    .to({}, { duration: 0.4 });
+  return () => sec.classList.toggle("m-pin", false);
 }

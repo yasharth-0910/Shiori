@@ -132,6 +132,7 @@ section { padding: clamp(5rem, 12vh, 9rem) clamp(1.25rem, 6vw, 6rem); position: 
   .field-card { position: relative; width: 100%; bottom: auto; }
   .stage-note { position: static; text-align: left; }
   .thread { display: none; }
+  .f-value { min-height: 7em; } /* room for the longest answer, so the loop doesn't push the page around */
 }
 
 /* Marquee */
@@ -162,7 +163,20 @@ section { padding: clamp(5rem, 12vh, 9rem) clamp(1.25rem, 6vw, 6rem); position: 
   .show-steps li { opacity: 1; }
   .window-shots { display: block; }
   .window-shots img + img { opacity: 1; border-top: 1px solid #ddd; }
+  .video { margin-top: 3rem; }
+  .video video { width: 100vw; max-width: none; margin-left: calc(50% - 50vw); border-radius: 0; }
 }
+/* Phones: the showcase pins, shows one step at a time, and a camera moves over the screenshot (main.js adds .m-pin) */
+.m-pin .show-inner { display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 1.25rem; height: 100svh; padding: 4.75rem 0 1.25rem; }
+.m-pin .show-text { display: contents; }
+.m-pin .window { order: 1; flex: none; }
+.m-pin .window-view { position: relative; height: min(78vw, 42svh); overflow: hidden; background: #f4efe4; }
+.m-pin .window-shots { display: grid; position: absolute; left: 0; top: 0; height: 100%; aspect-ratio: 1920 / 1000; transform-origin: 0 0; }
+.m-pin .window-shots img { height: 100%; }
+.m-pin .window-shots img + img { opacity: 0; border-top: 0; }
+.m-pin .show-steps { order: 2; display: grid; margin: 0; }
+.m-pin .show-steps li { grid-area: 1 / 1; opacity: 0; }
+.m-pin .show-steps li.is-on { opacity: 1; }
 
 /* How */
 .how-grid { position: relative; margin-top: 4rem; max-width: 52rem; }
@@ -252,4 +266,4 @@ section { padding: clamp(5rem, 12vh, 9rem) clamp(1.25rem, 6vw, 6rem); position: 
 .help .cta { justify-content: center; }
 .foot { border-top: 1px solid var(--rule); padding: 2.5rem clamp(1.25rem, 6vw, 6rem) 3rem; color: var(--dim); font-size: 0.85rem; }
 .foot p { max-width: 60rem; margin: 0 0 0.6rem; }
-@media (max-width: 700px) { .hero-title .line { display: inline; } }
+@media (max-width: 700px) { .hero-title .line { display: inline-block; } }
