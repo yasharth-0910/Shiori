@@ -41,7 +41,7 @@
           <span class="line">in English,</span>
           <span class="line">with receipts.</span>
         </h1>
-        <p class="lede">Drop in a Japanese tender and Shiori tells you what it says: the deadlines, who can bid, what to send. Click any answer and it shows you the exact sentence it came from. All of it runs on your own computer.</p>
+        <p class="lede">Drop in a Japanese tender, get the answers in English. Each one points to the exact sentence it came from. Runs on your own computer.</p>
         <div class="cta">
           <a class="btn" id="hero-dl" href="https://github.com/yasharth-0910/Shiori/releases/latest">Download Shiori</a>
           <a class="btn btn-ghost" href="https://github.com/yasharth-0910/Shiori">Source on GitHub</a>
@@ -49,12 +49,21 @@
         <p class="fine" id="hero-fine">Free and open source. Early access.</p>
       </div>
 
-      <div class="stage" aria-label="Animation: an answer being traced back to its Japanese sentence">
+      <!-- Try it: the app's real answers for this notice; picking one boxes its sentence -->
+      <div class="stage" aria-label="Try it: pick an answer to see the Japanese sentence it came from">
+        <div class="picks" aria-label="Answers">
+          <button class="pick" data-i="0" aria-pressed="false">Title</button>
+          <button class="pick" data-i="1" aria-pressed="false">Notice date</button>
+          <button class="pick" data-i="2" aria-pressed="false">Procurement type</button>
+          <button class="pick" data-i="3" aria-pressed="false">Bid in person</button>
+          <button class="pick" data-i="4" aria-pressed="false">Bid by mail</button>
+          <button class="pick" data-i="5" aria-pressed="false">Eligibility</button>
+        </div>
         <svg class="thread" aria-hidden="true"><path id="thread-path" d="" /></svg>
         <div class="paper" lang="ja">
           <p class="doc-head">入　札　公　告</p>
-          <p>令和8年度和歌山県財務会計システム構築委託・運用保守及び機器等賃貸借について、次のとおり<span class="tgt" data-t="2">一般競争入札を行う</span>ので、（略）規定に基づき公告する。</p>
-          <p class="indent"><span class="tgt" data-t="1">令和8年9月15日</span></p>
+          <p>令和8年度和歌山県財務会計システム構築委託・運用保守及び機器等賃貸借について、次のとおり<span class="tgt nw" data-t="2">一般競争入札を行う</span>ので、（略）規定に基づき公告する。</p>
+          <p class="indent"><span class="tgt nw" data-t="1">令和8年9月15日</span></p>
           <p>1　一般競争入札に付する事項</p>
           <p class="indent">（1）事業年度</p>
           <p class="indent2">令和8年度から令和15年度まで</p>
@@ -62,6 +71,26 @@
           <p class="indent2"><span class="tgt" data-t="0">令和8年度和歌山県財務会計システム構築委託・運用保守及び機器等賃貸借</span></p>
           <p class="indent">（3）業務の内容</p>
           <p class="indent2">仕様書による。</p>
+          <p class="indent">（4）業務担当部局</p>
+          <p class="indent2">和歌山県会計局会計課</p>
+          <p class="indent">（5）業務の期間</p>
+          <p class="indent2">契約締結日から令和15年9月30日（金）まで</p>
+          <p>2　一般競争入札に参加する者に必要な資格</p>
+          <p class="indent">令和8年和歌山県告示第808号に規定する令和8年度和歌山県財務会計システム構築委託・運用保守及び機器等賃貸借に係る一般競争入札参加資格を有すること。</p>
+          <p class="indent">（略）</p>
+          <p>5　一般競争入札の執行の場所及び日時等</p>
+          <p class="indent">（1）一般競争入札の執行の場所及び日時は、次のとおりとする。</p>
+          <p class="indent2">ア　入札場所</p>
+          <p class="indent3">和歌山県庁本館1階　入札室</p>
+          <p class="pg" lang="en">Page 2</p>
+          <p class="indent2">イ　入札日時</p>
+          <p class="indent3"><span class="tgt nw" data-t="3">令和8年10月27日（火）午後2時</span></p>
+          <p class="indent2">ウ　開札場所</p>
+          <p class="indent3">アに同じ。</p>
+          <p class="indent2">エ　開札日時</p>
+          <p class="indent3">イに同じ。</p>
+          <p class="indent"><span class="tgt" data-t="5">（2）（1）の入札の執行に当たっては、入札参加者は、和歌山県よりこの一般競争入札についての参加資格があることを確認された旨の通知書を提示し、又はその写しを提出することとする。</span></p>
+          <p class="indent">（3）郵送による入札書の提出を行う者は、書留郵便によりこの一般競争入札について参加資格があることを確認された旨の通知書の写しを同封の上、<span class="tgt nw" data-t="4">令和8年10月26日（月）午後5時</span>までに和歌山県会計局会計課に必着するように行わなければならない。</p>
           <span class="hl-box" aria-hidden="true"></span>
         </div>
         <article class="field-card" aria-live="polite">
@@ -69,7 +98,7 @@
           <p class="f-value">Fiscal Year 2026 Wakayama Prefecture Financial Accounting System Construction Entrustment, Operation and Maintenance, and Equipment and Other Lease</p>
           <p class="f-meta"><span class="f-mt">Machine translation</span><span class="f-page">p. 1</span></p>
         </article>
-        <p class="stage-note">Real lines and real answers from a 2026 Wakayama Prefecture tender.</p>
+        <p class="stage-note">Tap an answer. These are Shiori's real answers for a 2026 Wakayama Prefecture tender.</p>
       </div>
     </section>
 
@@ -86,10 +115,10 @@
         <div class="show-text">
           <h2>The real app, on a real tender.</h2>
           <ol class="show-steps">
-            <li class="is-on"><h3>Watch it read</h3><p>You see every step as it happens: which sentences go to the model, and each answer the moment it's checked.</p></li>
-            <li><h3>Get the answers</h3><p>23 fields, each marked Verified, Needs review or Not found. If it can't back an answer up, it says so instead of guessing.</p></li>
-            <li><h3>Check the source</h3><p>Click any answer and the PDF jumps to that page with the sentence boxed in red.</p></li>
-            <li><h3>Never miss a deadline</h3><p>Every date in Japan time and in yours, next to the original wording. Export them to a spreadsheet or your calendar.</p></li>
+            <li class="is-on"><h3>Watch it read</h3><p>Every step, live, as it reads.</p></li>
+            <li><h3>Get the answers</h3><p>23 fields: Verified, Needs review or Not found.</p></li>
+            <li><h3>Check the source</h3><p>Click an answer, see its sentence boxed in the PDF.</p></li>
+            <li><h3>Never miss a deadline</h3><p>Japan time and yours. Export to your calendar.</p></li>
           </ol>
         </div>
         <div class="window">
@@ -104,7 +133,7 @@
       </div>
       <div class="video" id="trailer">
         <video src="/trailer.mp4" poster="/shots/app/trailer-poster.webp" controls playsinline preload="none" width="1920" height="1080"></video>
-        <p class="fine">A 36 second trailer made from real screenshots. Also <a href="https://youtu.be/O2WyxcuTm4k">on YouTube</a>.</p>
+        <p class="fine">The whole app in 36 seconds. Also <a href="https://youtu.be/O2WyxcuTm4k">on YouTube</a>.</p>
       </div>
     </section>
 
@@ -117,22 +146,22 @@
           <li>
             <span class="n">1</span>
             <h3>Cut into sentences</h3>
-            <p>The text is split into sentences using Japanese punctuation rules. Each one gets a number and remembers exactly where it sits on the page.</p>
+            <p>Each sentence gets a number and its exact spot on the page.</p>
           </li>
           <li>
             <span class="n">2</span>
             <h3>Plain code where it can</h3>
-            <p>Dates like 令和8年 (that's 2026), amounts in 万 and 億, and tax wording are handled by tested code, not AI. The local model only does the lists: who can bid, deadlines, and documents to send.</p>
+            <p>Dates like 令和8年, amounts and tax wording are tested code, not AI.</p>
           </li>
           <li>
             <span class="n">3</span>
             <h3>The model can only point</h3>
-            <p>It doesn't write answers freely. It points at sentence numbers, and code checks that the answer is really in those sentences.</p>
+            <p>It cites sentence numbers. Code checks the answer is really there.</p>
           </li>
           <li>
             <span class="n">4</span>
             <h3>No proof, no answer</h3>
-            <p>If the check fails, the answer is dropped and you see Not found. An honest blank beats a confident wrong answer.</p>
+            <p>If the check fails, you see Not found, never a guess.</p>
           </li>
         </ol>
       </div>
@@ -142,8 +171,8 @@
     <section class="privacy" id="privacy">
       <div class="privacy-copy">
         <h2>Your document stays on your computer.</h2>
-        <p>The window that shows your document can't reach the internet at all. The AI runs on your machine, the logs only keep timings and counts, and there's no tracking of any kind.</p>
-        <p>The only time Shiori goes online is when you download the model the first time (about 5.7 GB). That download never includes your documents.</p>
+        <p>The AI runs on your machine. No uploads, no tracking.</p>
+        <p>It goes online once, to download the model. Your documents never go with it.</p>
       </div>
       <div class="seals">
         <figure class="seal-card">
@@ -157,19 +186,19 @@
           <a class="receipt" href="https://github.com/yasharth-0910/Shiori/blob/main/tests/test_app_filter_electron.py">See the test</a>
         </figure>
       </div>
-      <p class="footnote">Measured on a Mac, not yet with a full packet capture or on Windows. And to be upfront: while building Shiori, I used cloud AI on some public tenders to create test answers. The app itself never touches the cloud.</p>
+      <p class="footnote">Checked on a Mac, not yet on Windows or with a packet capture. Cloud AI was used only while building Shiori, on public tenders, to make test answers.</p>
     </section>
 
     <!-- Numbers: honest -->
     <section class="numbers" id="numbers">
       <h2>The honest numbers.</h2>
-      <p class="sub">From one test on 10 tenders it had never seen, run once, with nothing tweaked afterwards.</p>
+      <p class="sub">One test, 10 unseen tenders, run once.</p>
       <div class="bars">
-        <div class="bar" style="--v:88"><div class="bar-head"><span>Pointed at the right sentence</span><b><span class="count" data-to="88">88</span>%</b></div><div class="bar-track"><i></i></div><p>136 of 155 citations were the right sentence.</p></div>
-        <div class="bar" style="--v:43"><div class="bar-head"><span>Got the field right</span><b><span class="count" data-to="43">43</span>%</b></div><div class="bar-track"><i></i></div><p>82 of 190, counting the times Not found was the correct answer.</p></div>
-        <div class="bar warn" style="--v:12"><div class="bar-head"><span>Showed a wrong answer</span><b><span class="count" data-to="12">12</span>%</b></div><div class="bar-track"><i></i></div><p>23 of 190, mostly in the long lists.</p></div>
-        <div class="bar warn" style="--v:50"><div class="bar-head"><span>Said Not found when the answer was there</span><b><span class="count" data-to="50">50</span>%</b></div><div class="bar-track"><i></i></div><p>63 of 126. It plays it too safe right now.</p></div>
-        <div class="bar" style="--v:0"><div class="bar-head"><span>Showed an answer its own source didn't support</span><b><span class="count" data-to="0">0</span>%</b></div><div class="bar-track"><i></i></div><p>0 of 63. The check never let one through.</p></div>
+        <div class="bar" style="--v:88"><div class="bar-head"><span>Pointed at the right sentence</span><b><span class="count" data-to="88">88</span>%</b></div><div class="bar-track"><i></i></div><p>136 of 155</p></div>
+        <div class="bar" style="--v:43"><div class="bar-head"><span>Got the field right</span><b><span class="count" data-to="43">43</span>%</b></div><div class="bar-track"><i></i></div><p>82 of 190</p></div>
+        <div class="bar warn" style="--v:12"><div class="bar-head"><span>Showed a wrong answer</span><b><span class="count" data-to="12">12</span>%</b></div><div class="bar-track"><i></i></div><p>23 of 190, mostly long lists</p></div>
+        <div class="bar warn" style="--v:50"><div class="bar-head"><span>Said Not found when the answer was there</span><b><span class="count" data-to="50">50</span>%</b></div><div class="bar-track"><i></i></div><p>63 of 126. Too cautious for now.</p></div>
+        <div class="bar" style="--v:0"><div class="bar-head"><span>Showed an answer its own source didn't support</span><b><span class="count" data-to="0">0</span>%</b></div><div class="bar-track"><i></i></div><p>0 of 63</p></div>
       </div>
     </section>
 
@@ -181,14 +210,14 @@
       </div>
       <div class="road-viewport">
         <ol class="road-track">
-          <li class="done"><span class="when">24 Nov 2026</span><h3>v0.1.0 is out</h3><p>Read a tender, get the answers, check every source and export the deadlines.</p></li>
+          <li class="done"><span class="when">24 Nov 2026</span><h3>v0.1.0 is out</h3><p>Read, check, export.</p></li>
           <li class="done"><span class="when">24 Nov 2026</span><h3>Installers for every desktop</h3><p>One download for Mac, Windows and Linux.</p></li>
-          <li class="done"><span class="when">26 to 27 Nov</span><h3>v0.1.1 and v0.1.2</h3><p>Tighter privacy: no hidden tracking, no background network calls, no file names in logs.</p></li>
-          <li class="now"><span class="when">Working on it</span><h3>Your Library, saved</h3><p>Keep your documents between sessions, encrypted on your own disk.</p></li>
-          <li class="now"><span class="when">Working on it</span><h3>Windows, fully supported</h3><p>Runs smoothly on everyday Windows laptops, no GPU needed.</p></li>
-          <li class="next"><span class="when">Next</span><h3>Checked by native speakers</h3><p>Every answer reviewed by a fluent Japanese reader.</p></li>
-          <li class="next"><span class="when">Next</span><h3>Sharper lists</h3><p>Better eligibility, deadline and document lists from a model fine-tuned on real tenders.</p></li>
-          <li class="next"><span class="when">Later</span><h3>Scanned PDFs</h3><p>Read scanned tenders too, with built-in text recognition.</p></li>
+          <li class="done"><span class="when">26 to 27 Nov</span><h3>v0.1.1 and v0.1.2</h3><p>Tighter privacy.</p></li>
+          <li class="now"><span class="when">Working on it</span><h3>Your Library, saved</h3><p>Documents kept, encrypted on your disk.</p></li>
+          <li class="now"><span class="when">Working on it</span><h3>Windows, fully supported</h3><p>Everyday laptops, no GPU.</p></li>
+          <li class="next"><span class="when">Next</span><h3>Checked by native speakers</h3><p>Answers reviewed by fluent readers.</p></li>
+          <li class="next"><span class="when">Next</span><h3>Sharper lists</h3><p>A model tuned on real tenders.</p></li>
+          <li class="next"><span class="when">Later</span><h3>Scanned PDFs</h3><p>Built-in text recognition.</p></li>
         </ol>
       </div>
     </section>
@@ -196,7 +225,7 @@
     <!-- Download -->
     <section class="download" id="download">
       <h2>Download Shiori <span id="dl-version">0.1.2</span></h2>
-      <p class="sub">The app itself is small. The AI model (about 5.7 GB) downloads the first time you open it, or Shiori can use one you already have.</p>
+      <p class="sub">The AI model (5.7 GB) downloads on first launch.</p>
       <div class="dl-grid">
         <a class="dl" data-os="mac-arm" href="https://github.com/yasharth-0910/Shiori/releases/download/v0.1.2/Shiori-0.1.2-mac-arm64.dmg">
           <b>macOS, Apple Silicon</b><span class="dl-file">.dmg</span><span class="dl-size">168 MB</span><span class="dl-tag">Recommended</span>
@@ -223,7 +252,7 @@
 
     <section class="help">
       <h2 lang="en">Do you read Japanese?</h2>
-      <p>I'm looking for a native Japanese speaker, or someone with JLPT N1, to check Shiori's answers. Run it on any tender and tell me where the English or the highlighted sentence is off. Nothing would help the project more right now.</p>
+      <p>Native speaker or JLPT N1? Run Shiori on a tender and tell me where it's wrong. Nothing would help more.</p>
       <div class="cta">
         <a class="btn" href="https://www.linkedin.com/in/yasharth-singh-b2493b284/">Message me on LinkedIn</a>
         <a class="btn btn-ghost" href="https://github.com/yasharth-0910/Shiori/issues/new">Open an issue</a>
