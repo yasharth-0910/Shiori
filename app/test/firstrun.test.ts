@@ -23,12 +23,13 @@ test("onboarding shows only when no model is installed", () => {
   assert.equal(showOnboarding(list([], true)), false); // dev check mode
 });
 
-test("the privacy sentence is the README footnote word for word, minus its docs pointer", () => {
-  const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
-  const foot = readme.split("\n").find((l) => l.startsWith("\\*Privacy in Shiori means this:")) as string;
-  assert.ok(foot, "footnote found");
-  assert.equal(foot.slice(2).replace(" (docs/decisions.md, D-111)", ""), PRIVACY_TEXT);
-  assert.match(PRIVACY_TEXT, /The app does not call any cloud service\.$/);
+test("the privacy paragraph is at most three sentences, and each claim is on the website", () => {
+  const site = readFileSync(new URL("../../website/index.html", import.meta.url), "utf8").toLowerCase();
+  assert.ok(PRIVACY_TEXT.split(". ").length <= 3);
+  for (const claim of ["your documents never leave your computer", "no uploads, no tracking", "goes online", "to download the model", "your documents never go with it"]) {
+    assert.ok(PRIVACY_TEXT.toLowerCase().includes(claim), `app: ${claim}`);
+    assert.ok(site.includes(claim), `website: ${claim}`);
+  }
   assert.ok(!PRIVACY_TEXT.includes("—"));
 });
 

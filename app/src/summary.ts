@@ -1,18 +1,25 @@
+import { scalarAnswer, valueFirst } from "./fieldview.ts";
 import type { State } from "./status";
 import type { Field, Fixture, Item } from "./types";
 
 // Summary lines are fixed templates filled with a Verified field's own stored values (D-77, D-80).
-// No model, no free text. Order is the order of SLOTS. The state function is passed in so this file
-// stays free of imports that node's test runner cannot resolve (see test/summary.test.ts).
-export type Line = { key: string; text: string; sid: string; page: number };
+// The sidecar stores no English (value_en and text_en are null), so a value is the stored English, else the
+// English code writes from the normalized value, else the document's own Japanese (D-128). No model, no
+// free text. Order is the order of SLOTS. The state function is passed in so this file stays free of
+// imports that node's test runner cannot resolve (see test/summary.test.ts).
+export type Line = { key: string; text: string; sid: string; page: number; ja: boolean }; // ja: the value is the document's Japanese
 export type Summary = { lines: Line[]; unused: { field: string; note: string | null }[] };
 
-// A slot gives one line from the field's value (value) or one line per list item (item). item returns
-// null when the item has nothing to say, and then it gives no line.
-type Slot = { field: string; value?: (en: string) => string; item?: (i: Item) => string | null };
+// A slot gives one line per list item (item), or, with no item template or no items, one line from the field's
+// value (value). item returns null when the item has nothing to say, and then it gives no line. made is for a
+// field whose answer scalarAnswer does not write.
+type Slot = { field: string; value?: (v: string) => string; made?: (f: Field) => string | null; item?: (i: Item) => string | null };
 
 const tidy = (s: string) => s.trim().replace(/[.。]+$/, "");
-const text = (template: (en: string) => string) => (i: Item) => (i.text_en ? template(tidy(i.text_en)) : null);
+const text = (template: (v: string) => string) => (i: Item) => {
+  const v = i.text_en || i.text_ja;
+  return v ? template(tidy(v)) : null;
+};
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -53,6 +60,15 @@ export function eligibilityLine(i: Item): string | null {
   return text(t)(i);
 }
 
+// submission_modes has no items from the pipeline: its answer is the normalized codes.
+const MODES: Record<string, string> = { in_person: "in person", mail: "by mail", electronic: "electronic" };
+function modesText(f: Field): string | null {
+  const n = f.normalized as { modes?: string[]; mail_not_allowed?: boolean } | null | undefined;
+  const parts = (n?.modes ?? []).flatMap((m) => MODES[m] ?? []);
+  if (n?.mail_not_allowed) parts.push("mail is not accepted");
+  return parts.length ? parts.join(", ") : null;
+}
+
 // issuer, what is procured, deadline, eligibility, how it is awarded, how to submit
 const SLOTS: Slot[] = [
   { field: "issuer_org", value: (en) => `Issued by ${en}.` },
@@ -61,8 +77,18 @@ const SLOTS: Slot[] = [
   { field: "deadlines", item: deadlineLine },
   { field: "eligibility", item: eligibilityLine },
   { field: "award_method", value: (en) => `Award method: ${en}.` },
-  { field: "submission_modes", item: text((en) => `How to submit: ${en}.`) },
+  { field: "submission_modes", made: modesText, value: (v) => `How to submit: ${v}.`, item: text((v) => `How to submit: ${v}.`) },
 ];
+
+// The field's value for a template, best first, and whether it is Japanese.
+function valueOf(f: Field, slot: Slot): { v: string; ja: boolean } | null {
+  if (f.value_en) return { v: f.value_en, ja: false };
+  const made = slot.made?.(f);
+  if (made) return { v: made, ja: false };
+  const a = scalarAnswer(f);
+  if (a) return { v: a.text, ja: !!a.ja };
+  return f.value_ja ? { v: f.value_ja, ja: true } : null;
+}
 
 // Earliest bid deadline that is today or later; if all are past, the latest one (shown as Closed).
 // Only Verified deadlines count. daysLeft counts calendar days from today's date.
@@ -97,14 +123,19 @@ export function buildSummary(fx: Fixture, state: (f: Field) => State): Summary {
       continue;
     }
     // One entry per item for list fields; otherwise one entry from the field's own value.
-    const entries = slot.item
-      ? f.items.map((i) => ({ line: slot.item!(i), ids: i.citations.length ? i.citations : f.citations }))
-      : [{ line: f.value_en && slot.value ? slot.value(tidy(f.value_en)) : null, ids: f.citations }];
+    let entries: { line: string | null; ja: boolean; ids: string[] }[] = [];
+    if (slot.item && (f.items.length || !slot.value)) {
+      entries = f.items.map((i) => ({ line: slot.item!(i), ja: !i.text_en && !i.datetime && !!i.text_ja, ids: i.citations.length ? i.citations : f.citations }));
+    } else if (slot.value) {
+      const got = valueOf(f, slot);
+      // The chip opens the sentence that holds the Japanese value, as the Fields tab does.
+      if (got) entries = [{ line: slot.value(tidy(got.v)), ja: got.ja, ids: valueFirst(f.citations, f.value_ja, fx.sentences) }];
+    }
     const before = lines.length;
     entries.forEach((e, n) => {
       const sid = e.ids.find((id) => id in fx.sentences);
       const s = sid ? fx.sentences[sid] : undefined;
-      if (e.line && sid && s) lines.push({ key: `${f.field}:${n}`, text: e.line, sid, page: s.page });
+      if (e.line && sid && s) lines.push({ key: `${f.field}:${n}`, text: e.line, sid, page: s.page, ja: e.ja });
     });
     if (lines.length === before) unused.push({ field: f.field, note: "Verified, but no line could be built from the stored values" });
   }

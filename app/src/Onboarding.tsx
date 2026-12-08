@@ -34,7 +34,6 @@ export function Onboarding({ list, stage, onStage, onRefresh, onAdd, onClose }: 
         </blockquote>
         <hr className="fr-rule" />
         <div className="fr-foot">
-          <span className="fr-cap">All files stay on this machine</span>
           <button className="btn primary" onClick={() => onStage("find")}>Continue</button>
         </div>
       </section>

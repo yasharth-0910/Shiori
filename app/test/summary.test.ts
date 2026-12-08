@@ -137,6 +137,55 @@ test("Verified field with nothing to build a line from: no line, listed with a n
   assert.equal(r.unused[0]?.note, "Verified, but no line could be built from the stored values");
 });
 
+// The shapes the sidecar really sends (value_en and every text_en null), from the open notice
+// tests/fixtures/pdf/wakayama_summary.pdf (doc 2f2f5bd3). One test per cause (D-128).
+const live = (name: string, over: object) => field(name, { normalized: null, ...over });
+
+test("sidecar scalar, value_en null: Japanese value, official issuer name, or the English of the stored code", () => {
+  const r = run([
+    live("issuer_org", { value_ja: "和歌山県" }),
+    live("title", { value_ja: "令和8年度和歌山県財務会計システム構築委託・運用保守及び機器等賃貸借" }),
+    live("procurement_type", { value_ja: "一般競争入札", normalized: { type: "open_competitive" } }),
+    live("award_method", { value_ja: "最低価格", normalized: { method: "lowest_price" } }),
+  ]);
+  assert.deepEqual(texts(r), [
+    "Issued by 和歌山県.",
+    "The RFP is for: 令和8年度和歌山県財務会計システム構築委託・運用保守及び機器等賃貸借.",
+    "Procurement type: Open competitive bidding.",
+    "Award method: Lowest-price award.",
+  ]);
+  assert.deepEqual(r.lines.map((l) => l.ja), [true, true, false, false]);
+  assert.deepEqual(r.unused, []);
+  assert.deepEqual(texts(run([live("issuer_org", { value_ja: "気象庁" })])), ["Issued by Japan Meteorological Agency."]);
+});
+
+test("a scalar line cites the sentence that holds the Japanese value", () => {
+  const s = { ...sentences, p5_s3: { ...sentence(5), text_orig: "和歌山県知事" } };
+  const fx = { doc_id: "d", pdf: "d.pdf", sentences: s, fields: [live("issuer_org", { value_ja: "和歌山県", citations: ["p1_s1", "p5_s3"] })] };
+  assert.equal(buildSummary(fx, (f) => stateOf(f, s)).lines[0]?.sid, "p5_s3");
+});
+
+test("sidecar eligibility, text_en null: the Japanese sentence in the polarity template", () => {
+  const item = { text_ja: "コンソーシアムとしてした入札は、無効とする。", text_en: null, citations: ["p1_s1"], kind: "suspension", polarity: "disqualification" };
+  const r = run([live("eligibility", { value_ja: item.text_ja, items: [item] })]);
+  assert.deepEqual(texts(r), ["Cannot bid if: コンソーシアムとしてした入札は、無効とする."]);
+  assert.equal(r.lines[0]?.ja, true);
+});
+
+test("sidecar submission_modes, no items: the line comes from the normalized codes", () => {
+  const modes = (normalized: object) => texts(run([live("submission_modes", { value_ja: "郵送による", normalized })]));
+  assert.deepEqual(modes({ modes: ["mail"], mail_not_allowed: false }), ["How to submit: by mail."]);
+  assert.deepEqual(modes({ modes: ["in_person", "electronic"], mail_not_allowed: true }), ["How to submit: in person, electronic, mail is not accepted."]);
+  assert.deepEqual(modes({ modes: [], mail_not_allowed: false }), ["How to submit: 郵送による."]);
+});
+
+test("a Japanese value does not lift a Needs review field into a line, or a missing citation", () => {
+  const review = live("title", { value_ja: "秘密", checks: [{ name: "value_in_citation", passed: false }] });
+  assert.deepEqual(run([review]).lines, []);
+  const gone = run([live("title", { value_ja: "秘密", citations: [] })]);
+  assert.deepEqual([gone.lines.length, gone.unused[0]?.note], [0, "Verified, but no line could be built from the stored values"]);
+});
+
 test("wording: no 'tender' or 'dossier' in any template", () => {
   const items = [{ text_ja: "a", text_en: "x", citations: ["p1_s1"], datetime: "2026-10-16", kind: "electronic", polarity: "requirement" as const }];
   const r = run(["issuer_org", "title", "procurement_type", "award_method"].map((n) => field(n, { value_en: "x" }))

@@ -13,7 +13,7 @@ export function SummaryPanel({ fx, onCite }: { fx: Fixture; onCite: (sid: string
       <ul className="sumlines">
         {lines.map((l) => (
           <li key={l.key}>
-            {l.text}{" "}
+            <span lang={l.ja ? "ja" : undefined}>{l.text}</span>{" "}
             <button className="btn sq" aria-label={l.page ? `Show the source on page ${l.page}` : "Show the source"} onClick={() => onCite(l.sid)}>
               {l.page ? `p. ${l.page}` : "Source"}
             </button>
