@@ -7,11 +7,15 @@ import * as fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import * as path from "node:path";
 import { mock, test } from "node:test";
+import { format } from "node:util";
 import { startChild } from "../electron/child.ts";
 import * as llama from "../electron/llama.ts";
 
 const ELECTRON = path.join(import.meta.dirname, "..", "electron");
 const SECRET = "入札公告 本文 /Users/someone/秘密.pdf";
+const CHILD_TEXT = [...SECRET.split(" "), "Traceback", "no newline"];
+// Node prints its own warnings through console.error (22: MODULE_TYPELESS_PACKAGE_JSON for this file).
+const NODE_WARNING = /^\(node:\d+\) (\[\w+\] )?\w*Warning: /;
 
 /** Runs `script` in a real node child and returns what was logged, plus anything printed by this process. */
 async function run(script: string) {
@@ -20,7 +24,10 @@ async function run(script: string) {
   try {
     const p = startChild("sidecar", process.execPath, ["-e", script], { stdio: ["ignore", "ignore", "pipe"] }, (l) => lines.push(l));
     await once(p, "close");
-    assert.equal(printed[0]!.mock.callCount() + printed[1]!.mock.callCount(), 0);
+    for (const out of printed.flatMap((m) => m.mock.calls.map((c) => format(...c.arguments)))) {
+      assert.ok(!CHILD_TEXT.some((s) => out.includes(s)), "child text was printed");
+      assert.match(out, NODE_WARNING);
+    }
   } finally {
     mock.restoreAll();
   }

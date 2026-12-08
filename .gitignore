@@ -42,3 +42,5 @@ app/release/
 
 # Local preview config for the Claude desktop app
 .claude/launch.json
+demo-output/
+website/brag-output/
