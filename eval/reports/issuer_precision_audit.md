@@ -22,8 +22,8 @@ Rule used to judge: `docs/labeling_guide.md`, the org rule (ministry or 〇〇�
 | 2ed05ba9 | bid_instructions | 旭川市 | none | no reference | fits |
 | d4000027 | bid_instructions | 和歌山県 | none | no reference | fits (also the existing label value) |
 | 08ec571d | bid_instructions | 旭川市 | none | no reference | fits |
-| 34ea5d0b | bid_instructions | 旭川市 | 旭川市 (answer); quote column is a department line, [removed] | equal (see note) | rule |
-| a2728e6b | bid_instructions | 旭川市 | 旭川市 (answer); quote column is a department line, [removed] | equal (see note) | rule |
+| 34ea5d0b | bid_instructions | 旭川市 | 旭川市 (answer); quote column is a department line (text removed, D-129: 1 line of 15 characters, also in docs 34ea5d0b, 690406c3, d8bc447b) | equal (see note) | rule |
+| a2728e6b | bid_instructions | 旭川市 | 旭川市 (answer); quote column is a department line (text removed, D-129: 1 line of 12 characters, also in docs 6a447150, a2728e6b, b6566ea2) | equal (see note) | rule |
 | 081d2756 | bid_instructions | 和歌山県 | none | no reference | fits (this document is the labeling guide's example for 和歌山県) |
 | 11ead9a5 | bid_instructions | 旭川市 | none | no reference | fits |
 | 6387bfc3 | spec | 旭川市 | none | no reference | fits |

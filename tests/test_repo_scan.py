@@ -175,7 +175,7 @@ def test_allow_file_holds_only_hashes_and_labels() -> None:
     raw = ALLOW_PATH.read_text()
     assert raw.isascii()  # no Japanese text can be in it
     hashes = load_allow_hashes()
-    assert len(hashes) == 12  # 9 original + 3 open-corpus boilerplate hashes added
+    assert len(hashes) == 18  # 12 earlier + 6 sentences shared with open docs (D-129)
     assert all(re.fullmatch(r"[0-9a-f]{64}", h) for h in hashes)
 
 

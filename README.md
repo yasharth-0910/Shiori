@@ -168,7 +168,7 @@ Docs: start with `docs/roadmap.md`, then `architecture.md`, `field_schema.md`, `
 
 ## Sources and licenses
 
-The open-license documents used here come from the Digital Agency, the Japan Meteorological Agency, the Government Procurement Portal (p-portal), Hokkaido, Wakayama Prefecture and Okayama Prefecture. They are published under the Public Data License 1.0 (PDL1.0), the Government Standard Terms of Use 2.0, or terms compatible with CC BY 4.0, which ask for the source to be named. Short sentences from them appear in tests and docs, and labels for some of them are in `data/eval/`, in some cases shortened or edited. Documents whose terms do not allow redistribution are used locally. Some short sentences from them remain in older commits of this repo (D-101), and they will be removed on request. Details in `docs/sources.md`.
+The open-license documents used here come from the Digital Agency, the Japan Meteorological Agency, the Government Procurement Portal (p-portal), Hokkaido, Wakayama Prefecture and Okayama Prefecture. They are published under the Public Data License 1.0 (PDL1.0), the Government Standard Terms of Use 2.0, or terms compatible with CC BY 4.0, which ask for the source to be named. Short sentences from them appear in tests and docs, and labels for some of them are in `data/eval/`, in some cases shortened or edited. Documents whose terms do not allow redistribution are used locally. Some short sentences from them were in tracked files until 2026-12-03 (D-129) and remain in this repo's git history. They will be removed on request. Details in `docs/sources.md`.
 
 ## License
 

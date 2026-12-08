@@ -880,28 +880,31 @@ def test_period_45f0a917_two_dates_without_まで() -> None:
 
 
 def test_period_契約の日_and_翌日_starts_and_賃貸借期間_heading() -> None:
+    # invented text in the shape of docs 94521ecf, cc3c1c34, 76f425cd, 314ec6bd, c763c446 (D-129)
     a = got(
         "notice",
-        sents("[removed]"),
+        sents("(1)賃貸借期間 契約の日から令和12年6月30日まで"),
         "performance_period",
     )
-    assert a and a.normalized["end"] == "2027-03-12" and a.normalized["relative_text"] == "契約の日"  # fmt: skip
-    b = got("bid_instructions", sents("(4)委託期間", "[removed]"), "performance_period")  # fmt: skip
-    assert b and b.normalized["end"] == "2027-03-31"
-    c = got("notice", sents("[removed]"), "performance_period")  # fmt: skip
-    assert c and c.normalized["start"] == "2026-12-01"
+    assert a and a.normalized["end"] == "2030-06-30" and a.normalized["relative_text"] == "契約の日"  # fmt: skip
+    b = got("bid_instructions", sents("(2)賃貸借期間", "契約締結日の翌日から令和12年(2030年)6月30日"), "performance_period")  # fmt: skip
+    assert b and b.normalized["end"] == "2030-06-30"
+    c = got("notice", sents("(3)賃貸借期間  令和12年10月1日から令和17年9月30日まで"), "performance_period")  # fmt: skip
+    assert c and c.normalized["start"] == "2030-10-01"
 
 
 def test_period_two_headings_one_unreadable_is_not_answered() -> None:
     # 契約期間 reads, 履行期間 has dates and a clause we do not read: which period is asked is unclear
-    ss = sents("(3)契約期間", "[removed]", "(4)履行期間", "[removed]")  # fmt: skip
+    # invented text in the shape of doc ab5e74f1 (D-129)
+    ss = sents("(2)契約期間", "令和12年1月5日から令和15年3月31日まで", "(3)履行期間", "令和12年7月1日から令和15年3月31日までのうち別に指定する期間とする。")  # fmt: skip
     assert got("bid_instructions", ss, "performance_period") is None
 
 
 def test_period_same_end_prefers_the_reading_with_a_start_date() -> None:
-    ss = sents("(3)履行期間", "[removed]", "(4)業務期間", "[removed]")  # fmt: skip
+    # invented text in the shape of doc c8145351 (D-129)
+    ss = sents("(2)履行期間", "契約締結の日から令和12年6月30日まで", "(3)業務期間", "令和12年1月5日から令和12年6月30日まで")  # fmt: skip
     a = got("bid_instructions", ss, "performance_period")
-    assert a and a.normalized["start"] == "2026-06-01"
+    assert a and a.normalized["start"] == "2030-01-05"
 
 
 def test_period_a_heading_line_without_a_date_is_only_prose() -> None:
@@ -960,16 +963,18 @@ def test_heading_cue_2f2f5bd3_業務の期間_is_a_period_cue() -> None:
 
 
 def test_issuer_2ed05ba9_city_under_契約担当部局_address_line_in_between() -> None:
-    ss = sents("第3 契約担当部局", "[removed]", "旭川市防災安全部防災課", "[removed]")  # fmt: skip
+    # invented text in the shape of docs 2ed05ba9, 52b0c72c, cf4dccbc (D-129)
+    ss = sents("(1)部局の名称及び所在地", "〒000-0000 旭川市見本町0丁目0番地", "旭川市見本部見本課見本係", "電話 0000-00-0000 内線 0000")  # fmt: skip
     a = got("bid_instructions", ss, "issuer_org")
     assert a and a.value_ja == "旭川市" and a.citations == ["h_s1", "h_s3"]
     assert _cue("bid_instructions", ss, "issuer_org") is True
 
 
 def test_issuer_34ea5d0b_a_date_line_under_the_heading_is_skipped() -> None:
-    ss = sents("第3 契約担当部局", "[removed]", "[removed]", "[removed]")  # fmt: skip
+    # invented text in the shape of docs 34ea5d0b, 690406c3, d8bc447b (D-129)
+    ss = sents("(1)契約担当部局", "(令和12年4月1日現在)", "旭川市見本部見本課見本担当(見本庁舎0階)", "電話 0000-00-0000 内線 0000")  # fmt: skip
     a = got("bid_instructions", ss, "issuer_org")
-    assert a and a.value_ja == "旭川市" and a.citations == ["h_s1", "h_s4"]
+    assert a and a.value_ja == "旭川市" and a.citations == ["h_s1", "h_s3"]
 
 
 def test_issuer_081d2756_prefecture_under_業務担当部局_cuts_the_unit_below() -> None:

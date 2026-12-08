@@ -12,7 +12,13 @@
   "2568ff016576c536b58d3139a230bed065c85c2c62c29d53044d915e975652ed": "Asahikawa listing page URL (bare public address, not document text)",
   "8be7301356528fa38bf970a14ec5cce7eff01605d70af733539e990d8ded6059": "contract period from signing; exact sentence in open d4000027",
   "8060b6fe27f97bee8f33077c080bdc1a5c465d2ddaa2aee8348266534f0aef2f": "lowest price award tail; same text inside sentences of open f19cddbd and 30 more open docs",
-  "30f4b7d900fb53fca4120e241a22ffb5a31943d13db5df17788d2109df404f79": "consumption tax rounding clause; same text inside longer sentences of open 6b7142ab and 1bfaa824"
+  "30f4b7d900fb53fca4120e241a22ffb5a31943d13db5df17788d2109df404f79": "consumption tax rounding clause; same text inside longer sentences of open 6b7142ab and 1bfaa824",
+  "4bee0a905c27d2bb60a32b6e84765e4c87f60aabf078f62a13b1942cd36b1c6f": "shared sentence; same text in open d4000027 (D-129)",
+  "7a94cd5bdd55cd4c6c542afe0a266a54343d6585ddf104c2f310be869141b1bc": "shared sentence; same text in open 056ec9f5 and 21 more open docs (D-129)",
+  "bd55b8910edec5e66897abd4bd2a4904a700fffe1108cb258f9f708fbbbce54a": "shared sentence; same text in open b534eae1 and 2 more open docs (D-129)",
+  "bfbf92f3f0c97eeb545513f959239220de75c82fd64a2f2b9bef45a470f772c3": "shared sentence; same text in open 081d2756 and 17 more open docs (D-129)",
+  "dca8420b229bcb299e57a3fe4c56384a60974ea773ffeb99915dc3d898038ff7": "shared sentence; same text in open 081d2756 and 17 more open docs (D-129)",
+  "ec8a43c9a6529c9f303dd70cbe30a98ebaddd8f966a3003a93e6d14ed1da84f9": "shared sentence; same text in open 056ec9f5 and 11 more open docs (D-129)"
  },
  "known_debt": []
 }
