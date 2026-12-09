@@ -107,13 +107,14 @@ What was measured:
 - A test scans the app code for network use and allows exactly one file, the model download (`tests/test_app_no_network.py`, `tests/test_security_static.py`).
 - The model download is tested against a local fake server: a good hash installs, a bad hash deletes the file, an interrupted transfer resumes (`app/test/download.test.ts`). The three registry hashes and sizes were also compared with the hub's headers once (D-100).
 - First launch with no model shows a short onboarding. "Scan this computer for models" (only after a click) looks in the app's models folder, the Hugging Face cache, LM Studio and Ollama, and lists a file only when its size and SHA-256 match a pinned model (D-115).
+- A firewall check (2026-12-09, D-131): during one full session of the packaged app on a Mac, LuLu, a per-app outbound firewall, raised 0 alerts for Shiori. It allowed DNS, Apple programs and localhost, the model download was not part of the session, and it is not a packet capture.
 - A real model download through the Setup screen was done on 22 Nov: Gemma 4 E4B, 4.98 GB, about 18 minutes, hash verified (`docs/privacy.md`, "Measured so far").
 
 What has not been done yet:
 - A packet capture during a full session.
 - The Wi-Fi-off demo run.
 - The Windows 16 GB laptop run.
-- Encrypted local storage and the user-visible network activity list from `docs/privacy.md` are designs, not built features (`docs/roadmap.md`).
+- The user-visible network activity list from `docs/privacy.md` is a design, not a built feature (`docs/roadmap.md`). Encrypted saving is built and in v0.2.0-rc1, checked by hand on macOS only.
 
 ## Status and limits
 

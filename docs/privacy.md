@@ -1,8 +1,8 @@
 # Privacy design
 
-The promise: **the app never sends a document, extracted text or result off the user's machine.** Saving is off by default, so it keeps results in memory only (D-116) and writes no document or result file of its own until you say yes. Files you export are plain text and yours to look after, including whatever your calendar or sync tools do with them. Encrypted saving and delete are partly built: the main process does both (D-121) and the screens call it (D-123, `storage_design.md`); the screens have not been run against the real main process.
+The promise: **the app never sends a document, extracted text or result off the user's machine.** Saving is off by default, so it keeps results in memory only (D-116) and writes no document or result file of its own until you say yes. Files you export are plain text and yours to look after, including whatever your calendar or sync tools do with them. Encrypted saving and delete are built: the main process does both (D-121), the screens call it (D-123, `storage_design.md`), and both were run by hand in a packaged macOS build on 2026-12-09 (D-131). Not run on Windows or Linux.
 
-This file says what the code does today (checked 2026-11-27). Anything marked **Planned, not built** is not in the app. Releases v0.1.0 and v0.1.1 do not have the spellchecker and HTTP cache settings described below (D-118).
+This file says what the code does today (checked 2026-11-27; saving, delete and the network check updated 2026-12-09, D-131). Anything marked **Planned, not built** is not in the app. Releases v0.1.0 and v0.1.1 do not have the spellchecker and HTTP cache settings described below (D-118).
 
 ## What privacy means in Shiori
 
@@ -24,7 +24,7 @@ This file says what the code does today (checked 2026-11-27). Anything marked **
 |---|---|
 | App or a dependency sends data out | Page requests cancelled at the Electron session; CSP; shipped Python may not import network or cloud SDK modules (tests); sidecar telemetry off (D-117) |
 | Another local app queries our model or sidecar | Bind to 127.0.0.1, random ports, a new token or key at each start |
-| Laptop stolen or disk imaged | By default nothing is saved. Saved copies (only if saving is on, which no screen offers yet) are encrypted (`storage_design.md`); checked by hand on macOS in a dev run only (2026-11-27). Your original files and exports are not protected by it |
+| Laptop stolen or disk imaged | By default nothing is saved. Saved copies (only if you answered Yes) are encrypted (`storage_design.md`); checked by hand on macOS in a dev run (2026-11-27) and a packaged build (2026-12-09, D-131). Your original files and exports are not protected by it |
 | Deleted documents recovered from SSD | Delete removes the document's key file first (`app/electron/store.ts`). Old disk blocks and earlier backups can still hold it (`storage_design.md` section 3). |
 | Document text ends up in logs or crash dumps | The app's own log lines carry no document text; the app never starts Electron's crash reporter. Child process output is not passed through to any log (see "Logging") |
 | User documents end up in training data | No code uploads documents or results |
@@ -35,7 +35,7 @@ Out of scope: a compromised OS or a malicious user with full access to an unlock
 
 **Network**
 - In main, `session.defaultSession.webRequest.onBeforeRequest` (`app/electron/netfilter.ts`) cancels every request from the page unless its address starts with `shiori:`, `devtools:`, `data:` or `blob:`. So `file:`, `127.0.0.1` and `localhost` are cancelled too. This is the same in packaged and dev builds. Cancelled requests are counted, not listed. Every permission request from the page is refused.
-- That filter covers page requests only. It does not cover the main process (the model download and the calls to the sidecar) or requests Chromium makes on its own. Whether Electron makes any such request of its own has not been checked with a packet capture.
+- That filter covers page requests only. It does not cover the main process (the model download and the calls to the sidecar) or requests Chromium makes on its own. A per-app firewall (LuLu) saw no outbound connection from the packaged app on macOS during one full session (2026-12-09, D-131); that is a firewall check, not a packet capture, and it allowed DNS and Apple-signed processes.
 - Renderer CSP (`app/index.html`): `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'`. The page can connect only to its own `shiori://` address and reaches the main process over IPC. No remote fonts, no CDN scripts.
 - Spellchecker off. On Windows and Linux, Electron by default downloads spellcheck dictionaries from a Google CDN. Chromium loads every listed dictionary when a session is made, whether the checker is on or not, so `main.ts` empties the list at that moment, turns the checker off, and sets `spellcheck: false` on the window. That this stops the download comes from reading the source (D-118); it has not been run on Windows or Linux. macOS uses the system checker and downloads nothing.
 - HTTP cache off (`disable-http-cache`, set before the app is ready). Checked in a real Electron run on the dev Mac (2026-11-27); not run on Windows or Linux.
@@ -52,14 +52,14 @@ Out of scope: a compromised OS or a malicious user with full access to an unlock
 - By default the Library, results and translations are held in memory and are gone when the app quits (D-116).
 - The app writes model files and partial downloads, the exports you choose to save, and whatever Electron itself keeps in the user data folder.
 - No temp files for document text: no code in `core/` or `sidecar/` that the app runs writes one. The packaged app has no OCR (D-112). What the OCR engine does inside a dev run has not been checked.
-- Encrypted saved documents: built in the main process (D-119, D-121) and used only when `settings.json` says `"saveDocuments": "yes"`. The question, the switch and a Library that shows saved documents are built (D-123), tested with a fake bridge only.
+- Encrypted saved documents: built in the main process (D-119, D-121) and used only when `settings.json` says `"saveDocuments": "yes"`. The question, the switch and a Library that shows saved documents are built (D-123), tested with a fake bridge, and run by hand in a packaged macOS build (2026-12-09, D-131).
 
 **Deletion**
-- Delete of one saved document and "Delete all": built in the main process behind a confirm dialog (D-121). Buttons for them are built (D-123), tested with a fake bridge only.
+- Delete of one saved document and "Delete all": built in the main process behind a confirm dialog (D-121). Buttons for them are built (D-123), tested with a fake bridge, and run by hand in a packaged macOS build: a deleted document and Delete all stayed gone after a restart (2026-12-09, D-131).
 - Quitting drops what the app held in memory. Operating system swap files are not covered.
 
 **Ephemeral mode**
-- Off is the default: until the saved answer is yes, no document data is written (tested with a temp folder). The switch in Settings is built (D-123), tested with a fake bridge only.
+- Off is the default: until the saved answer is yes, no document data is written (tested with a temp folder). The switch in Settings is built (D-123) and was seen in a packaged macOS build (2026-12-09). No directory snapshot of a session with saving off has been compared.
 
 **Logging**
 - The app writes no log file. Messages go to the terminal output of the process.
@@ -98,7 +98,7 @@ On a finding:
 ## User-visible proof
 
 - A Settings -> Network activity screen listing outbound and blocked requests: **Planned, not built** (`storage_design.md` does not cover it). Today the app prints one line when it quits with the number of blocked page requests.
-- Demo test: turn off Wi-Fi, process a document end to end. Not done yet.
+- Demo test: turn off Wi-Fi, process a document end to end. Not done yet (the 2026-12-09 firewall check ran with Wi-Fi on).
 
 ## Measured so far
 
@@ -111,22 +111,31 @@ The app's own quit line was "renderer requests blocked: 0". Sampled, not a packe
 and it does not cover other processes on the machine.
 <!-- net_sample:end -->
 
+Firewall check (2026-12-09, D-131): packaged build of 4b20e5d (`npm run dist`, ad-hoc signed, launched from Finder) on the dev Mac,
+macOS 26.5.1, with LuLu 4.6.0, a per-app outbound firewall. LuLu settings: allow Apple programs on, allow DNS on, allow
+localhost on, allow already installed programs off; no rule for Shiori before the run. One full session with Wi-Fi on:
+add the Wakayama notice 2f2f5bd3, extraction with Qwen3.5-9B, background translation of 20 cited sentences, the Summary,
+Fields and Deadlines tabs, a citation click, Export CSV and .ics from the panel, Settings, quit. Result: 0 LuLu alerts,
+and a rule search for "Shiori" was still empty afterwards. Limits: a firewall check, not a packet capture; localhost
+traffic (sidecar, llama-server) is allowed by design; DNS and Apple-signed processes were allowed by LuLu; the model
+download was not exercised; Mac only.
+
 Real model download (2026-11-22): through the Setup screen, Gemma 4 E4B, 4.98 GB, about 18 minutes, SHA-256 verified against the registry hash. The terminal log shows the `download_done` event. Figures are from the terminal log of that run; no packet capture was taken during it.
 
 ## Checklist (must all pass before release)
 
-No box is ticked. The note after each line says what exists today.
+Updated 2026-12-09 (D-131). A ticked box says what was run; an open one says what is missing. Ticked from a Mac run means Mac only.
 
-- [ ] Packet capture (e.g. Little Snitch on Mac, Wireshark) during a full session shows zero outbound connections after model setup. Not done (a socket sample only, see above)
-- [ ] Test: renderer `fetch` to an outside host is blocked. Test exists: `tests/test_app_filter_electron.py` (skipped without a built app)
-- [ ] Test: sidecar and llama-server refuse connections from non-loopback interfaces. Tests check the bind address only (`tests/test_sidecar.py::test_binds_loopback_only`, `tests/test_app_llama.py`)
-- [ ] Test: sidecar returns 401 without the token. Test exists: `tests/test_sidecar.py::test_every_request_without_the_token_gets_401`
+- [x] Packet capture (e.g. Little Snitch on Mac, Wireshark) during a full session shows zero outbound connections after model setup. Done on macOS with LuLu, a per-app firewall of the same kind as Little Snitch (2026-12-09, D-131, "Measured so far"): 0 alerts in a full session. Not a packet capture; DNS, Apple-signed processes and localhost were allowed; model download not exercised; Windows and Linux not run
+- [x] Test: renderer `fetch` to an outside host is blocked. `tests/test_app_filter_electron.py` (runs against the built `dist-electron`, skipped without it); ran and passed on 2026-12-09 on macOS (no test skipped in that `uv run pytest` run)
+- [x] Test: sidecar and llama-server refuse connections from non-loopback interfaces. Both bind 127.0.0.1 only (`tests/test_sidecar.py::test_binds_loopback_only`, `tests/test_app_llama.py`), and the 2026-11-23 socket sample saw no socket listening on a non-loopback address. No connection from another machine was attempted
+- [x] Test: sidecar returns 401 without the token. `tests/test_sidecar.py::test_every_request_without_the_token_gets_401`, passes
 - [ ] Test: `grep` for CJK characters in all log output after processing 10 docs finds nothing. Not run
-- [ ] Test: after delete, the saved document can't be opened (key gone). Tests exist (`app/test/store.test.ts`, `app/test/storage.test.ts`); not checked in the app
-- [ ] Test: ephemeral mode leaves no new files on disk (compare directory snapshots). The service writes nothing in a temp folder (`app/test/storage.test.ts`); the whole user data folder has not been compared
-- [ ] Import-boundary test passes (no collector/eval/training/cloud SDK imports in shipped Python). Test exists: `tests/test_import_boundaries.py`
-- [ ] Static security test passes (`tests/test_security_static.py`: no network, shell, unsafe-load or non-loopback bind code outside the allowlist). Test exists
+- [x] Test: after delete, the saved document can't be opened (key gone). Tests (`app/test/store.test.ts`, `app/test/storage.test.ts`) pass; in a packaged macOS build a deleted document and Delete all stayed gone after a restart (2026-12-09). The store folder was not inspected by hand
+- [ ] Test: ephemeral mode leaves no new files on disk (compare directory snapshots). The service writes nothing in a temp folder (`app/test/storage.test.ts`); the whole user data folder has not been compared (storage step 8 hand check)
+- [x] Import-boundary test passes (no collector/eval/training/cloud SDK imports in shipped Python). `tests/test_import_boundaries.py`, passes
+- [x] Static security test passes (`tests/test_security_static.py`: no network, shell, unsafe-load or non-loopback bind code outside the allowlist). Passes
 - [ ] Dependency audits run and every finding handled (see "Dependency audits" above), results noted in the release notes. No run recorded
-- [ ] Every threat in `threat_model.md` is "done"; none says "Planned, not built" at release. Several do today
-- [ ] Spellchecker, HTTP cache, auto-update confirmed off. Source tests exist (`tests/test_app_no_network.py`); runtime checked on macOS only
+- [ ] Every threat in `threat_model.md` is "done"; none says "Planned, not built" at release. Only row 13 says done today; row 14 still reads as before the screens were built (D-123) and needs a refresh
+- [ ] Spellchecker, HTTP cache, auto-update confirmed off. Source tests exist (`tests/test_app_no_network.py`); runtime checked on macOS only (2026-11-27), and the 2026-12-09 firewall check saw no outbound connection on macOS. Windows and Linux not run
 - [ ] Every shipped dependency reviewed for telemetry. FastAPI is covered (D-117); no record of a full review

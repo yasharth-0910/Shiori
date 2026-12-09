@@ -311,9 +311,9 @@ Each step is done when its tests pass, `npm run typecheck`, `npm test` and `uv r
 | 4 | The saved answer (three values) and the rule for the first Yes, used by the store | Tests: not answered leaves the user data folder and `<base>` byte for byte unchanged (compare snapshots); No changes only `settings.json`; neither makes a master key; unreadable settings means not answered; first Yes saves the finished session documents; off then on does not save earlier ones; off blocks translation updates but not delete |
 | 5 | Main wiring: keep results in memory, save in `getFields`, save translations, serve the stored PDF, answer `translate` for saved results, open the store at startup and log `store_opened docs=N unreadable=M` or `store_locked` | Tests for the pure parts; `test_app_ipc.py` still lists every channel and sender check. By hand with saving set to `true` in `settings.json` and an open-license PDF: process, quit, check that the files hold no readable Japanese and that the log holds no text or path |
 | 6 | Keychain gate (macOS) | The test in section 7 is run and its result is written into `decisions.md`. Done 2026-12-09: passed, one prompt per update (D-130) |
-| 7 | `listDocuments`, `getStorage`, `setKeepDocuments`, `deleteDocument`; the question line; Library loads saved documents; empty-state and notice text | `test_app_ipc.py` expects the new function set. Logic tests for when the line shows (each answer, each store state). By hand: first document finishes and the line shows; quit without answering, nothing saved; Yes, quit, rename the original file, reopen, highlights land on the same sentences; No, restart, never asked again; delete one, restart, it is gone and its folder with it |
-| 8 | Settings: switch, saved count, "Delete all saved documents" (`deleteAllDocuments`) | Tests: delete all removes every folder and `master.key`, works when locked, keeps the switch value, and the next save makes a new key. By hand: with saving off, one PDF and one HTML notice leave a directory snapshot unchanged apart from `settings.json` and known non-document files. Search the whole user data folder, including Chromium's cache folders, and `<base>` where it is elsewhere (Windows), for a canary sentence from an invented test document: no hit, with saving off and on |
-| 9 | Packaged checks and the privacy checklist | macOS: section 7 run again with the real screens. Windows and Linux (with and without a keyring) tried by hand or marked untested. The delete and ephemeral lines in `privacy.md` are ticked only for what was run |
+| 7 | `listDocuments`, `getStorage`, `setKeepDocuments`, `deleteDocument`; the question line; Library loads saved documents; empty-state and notice text | `test_app_ipc.py` expects the new function set. Logic tests for when the line shows (each answer, each store state). By hand: first document finishes and the line shows; quit without answering, nothing saved; Yes, quit, rename the original file, reopen, highlights land on the same sentences; No, restart, never asked again; delete one, restart, it is gone and its folder with it. Partly run 2026-12-09 in a packaged macOS build (D-131): the line shows after the first document, Yes, two saved documents back after quit and reopen, delete one gone after a restart. Not run: quit without answering, the renamed original file, No, the folder check |
+| 8 | Settings: switch, saved count, "Delete all saved documents" (`deleteAllDocuments`) | Tests: delete all removes every folder and `master.key`, works when locked, keeps the switch value, and the next save makes a new key. By hand: with saving off, one PDF and one HTML notice leave a directory snapshot unchanged apart from `settings.json` and known non-document files. Search the whole user data folder, including Chromium's cache folders, and `<base>` where it is elsewhere (Windows), for a canary sentence from an invented test document: no hit, with saving off and on. Partly run 2026-12-09 in a packaged macOS build (D-131): switch, "Saved documents: 2" and the update note shown; Delete all left the Library empty and the count 0 after a restart. Not run: the directory snapshot and the canary search |
+| 9 | Packaged checks and the privacy checklist | macOS: section 7 run again with the real screens. Windows and Linux (with and without a keyring) tried by hand or marked untested. The delete and ephemeral lines in `privacy.md` are ticked only for what was run. Done 2026-12-09 on macOS (D-131, section 7 below); Windows and Linux untested; the ephemeral line stays open |
 
 The existing fixture document stays memory only and is never saved.
 
@@ -403,6 +403,20 @@ Run by hand by Yasharth in a separate macOS user "gate" on the dev Mac, macOS 26
 - Not tested: Deny, Windows, Linux, Intel Mac, a signed build. Steps 12 (build C) and 13 (Finder launch) were not run; the Finder launch is covered in the hand checks.
 
 Reading: row 2 of the table above, "Prompts once per new build, Always Allow works". With ad-hoc signing, macOS asks for the login password once after each update; Always Allow stops it until the next update; no data was lost. The design stays, and `UPDATE_NOTE` in `app/src/saving.ts` says this in Settings, on macOS only. The result rests on one update, A to B. Step 9 runs this section again with the real screens.
+
+### Result of the step 9 run (2026-12-09, D-131): macOS only
+
+Run by hand by Yasharth on the dev Mac, macOS 26.5.1, MacBook Air M4, with a packaged build of 4b20e5d (`npm run dist`, ad-hoc signed) launched from Finder, with the real screens. Unlike step 6, saving was turned on through the question line, not `settings.json`.
+
+- The keep-documents question appeared after the first document; Yes was clicked. Two documents saved; both were still in the Library after quit and reopen.
+- Keychain: one login-password prompt on the first launch of the new build, Always Allow, then no prompt on later launches. Same as D-130. This was a Finder launch, so step 13 is covered.
+- Settings showed the switch, "Saved documents: 2" and the update note.
+- Delete one: gone after a restart. Delete all: the Library was empty and the count 0 after a restart.
+- Summary lines showed on a bid instructions document and on the Wakayama notice 2f2f5bd3 (D-128).
+- Network: a LuLu firewall check during a full session found no outbound connection from the app (privacy.md, "Measured so far").
+- Not run: Deny, step 12 (a third build), a separate test account, the checksum comparison of the store files, Windows, Linux (with and without a keyring), Intel Mac. Windows and Linux are untested for saving.
+
+Reading: step 9 passes on macOS. The saved Library ships in v0.2.0-rc1 with these limits written in the release notes.
 
 ## What this changes in other docs
 
