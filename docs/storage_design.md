@@ -311,8 +311,8 @@ Each step is done when its tests pass, `npm run typecheck`, `npm test` and `uv r
 | 4 | The saved answer (three values) and the rule for the first Yes, used by the store | Tests: not answered leaves the user data folder and `<base>` byte for byte unchanged (compare snapshots); No changes only `settings.json`; neither makes a master key; unreadable settings means not answered; first Yes saves the finished session documents; off then on does not save earlier ones; off blocks translation updates but not delete |
 | 5 | Main wiring: keep results in memory, save in `getFields`, save translations, serve the stored PDF, answer `translate` for saved results, open the store at startup and log `store_opened docs=N unreadable=M` or `store_locked` | Tests for the pure parts; `test_app_ipc.py` still lists every channel and sender check. By hand with saving set to `true` in `settings.json` and an open-license PDF: process, quit, check that the files hold no readable Japanese and that the log holds no text or path |
 | 6 | Keychain gate (macOS) | The test in section 7 is run and its result is written into `decisions.md`. Done 2026-12-09: passed, one prompt per update (D-130) |
-| 7 | `listDocuments`, `getStorage`, `setKeepDocuments`, `deleteDocument`; the question line; Library loads saved documents; empty-state and notice text | `test_app_ipc.py` expects the new function set. Logic tests for when the line shows (each answer, each store state). By hand: first document finishes and the line shows; quit without answering, nothing saved; Yes, quit, rename the original file, reopen, highlights land on the same sentences; No, restart, never asked again; delete one, restart, it is gone and its folder with it. Partly run 2026-12-09 in a packaged macOS build (D-131): the line shows after the first document, Yes, two saved documents back after quit and reopen, delete one gone after a restart. Not run: quit without answering, the renamed original file, No, the folder check |
-| 8 | Settings: switch, saved count, "Delete all saved documents" (`deleteAllDocuments`) | Tests: delete all removes every folder and `master.key`, works when locked, keeps the switch value, and the next save makes a new key. By hand: with saving off, one PDF and one HTML notice leave a directory snapshot unchanged apart from `settings.json` and known non-document files. Search the whole user data folder, including Chromium's cache folders, and `<base>` where it is elsewhere (Windows), for a canary sentence from an invented test document: no hit, with saving off and on. Partly run 2026-12-09 in a packaged macOS build (D-131): switch, "Saved documents: 2" and the update note shown; Delete all left the Library empty and the count 0 after a restart. Not run: the directory snapshot and the canary search |
+| 7 | `listDocuments`, `getStorage`, `setKeepDocuments`, `deleteDocument`; the question line; Library loads saved documents; empty-state and notice text | `test_app_ipc.py` expects the new function set. Logic tests for when the line shows (each answer, each store state). By hand: first document finishes and the line shows; quit without answering, nothing saved; Yes, quit, rename the original file, reopen, highlights land on the same sentences; No, restart, never asked again; delete one, restart, it is gone and its folder with it. Partly run 2026-12-09 in a packaged macOS build (D-131): the line shows after the first document, Yes, two saved documents back after quit and reopen, delete one gone after a restart. Run on macOS 2026-12-10 in the installed v0.2.0-rc.1 (D-132, result below): quit without answering, the renamed original file, No, the folder check. Not run: Windows, Linux (with and without a keyring), Intel Mac |
+| 8 | Settings: switch, saved count, "Delete all saved documents" (`deleteAllDocuments`) | Tests: delete all removes every folder and `master.key`, works when locked, keeps the switch value, and the next save makes a new key. By hand: with saving off, one PDF and one HTML notice leave a directory snapshot unchanged apart from `settings.json` and known non-document files. Search the whole user data folder, including Chromium's cache folders, and `<base>` where it is elsewhere (Windows), for a canary sentence from an invented test document: no hit, with saving off and on. Partly run 2026-12-09 in a packaged macOS build (D-131): switch, "Saved documents: 2" and the update note shown; Delete all left the Library empty and the count 0 after a restart. Run on macOS 2026-12-10 in the installed v0.2.0-rc.1 (D-132, result below): the directory snapshot and the canary search, with saving not answered, No and Yes. Not run: Windows (`<base>` elsewhere), Linux (with and without a keyring), Intel Mac, and saving off through the Settings switch after a Yes (the runs used the answer No) |
 | 9 | Packaged checks and the privacy checklist | macOS: section 7 run again with the real screens. Windows and Linux (with and without a keyring) tried by hand or marked untested. The delete and ephemeral lines in `privacy.md` are ticked only for what was run. Done 2026-12-09 on macOS (D-131, section 7 below); Windows and Linux untested; the ephemeral line stays open |
 
 The existing fixture document stays memory only and is never saved.
@@ -417,6 +417,34 @@ Run by hand by Yasharth on the dev Mac, macOS 26.5.1, MacBook Air M4, with a pac
 - Not run: Deny, step 12 (a third build), a separate test account, the checksum comparison of the store files, Windows, Linux (with and without a keyring), Intel Mac. Windows and Linux are untested for saving.
 
 Reading: step 9 passes on macOS. The saved Library ships in v0.2.0-rc1 with these limits written in the release notes.
+
+### Result of the steps 7 and 8 hand checks (2026-12-10)
+
+Run by hand by Yasharth on 10 Dec 2026, 00:00 to 00:15 IST, on the dev Mac, macOS 26.5.1, MacBook Air M4, with the installed packaged v0.2.0-rc.1 build (D-132). Tools outside the repo: a snapshot of every file under `~/Library/Application Support/shiori-app` except `models/` and `downloads/` with its SHA-256, a diff of two snapshots, and a search of every file there for a canary as raw bytes in UTF-8, UTF-16LE and UTF-16BE. The canary documents were invented for the test (an invented city and an invented reference string): one PDF and two HTML notices, whose file names also carry the canary. No real tender text was used except the open Wakayama notice 2f2f5bd3.
+
+Round 1, saving Yes (`settings.json` says `"yes"`):
+
+- Renamed original: a byte copy of the Wakayama notice was added. It has the same bytes as the saved 2f2f5bd3, so it reused the same store entry; store folders stayed 1. Title highlight: page 1, the line under (2) 業務の名称. Mail deadline highlight: page 2, item (3). The copy was renamed in Finder, Shiori reopened, the document opened from the Library: the PDF showed and both highlights landed on the same lines.
+- The canary PDF and a canary HTML notice processed to the end, translations included. Store folders 3. Canary search over the whole user data folder, Chromium's folders included (Session Storage, Local Storage, Code Cache, GPU and Dawn caches), and the store: no hit.
+- Delete one (the canary PDF) from the Library, quit: store folders 3 to 2.
+
+Round 2, not answered (`settings.json` moved out of the folder, the store left as it was):
+
+- Snapshot before: 65 files. The canary PDF processed; the question line showed after it finished; quit without answering.
+- Snapshot after: 65 files. `settings.json` not written; the store unchanged (2 folders). Changed files only: DawnGraphiteCache, DawnWebGPUCache, GPUCache and GraphiteDawnCache (`data_1`, `index`), `Local Storage/leveldb` (`000003.log`, `LOG`, `LOG.old`), Session Storage (`000003.log`, `LOG`, `LOG.old`). Canary: no hit.
+
+Round 3, No:
+
+- The canary PDF again: the question line came back. No was clicked, quit. Snapshot: 66 files; the only new file is `settings.json` with `{"saveDocuments":"no"}`; the store unchanged; the other changes are the same Chromium files. Canary: no hit.
+- Reopened, the same PDF again: no question line. Then a new invented HTML notice with saving No: only the same Chromium files changed, no new file. Canary: no hit.
+
+Reading: steps 7 and 8 pass on macOS. The Chromium files listed above change on every launch and hold no document data (the canary search covers them). Not run: Windows, Linux (with and without a keyring), Intel Mac, and the Settings switch turned off after a Yes (as opposed to answering No).
+
+Side findings, not fixed here:
+
+- The canary PDF's title shows a second citation: the 件名 heading with "No section" (the B43 pattern in the workbook).
+- On the Wakayama notice, Performance period is Verified but its value is the heading (5) 業務の期間, not the period under it (B44 in the workbook).
+- The Library row for the Wakayama notice still showed "Untitled" and a dash for the issuer after the translations had finished and the app was reopened, so "until translated" (B38, B39 in the workbook) does not explain it.
 
 ## What this changes in other docs
 

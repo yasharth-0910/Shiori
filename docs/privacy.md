@@ -59,7 +59,7 @@ Out of scope: a compromised OS or a malicious user with full access to an unlock
 - Quitting drops what the app held in memory. Operating system swap files are not covered.
 
 **Ephemeral mode**
-- Off is the default: until the saved answer is yes, no document data is written (tested with a temp folder). The switch in Settings is built (D-123) and was seen in a packaged macOS build (2026-12-09). No directory snapshot of a session with saving off has been compared.
+- Off is the default: until the saved answer is yes, no document data is written (tested with a temp folder). The switch in Settings is built (D-123) and was seen in a packaged macOS build (2026-12-09). Directory snapshots of the user data folder were compared on macOS (2026-12-10, D-132): with saving not answered, nothing new was written; with No, only `settings.json`; the only other changes were Chromium's own cache and storage files, and a canary search found no document text anywhere in the folder. Not run on Windows or Linux, nor with the switch turned off after a Yes.
 
 **Logging**
 - The app writes no log file. Messages go to the terminal output of the process.
@@ -124,7 +124,7 @@ Real model download (2026-11-22): through the Setup screen, Gemma 4 E4B, 4.98 GB
 
 ## Checklist (must all pass before release)
 
-Updated 2026-12-09 (D-131). A ticked box says what was run; an open one says what is missing. Ticked from a Mac run means Mac only.
+Updated 2026-12-10 (D-132). A ticked box says what was run; an open one says what is missing. Ticked from a Mac run means Mac only.
 
 - [x] Packet capture (e.g. Little Snitch on Mac, Wireshark) during a full session shows zero outbound connections after model setup. Done on macOS with LuLu, a per-app firewall of the same kind as Little Snitch (2026-12-09, D-131, "Measured so far"): 0 alerts in a full session. Not a packet capture; DNS, Apple-signed processes and localhost were allowed; model download not exercised; Windows and Linux not run
 - [x] Test: renderer `fetch` to an outside host is blocked. `tests/test_app_filter_electron.py` (runs against the built `dist-electron`, skipped without it); ran and passed on 2026-12-09 on macOS (no test skipped in that `uv run pytest` run)
@@ -132,7 +132,7 @@ Updated 2026-12-09 (D-131). A ticked box says what was run; an open one says wha
 - [x] Test: sidecar returns 401 without the token. `tests/test_sidecar.py::test_every_request_without_the_token_gets_401`, passes
 - [ ] Test: `grep` for CJK characters in all log output after processing 10 docs finds nothing. Not run
 - [x] Test: after delete, the saved document can't be opened (key gone). Tests (`app/test/store.test.ts`, `app/test/storage.test.ts`) pass; in a packaged macOS build a deleted document and Delete all stayed gone after a restart (2026-12-09). The store folder was not inspected by hand
-- [ ] Test: ephemeral mode leaves no new files on disk (compare directory snapshots). The service writes nothing in a temp folder (`app/test/storage.test.ts`); the whole user data folder has not been compared (storage step 8 hand check)
+- [x] Test: ephemeral mode leaves no new files on disk (compare directory snapshots). macOS only. The service writes nothing in a temp folder (`app/test/storage.test.ts`). On macOS 2026-12-10 (D-132, `storage_design.md` steps 7 and 8 result) in the installed v0.2.0-rc.1: not answered, 65 files before and after, `settings.json` not written, store unchanged; No, the only new file is `settings.json`; the other changed files are Chromium's (GPU and Dawn caches, Local Storage, Session Storage), which change on every launch; a canary search (UTF-8, UTF-16LE, UTF-16BE) over the whole user data folder found no hit with saving not answered, No and Yes. Not run: Windows, Linux, Intel Mac, and the Settings switch turned off after a Yes
 - [x] Import-boundary test passes (no collector/eval/training/cloud SDK imports in shipped Python). `tests/test_import_boundaries.py`, passes
 - [x] Static security test passes (`tests/test_security_static.py`: no network, shell, unsafe-load or non-loopback bind code outside the allowlist). Passes
 - [ ] Dependency audits run and every finding handled (see "Dependency audits" above), results noted in the release notes. No run recorded

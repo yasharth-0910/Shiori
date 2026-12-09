@@ -2,7 +2,7 @@
 
 ## Current phase
 
-**v0.1.0 is ready to tag (2026-11-24). The app is built end to end: Processing, Workspace, Summary, Deadlines, Export (CSV and .ics), HTML notices, and first-run onboarding with a model scan and a pinned-hash download (D-99, D-100, D-103, D-115). Installers come from electron-builder in CI for macOS arm64, macOS Intel, Windows and Linux (D-112 to D-114); only macOS arm64 has been run by hand, the other three are built in CI and untested. Phase 5 is closed by decision (D-74). Phase 6 is not started (it waits on the gates in `measurement_plan.md`, D-125). Not done: the Windows 16 GB run, the base-model decision entry, the native-speaker audit and the test split labeling (D-68), the test-split milestone run, and scanned PDFs (refused with a message, D-112). v0.2.0-rc.1 (2026-12-09, D-131) adds opt-in encrypted saving (D-119, D-123): the Keychain gate passed with one login-password prompt per update (D-130), and the packaged checks of storage step 9 passed on macOS only; saving is untested on Windows and Linux. A LuLu firewall check of a full session found no outbound connection (not a packet capture). Still open before a final v0.2.0: the rest of the step 7 and 8 hand checks (no answer, No, renamed original, snapshot and canary search), the open lines of the privacy checklist, and a Windows run. See "After v0.1" below.**
+**v0.1.0 is ready to tag (2026-11-24). The app is built end to end: Processing, Workspace, Summary, Deadlines, Export (CSV and .ics), HTML notices, and first-run onboarding with a model scan and a pinned-hash download (D-99, D-100, D-103, D-115). Installers come from electron-builder in CI for macOS arm64, macOS Intel, Windows and Linux (D-112 to D-114); only macOS arm64 has been run by hand, the other three are built in CI and untested. Phase 5 is closed by decision (D-74). Phase 6 is not started (it waits on the gates in `measurement_plan.md`, D-125). Not done: the Windows 16 GB run, the base-model decision entry, the native-speaker audit and the test split labeling (D-68), the test-split milestone run, and scanned PDFs (refused with a message, D-112). v0.2.0-rc.1 (2026-12-09, D-131) adds opt-in encrypted saving (D-119, D-123): the Keychain gate passed with one login-password prompt per update (D-130), and the packaged checks of storage step 9 passed on macOS only; saving is untested on Windows and Linux. A LuLu firewall check of a full session found no outbound connection (not a packet capture). The step 7 and 8 hand checks (no answer, No, renamed original, snapshot and canary search) passed on macOS on 2026-12-10 (D-132). Still open before a final v0.2.0: the open lines of the privacy checklist and a Windows run. See "After v0.1" below.**
 
 Measurement protocol, label counts, reader sheet spec and LoRA gates: [`measurement_plan.md`](measurement_plan.md) (2026-11-28).
 
@@ -204,8 +204,8 @@ Can start in parallel once Phase 2 is done, using gold labels as fake model outp
 
 ## Phase 8: Privacy hardening and packaging
 
-- [ ] Everything in the `docs/privacy.md` checklist passes (2026-12-09: 7 of 13 ticked, D-131)
-- [x] Encrypted per-document storage, crypto-shred delete, ephemeral mode (built, D-119 to D-124; storage step 9 passed on macOS 2026-12-09, D-131; Windows and Linux untested; the ephemeral snapshot check is open)
+- [ ] Everything in the `docs/privacy.md` checklist passes (2026-12-10: 8 of 13 ticked, D-132)
+- [x] Encrypted per-document storage, crypto-shred delete, ephemeral mode (built, D-119 to D-124; storage step 9 passed on macOS 2026-12-09, D-131; Windows and Linux untested; the ephemeral snapshot check passed on macOS 2026-12-10, D-132)
 - [ ] Network activity screen
 - [ ] Packaging: sidecar via PyInstaller, llama-server binaries per OS, signed builds if possible
 - [x] License review of every shipped component (PyMuPDF decision settled: AGPL-3.0, D-110; items marked unconfirmed in D-110 stay open)
