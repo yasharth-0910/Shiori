@@ -297,7 +297,7 @@ One entry per module. Keep the status and interface lines current. Status values
 
 ### settings
 - **Status:** saving screens built (Phase 8, D-123): `app/src/saving.ts` (pure logic and wording), `app/src/Settings.tsx` (the popover), the question line and delete wiring in `App.tsx`, saved rows and notices in `Library.tsx`; tests `app/test/saving.test.ts`. Rendered with a fake bridge only. Model info and the network activity screen: planned.
-- **Interface:** `askAtStartup(list)`, `removedIds(rows, list, info)`, `showQuestion(finished, info)`, `askAfterFinish(info)`, `emptyText(info)`, `storeNotes(info)`, `settingsState(info, unread)`, row helpers (`withRows`, `withDemo`, `withFinished`, `markFailed`, `afterYes`, `savedIds`, `withoutDocs`) and the constant `UPDATE_NOTE`. `info` is `getStorage()`'s answer, null until it was asked.
+- **Interface:** `askAtStartup(list)`, `removedIds(rows, list, info)`, `showQuestion(finished, info)`, `askAfterFinish(info)`, `emptyText(info)`, `storeNotes(info)`, `settingsState(info, unread)`, row helpers (`withRows`, `withDemo`, `withFinished`, `markFailed`, `afterYes`, `savedIds`, `withoutDocs`) the constant `UPDATE_NOTE` and `updateNote(userAgent)` (the sentence on macOS, null elsewhere; Settings passes `navigator.userAgent`, D-130). `info` is `getStorage()`'s answer, null until it was asked.
 - **Purpose:** the switch "Keep documents in your Library between sessions" (off by default; off is ephemeral mode), the saved document count, "Delete all saved documents" (`storage_design.md` section 3, D-119). Also model info and a network activity screen, which that design does not cover.
 
 ## Packaging (`packaging/`, `app/electron/paths.ts`, dev-time except paths.ts)

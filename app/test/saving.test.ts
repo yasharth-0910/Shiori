@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   afterYes, askAfterFinish, askAtStartup, emptyText, LOCKED_NOTE, markFailed, MEMORY_ONLY, NO_DOCUMENTS, removedIds, savedIds, SAVING_OFF, settingsState,
-  showQuestion, storeNotes, UPDATE_NOTE, withDemo, withFinished, withoutDocs, withRows, type Doc,
+  showQuestion, storeNotes, UPDATE_NOTE, updateNote, withDemo, withFinished, withoutDocs, withRows, type Doc,
 } from "../src/saving.ts";
 import type { StorageInfo } from "../src/shiori.d.ts";
 
@@ -134,4 +134,17 @@ test("delete takes every model's row of that document", () => {
   assert.deepEqual(brief(withoutDocs(all, ["a"])), ["b:m1 saved"]);
 });
 
-test("the update sentence is still a placeholder", () => assert.equal(UPDATE_NOTE, "TODO after the Keychain gate"));
+test("the update sentence holds the gate result (D-130)", () => {
+  assert.match(UPDATE_NOTE, /asks once for your login password/);
+  assert.match(UPDATE_NOTE, /Always Allow/);
+  assert.doesNotMatch(UPDATE_NOTE, /TODO/);
+});
+
+test("the update sentence shows on macOS only", () => {
+  const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) shiori-app/0.1.2 Electron/39.0.0 Safari/537.36";
+  const win = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) shiori-app/0.1.2 Electron/39.0.0 Safari/537.36";
+  const linux = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) shiori-app/0.1.2 Electron/39.0.0 Safari/537.36";
+  assert.equal(updateNote(mac), UPDATE_NOTE);
+  assert.equal(updateNote(win), null);
+  assert.equal(updateNote(linux), null);
+});

@@ -6,8 +6,14 @@ import type { SavedList, StorageInfo } from "./shiori.d.ts";
 import type { Fixture } from "./types.ts";
 import type { State } from "./status.ts";
 
-/** The one sentence about saved documents and app updates. Nothing else in the app says anything about updates. */
-export const UPDATE_NOTE = "TODO after the Keychain gate";
+/** The one sentence about saved documents and app updates. Nothing else in the app says anything about updates.
+ *  Wording from the Keychain gate (D-130): ad-hoc signed updates ask for the login password once. */
+export const UPDATE_NOTE =
+  "After you update Shiori, your Mac asks once for your login password so Shiori can open the documents you saved. Type it and choose Always Allow, and it won't ask again until the next update.";
+
+/** The update sentence for this platform: macOS only. The gate never ran on Windows or Linux and the text names a Mac
+ *  password, so they show nothing. The renderer is sandboxed (no `process`), so the platform comes from the user agent. */
+export const updateNote = (userAgent: string): string | null => (userAgent.includes("Mac") ? UPDATE_NOTE : null);
 
 export const QUESTION = "Keep documents in your Library between sessions? Encrypted on this computer.";
 export const NO_DOCUMENTS = "No documents yet.";

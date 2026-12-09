@@ -310,7 +310,7 @@ Each step is done when its tests pass, `npm run typecheck`, `npm test` and `uv r
 | 3 | `keeper.ts` and single instance lock | Tests with a fake `safeStorage`: unavailable, `basic_text` and `unknown` give `no_keyring` and create no file. With the platform and environment passed in: on Windows a missing or relative `LOCALAPPDATA` gives `no_local_folder` and creates no file, under `userData` either; macOS and Linux use `userData`. A static test fails if `setUsePlainTextEncryption` appears in `app/`. By hand on the Mac: a key is made, survives a restart, and a second app copy does not start |
 | 4 | The saved answer (three values) and the rule for the first Yes, used by the store | Tests: not answered leaves the user data folder and `<base>` byte for byte unchanged (compare snapshots); No changes only `settings.json`; neither makes a master key; unreadable settings means not answered; first Yes saves the finished session documents; off then on does not save earlier ones; off blocks translation updates but not delete |
 | 5 | Main wiring: keep results in memory, save in `getFields`, save translations, serve the stored PDF, answer `translate` for saved results, open the store at startup and log `store_opened docs=N unreadable=M` or `store_locked` | Tests for the pure parts; `test_app_ipc.py` still lists every channel and sender check. By hand with saving set to `true` in `settings.json` and an open-license PDF: process, quit, check that the files hold no readable Japanese and that the log holds no text or path |
-| 6 | Keychain gate (macOS) | The test in section 7 is run and its result is written into `decisions.md` |
+| 6 | Keychain gate (macOS) | The test in section 7 is run and its result is written into `decisions.md`. Done 2026-12-09: passed, one prompt per update (D-130) |
 | 7 | `listDocuments`, `getStorage`, `setKeepDocuments`, `deleteDocument`; the question line; Library loads saved documents; empty-state and notice text | `test_app_ipc.py` expects the new function set. Logic tests for when the line shows (each answer, each store state). By hand: first document finishes and the line shows; quit without answering, nothing saved; Yes, quit, rename the original file, reopen, highlights land on the same sentences; No, restart, never asked again; delete one, restart, it is gone and its folder with it |
 | 8 | Settings: switch, saved count, "Delete all saved documents" (`deleteAllDocuments`) | Tests: delete all removes every folder and `master.key`, works when locked, keeps the switch value, and the next save makes a new key. By hand: with saving off, one PDF and one HTML notice leave a directory snapshot unchanged apart from `settings.json` and known non-document files. Search the whole user data folder, including Chromium's cache folders, and `<base>` where it is elsewhere (Windows), for a canary sentence from an invented test document: no hit, with saving off and on |
 | 9 | Packaged checks and the privacy checklist | macOS: section 7 run again with the real screens. Windows and Linux (with and without a keyring) tried by hand or marked untested. The delete and ephemeral lines in `privacy.md` are ticked only for what was run |
@@ -319,7 +319,7 @@ The existing fixture document stays memory only and is never saved.
 
 ## 7. Test plan: does the Keychain key survive an update?
 
-**Question.** Builds are ad-hoc signed (D-114), so each build has a different code identity. macOS ties access to a Keychain item to the app's identity. After an update, does the new build get the master key silently, after a prompt, or not at all? Not tested yet.
+**Question.** Builds are ad-hoc signed (D-114), so each build has a different code identity. macOS ties access to a Keychain item to the app's identity. After an update, does the new build get the master key silently, after a prompt, or not at all? Answered by the step 6 run on 2026-12-09: after one prompt (see "Result of the step 6 run" below, D-130).
 
 **When.** Step 6, as soon as step 5 works, and again in step 9.
 
@@ -388,6 +388,22 @@ If it fails or is not acceptable, the options to look at are: a Developer ID sig
 
 Record for each run: macOS version, both hashes, each prompt, the log lines, and whether the checksums changed.
 
+### Result of the step 6 run (2026-12-09, D-130): gate passed
+
+Run by hand by Yasharth in a separate macOS user "gate" on the dev Mac, macOS 26.5.1, no model installed, document gate-test.pdf, rules only.
+
+- Build A: 0.1.2 from main (28 Nov), CDHash `3b7e874d2d07e1c50a04afae09a4d3390cc9eb51`. Build B: 0.1.99, CDHash `3ea7ff0d734793ca2ae8b3477629bcf5d34c97d3`. Both ad-hoc signed; the hashes differ.
+- First launch of each copied app: "Shiori is damaged", because the DMG files carried `com.apple.quarantine`. Fixed with `xattr -dr com.apple.quarantine`, the README fallback (D-114).
+- A: saved one document. Store: `master.key`, `docs/<id>/source.enc`, `key`, `record.enc`. Log: `store_saved bytes=134705`, renderer requests blocked: 0.
+- B, launch 1: Keychain prompt "Shiori wants to use your confidential information stored in "shiori-app Safe Storage" in your keychain", asking for the login keychain password, buttons Always Allow, Deny, Allow. Allow clicked. `store_opened docs=1 unreadable=0`, document visible in the Library.
+- B, launch 2: the prompt came back (Allow covers one use). Always Allow clicked.
+- B, launch 3: no prompt, `store_opened docs=1 unreadable=0`.
+- sha256 of the four store files identical before and after the update.
+- Once on a B launch Electron printed "Network service crashed or was terminated, restarting service" (`network_service_instance_impl.cc:600`). Renderer requests blocked stayed 0 on every launch. An observation; no code change.
+- Not tested: Deny, Windows, Linux, Intel Mac, a signed build. Steps 12 (build C) and 13 (Finder launch) were not run; the Finder launch is covered in the hand checks.
+
+Reading: row 2 of the table above, "Prompts once per new build, Always Allow works". With ad-hoc signing, macOS asks for the login password once after each update; Always Allow stops it until the next update; no data was lost. The design stays, and `UPDATE_NOTE` in `app/src/saving.ts` says this in Settings, on macOS only. The result rests on one update, A to B. Step 9 runs this section again with the real screens.
+
 ## What this changes in other docs
 
 - `privacy.md`: "Ephemeral mode" becomes the default, with saving as an opt-in;
@@ -400,7 +416,7 @@ Record for each run: macOS version, both hashes, each prompt, the log lines, and
 
 Decided on 2026-11-27: saving is off by default and opt-in.
 
-1. Open, logged in `decisions.md`. Does the macOS Keychain still give the app its key after an update (ad-hoc signing, D-114)? Not tested. Section 7 is the test.
+1. Answered (D-130, 2026-12-09): yes, after one login-password prompt per update; Always Allow stops it until the next update. Section 7 has the run.
 2. Answered (D-119): synchronous `safeStorage` calls. Electron 44 also offers asynchronous ones.
 3. Answered (D-119): on Windows the store and `settings.json` live in a local, non-roaming folder (section 2), because the roaming profile can sync across a company's machines and the store holds confidential text.
 4. Open, logged in `decisions.md`. Stored results keep the citations and boxes of the release that made them. After an extractor change, should the app offer to process again? The fields response does not carry the extractor version today.
