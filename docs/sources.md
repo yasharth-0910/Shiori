@@ -18,7 +18,7 @@ Where data, reference material, tools, and models come from. Entries marked **[v
 
 Collect bundles where possible (notice + bid instructions + spec for the same tender). Survey details: `data/manifests/source_survey.md`.
 
-**Terms of use:** checked per site on 2026-10-02 and recorded in the manifest's `license_note`. Two government licenses turned up, both compatible with CC BY 4.0: the older Government Standard Terms of Use (政府標準利用規約 2.0; p-portal) and its successor, the Public Data License (公共データ利用規約 第1.0版, PDL1.0; Digital Agency, JMA, Kanpo). JETRO and Funabashi City reserve all rights. This determines whether the eval set can be published in Phase 9.
+**Terms of use:** checked per site on 2026-10-02 and recorded in the manifest's `license_note`. Two government licenses turned up, both compatible with CC BY 4.0: the older Government Standard Terms of Use (政府標準利用規約 2.0; p-portal) and its successor, the Public Data License (公共データ利用規約 第1.0版, PDL1.0; Digital Agency, JMA, Kanpo). JETRO and Funabashi City reserve all rights. This determines whether the eval set can be published in Phase 9. Text from reserved-rights and unknown-license documents was removed from the tracked files on 2026-12-03 (D-129) and from the git history on 2026-12-09 (D-133).
 
 ---
 
