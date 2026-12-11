@@ -85,11 +85,11 @@ const SLOTS: Slot[] = [
 ];
 
 // The field's value for a template, best first: code-made, then the Fields card's answer, then the Japanese value.
-function valueOf(f: Field, slot: Slot, tr: Items | null): En | null {
+function valueOf(f: Field, slot: Slot, tr: Items | null, sentences: Fixture["sentences"]): En | null {
   const made = slot.made?.(f);
   if (made) return { text: made, mt: false };
   if (!f.value_en && !f.value_ja) return null;
-  return collapsedLine({ ...f, items: [] }, tr, () => null).en ?? asJa(f.value_ja);
+  return collapsedLine({ ...f, items: [] }, tr, () => null, sentences).en ?? asJa(f.value_ja);
 }
 
 // Earliest bid deadline that is today or later; if all are past, the latest one (shown as Closed).
@@ -129,7 +129,7 @@ export function buildSummary(fx: Fixture, state: (f: Field) => State, tr: Items 
     if (slot.item && (f.items.length || !slot.value)) {
       entries = f.items.map((i) => ({ line: slot.item!(i, tr), ids: i.citations.length ? i.citations : f.citations }));
     } else if (slot.value) {
-      const got = valueOf(f, slot, tr);
+      const got = valueOf(f, slot, tr, fx.sentences);
       // The chip opens the sentence that holds the Japanese value, as the Fields tab does.
       if (got) entries = [{ line: { ...got, text: slot.value(tidy(got.text)) }, ids: valueFirst(f.citations, f.value_ja, fx.sentences) }];
     }

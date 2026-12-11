@@ -90,7 +90,7 @@ export function Workspace({ fx, counts }: { fx: Fixture; counts: Record<State, n
 
   // The collapsed card's one line: the entry count (lists) and the English answer, or a placeholder while it is coming.
   const collapsed = (f: Field) => {
-    const l = collapsedLine(f, trItems, deadlineLine);
+    const l = collapsedLine(f, trItems, deadlineLine, fx.sentences);
     if (l.en && !worthShowing(l.en.text, labelOf(f), null)) l.en = null; // an English line that is just the field name says nothing
     const ids = f.items.length ? (f.items[0]?.citations ?? []) : f.citations;
     return (

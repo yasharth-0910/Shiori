@@ -117,3 +117,14 @@ test("valueFirst puts the sentence holding the value first and keeps the rest in
   assert.deepEqual(valueFirst(["p1_s14", "p1_s16"], v, sent), ["p1_s14", "p1_s16"]); // no match: unchanged
   assert.deepEqual(valueFirst(["p1_s14", "p1_s15"], null, sent), ["p1_s14", "p1_s15"]);
 });
+
+test("scalar fallback uses the sentence that holds the value, not a heading cited before it (B44)", () => {
+  const sentences = { h1: { text_orig: "(9) 作業の期間" }, v1: { text_orig: "契約日から二年間" } };
+  const f = field({ field: "performance_period", value_ja: "契約日から二年間", citations: ["h1", "v1"] });
+  const both = { h1: { en: "(9) Work period", numbers_match: true }, v1: { en: "Two years from the contract date.", numbers_match: true } };
+  assert.equal(collapsedLine(f, both, none, sentences).en?.text, "Two years from the contract date.");
+  assert.equal(collapsedLine(f, { h1: both.h1 }, none, sentences).en, null); // the value's English is not ready: wait, do not show the heading
+  assert.equal(collapsedLine(f, both, none).en?.text, "(9) Work period"); // no sentences given: the old first-cited behaviour
+  // no cited sentence holds the value: the first one that has English, as before
+  assert.equal(collapsedLine({ ...f, value_ja: "別の文" }, { h1: both.h1 }, none, sentences).en?.text, "(9) Work period");
+});

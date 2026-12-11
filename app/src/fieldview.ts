@@ -123,10 +123,15 @@ export function itemEn(i: Item, tr: Items | null): En | null {
  * Scalar field: the English value, else the enum label, else the English of its first cited sentence once ready.
  * List field: the entry count plus the first item's English (written by code when `code` gives one,
  * else itemEn). en null = not ready.
+ * `sentences` (B44): when a cited sentence holds the Japanese value, the fallback is that sentence's English only, never
+ * a heading cited before it; without it the first cited sentence that has English is used.
  */
-export function collapsedLine(f: Field, tr: Items | null, code: (i: Item) => string | null): Line {
+export function collapsedLine(f: Field, tr: Items | null, code: (i: Item) => string | null, sentences?: Record<string, { text_orig: string }>): Line {
   if (!f.items.length) {
-    return { count: null, en: scalarAnswer(f, tr) ?? firstTr(f.citations, tr) };
+    const ids = sentences ? valueFirst(f.citations, f.value_ja, sentences) : f.citations;
+    const v = f.value_ja?.replace(/\s+/g, "");
+    const holds = !!(sentences && v && ids[0] && (sentences[ids[0]]?.text_orig ?? "").replace(/\s+/g, "").includes(v));
+    return { count: null, en: scalarAnswer(f, tr) ?? firstTr(holds ? ids.slice(0, 1) : ids, tr) };
   }
   const n = f.items.length;
   const count = `${n} ${n === 1 ? "entry" : "entries"}`;
