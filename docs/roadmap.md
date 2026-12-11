@@ -44,6 +44,15 @@ Also:
 - Orphaned llama-server after a force-quit (D-112).
 - Spacing gap on the model scan results screen.
 
+## v0.3.0 starting point (2026-12-11)
+
+Dev baseline of the v0.2.0 pipeline: [`eval/reports/dev_baseline_v0_2_0.md`](../eval/reports/dev_baseline_v0_2_0.md). Verified 228 of 324 (70%), wrong shown 25 (23 of them in deadlines, required_documents, eligibility), over-abstention 46 of 250, on 15 documents the rules were written from. Compare every v0.3.0 rule change against `run_dev_baseline_v0_2_0.json` (hybrid) or `run_dev_baseline_v0_2_0_rules.json` (rules only) with `eval.bootstrap`. Rule candidates and their counts outside the 15 (D-96):
+
+- B43 (`１ 件名`): 8 documents outside the 15, none open; B43 changes extraction, so it waits for the unfreeze and an EXTRACTOR_VERSION decision.
+- Bare 名称 title heading: 9 outside the 15 (5 open); needs the reader's answer (Q18) first.
+- 北海道 issuer (B07): no usable example, every 北海道 document is test split.
+- B44: not a rules value problem on 2f2f5bd3; check the app side first.
+
 ## Ground rules for the whole plan
 
 - Each phase has exit criteria. A phase is done when those are met, not when the code "looks finished".
