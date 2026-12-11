@@ -25,7 +25,9 @@ a = Analysis(
     [str(root / "sidecar" / "__main__.py")],
     pathex=[str(root), str(root / "core")],
     hiddenimports=hidden,
-    excludes=["collector", "eval", "training", "tkinter", "pytest", "httpx", "bs4", "openpyxl"],
+    # PIL: only pymupdf's optional pil_* helpers (never called) and the OCR engine (not shipped) import it.
+    # Put it back when OCR ships.
+    excludes=["collector", "eval", "training", "tkinter", "pytest", "httpx", "bs4", "openpyxl", "PIL"],
     noarchive=False,
 )
 pyz = PYZ(a.pure)

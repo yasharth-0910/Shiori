@@ -39,6 +39,7 @@ Download from **[shiori.yasharth.xyz](https://shiori.yasharth.xyz)** or [GitHub 
 - On first launch the app downloads its model (about 5.7 GB), which you start yourself. After that it makes no network requests while you work.
 - The app isn't signed, so your computer warns you the first time. [What to click](docs/install.md).
 - Scanned PDFs (pages that are images) aren't supported yet. The app says so instead of guessing.
+- Shiori can keep your documents in a saved Library, encrypted on your computer. It stays off until you say Yes, and saving has only been tried on macOS. After an update your Mac asks once for your login password: choose Always Allow.
 
 ## How well it works today
 
@@ -61,9 +62,9 @@ One thing to know about how it was built: during development, some public tender
 
 ## Roadmap
 
-- **Done:** v0.1 (read, check, export) and installers for every desktop.
-- **Now:** v0.2, a saved Library encrypted on your disk. A test build ([v0.2.0-rc1](https://github.com/yasharth-0910/Shiori/releases)) is out.
-- **Next:** everyday Windows laptops, answers checked by native readers, sharper lists from a model fine-tuned on real tenders (LoRA), scanned PDFs.
+- **Done:** v0.1 (read, check, export), installers for every desktop, and v0.2 (a saved Library, encrypted on your disk).
+- **Now:** everyday Windows laptops, and answers checked by native readers.
+- **Next:** sharper lists from a model fine-tuned on real tenders (LoRA), scanned PDFs.
 
 ## Help wanted
 

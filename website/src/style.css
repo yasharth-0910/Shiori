@@ -160,8 +160,8 @@ section { padding: clamp(5rem, 12vh, 9rem) clamp(1.25rem, 6vw, 6rem); position: 
 
 /* Showcase */
 .showcase { padding-bottom: 4rem; }
-.show-inner { display: grid; grid-template-columns: minmax(16rem, 0.7fr) minmax(0, 1.6fr); gap: clamp(2rem, 4vw, 4rem); align-items: center; min-height: 100vh; }
-.show-steps { list-style: none; padding: 0; margin: 2.5rem 0 0; display: grid; gap: 1.5rem; }
+.show-inner { display: grid; grid-template-columns: minmax(16rem, 0.7fr) minmax(0, 1.6fr); gap: clamp(2rem, 4vw, 4rem); align-items: center; min-height: 100vh; padding-top: 4rem; }
+.show-steps { list-style: none; padding: 0; margin: clamp(1.25rem, 3.5vh, 2.5rem) 0 0; display: grid; gap: clamp(0.75rem, 2vh, 1.5rem); }
 .show-steps li { padding-left: 1.2rem; border-left: 2px solid var(--rule); opacity: 0.4; transition: opacity 0.4s, border-color 0.4s; }
 .show-steps li.is-on { opacity: 1; border-color: var(--shu); }
 .show-steps p { color: var(--dim); margin: 0.4rem 0 0; max-width: 28rem; }
@@ -177,7 +177,7 @@ section { padding: clamp(5rem, 12vh, 9rem) clamp(1.25rem, 6vw, 6rem); position: 
 .video { max-width: 52rem; margin: 5rem auto 0; }
 .video video { width: 100%; height: auto; border-radius: 12px; background: #000; box-shadow: 0 40px 100px -30px rgba(0,0,0,0.9), 0 0 0 1px var(--rule); }
 @media (max-width: 960px) {
-  .show-inner { grid-template-columns: 1fr; min-height: 0; }
+  .show-inner { grid-template-columns: 1fr; min-height: 0; padding-top: 0; }
   .show-steps li { opacity: 1; }
   .window-shots { display: block; }
   .window-shots img + img { opacity: 1; border-top: 1px solid #ddd; }

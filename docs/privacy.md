@@ -87,7 +87,13 @@ uv export --no-dev --no-hashes --frozen | uvx pip-audit -r /dev/stdin --no-deps 
 cd app && npm audit --omit=dev
 ```
 
-Status: **not run in CI**. No run is recorded in `docs/`.
+Status: **not run in CI**. Last run by hand on 2026-12-11, for v0.2.0, after moving Electron to 44.12.2 (D-134):
+- pip-audit, runtime: 42, all Pillow 12.3.0 (fixed in 13.0.0). Pillow is still a project dependency (the OCR code uses it), so the audit lists it, but from v0.2.0 it is left out of the frozen sidecar (`packaging/sidecar.spec`).
+- pip-audit, all groups: also soupsieve 3 and certifi 1. Developer tools, not shipped.
+- `npm audit --omit=dev`: 0.
+- `npm audit`: 13 packages (1 critical, 1 high, 11 moderate), all build tools, none in the installer.
+
+Electron is listed as a dev dependency but ships inside the app, so `--omit=dev` does not cover it. Check it in the full `npm audit`.
 
 On a finding:
 1. Read the advisory. Does the vulnerable code path run in Shiori (a PDF parser bug matters; a server-only bug in a package we only import for types may not)?
@@ -124,7 +130,7 @@ Real model download (2026-11-22): through the Setup screen, Gemma 4 E4B, 4.98 GB
 
 ## Checklist (must all pass before release)
 
-Updated 2026-12-10 (D-132). A ticked box says what was run; an open one says what is missing. Ticked from a Mac run means Mac only.
+Updated 2026-12-11 (D-134). A ticked box says what was run; an open one says what is missing. Ticked from a Mac run means Mac only.
 
 - [x] Packet capture (e.g. Little Snitch on Mac, Wireshark) during a full session shows zero outbound connections after model setup. Done on macOS with LuLu, a per-app firewall of the same kind as Little Snitch (2026-12-09, D-131, "Measured so far"): 0 alerts in a full session. Not a packet capture; DNS, Apple-signed processes and localhost were allowed; model download not exercised; Windows and Linux not run
 - [x] Test: renderer `fetch` to an outside host is blocked. `tests/test_app_filter_electron.py` (runs against the built `dist-electron`, skipped without it); ran and passed on 2026-12-09 on macOS (no test skipped in that `uv run pytest` run)
@@ -135,7 +141,7 @@ Updated 2026-12-10 (D-132). A ticked box says what was run; an open one says wha
 - [x] Test: ephemeral mode leaves no new files on disk (compare directory snapshots). macOS only. The service writes nothing in a temp folder (`app/test/storage.test.ts`). On macOS 2026-12-10 (D-132, `storage_design.md` steps 7 and 8 result) in the installed v0.2.0-rc.1: not answered, 65 files before and after, `settings.json` not written, store unchanged; No, the only new file is `settings.json`; the other changed files are Chromium's (GPU and Dawn caches, Local Storage, Session Storage), which change on every launch; a canary search (UTF-8, UTF-16LE, UTF-16BE) over the whole user data folder found no hit with saving not answered, No and Yes. Not run: Windows, Linux, Intel Mac, and the Settings switch turned off after a Yes
 - [x] Import-boundary test passes (no collector/eval/training/cloud SDK imports in shipped Python). `tests/test_import_boundaries.py`, passes
 - [x] Static security test passes (`tests/test_security_static.py`: no network, shell, unsafe-load or non-loopback bind code outside the allowlist). Passes
-- [ ] Dependency audits run and every finding handled (see "Dependency audits" above), results noted in the release notes. No run recorded
+- [ ] Dependency audits run and every finding handled (see "Dependency audits" above), results noted in the release notes. Run and noted 2026-12-11 (D-134): nothing found is left in the shipped app (Electron upgraded, Pillow left out of the macOS arm64 build that was checked). Still open: the findings in developer and build tools, which by the rule above do not block a release
 - [ ] Every threat in `threat_model.md` is "done"; none says "Planned, not built" at release. Only row 13 says done today; row 14 still reads as before the screens were built (D-123) and needs a refresh
 - [ ] Spellchecker, HTTP cache, auto-update confirmed off. Source tests exist (`tests/test_app_no_network.py`); runtime checked on macOS only (2026-11-27), and the 2026-12-09 firewall check saw no outbound connection on macOS. Windows and Linux not run
 - [ ] Every shipped dependency reviewed for telemetry. FastAPI is covered (D-117); no record of a full review

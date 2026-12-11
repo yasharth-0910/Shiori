@@ -254,15 +254,15 @@ function howThread() {
   });
 }
 
-/* Showcase: the window tilts up flat, then steps through the three real screenshots */
+/* Showcase: the window tilts up flat, then steps through the real screenshots */
 function showcase() {
   const imgs = $$(".window-shots img");
   const steps = $$(".show-steps li");
   const setStep = (n) => steps.forEach((s, i) => s.classList.toggle("is-on", i === n));
   const tl = gsap.timeline({
     scrollTrigger: {
-      trigger: ".show-inner", start: "top top", end: "+=340%", pin: true, scrub: 0.8,
-      onUpdate: (self) => setStep(self.progress < 0.39 ? 0 : self.progress < 0.62 ? 1 : self.progress < 0.85 ? 2 : 3),
+      trigger: ".show-inner", start: "top top", end: "+=430%", pin: true, scrub: 0.8,
+      onUpdate: (self) => setStep(self.progress < 0.31 ? 0 : self.progress < 0.5 ? 1 : self.progress < 0.69 ? 2 : self.progress < 0.88 ? 3 : 4),
     },
   });
   tl.fromTo(".window", { rotateX: 32, rotateY: -14, scale: 0.78, y: 120, transformPerspective: 1400 }, { rotateX: 0, rotateY: 0, scale: 1, y: 0, duration: 1, ease: "power2.out" })
@@ -272,6 +272,8 @@ function showcase() {
     .fromTo(imgs[2], { opacity: 0, scale: 1.06 }, { opacity: 1, scale: 1, duration: 0.5 })
     .to({}, { duration: 0.5 })
     .fromTo(imgs[3], { opacity: 0, scale: 1.06 }, { opacity: 1, scale: 1, duration: 0.5 })
+    .to({}, { duration: 0.5 })
+    .fromTo(imgs[4], { opacity: 0, scale: 1.06 }, { opacity: 1, scale: 1, duration: 0.5 })
     .to({}, { duration: 0.4 });
 }
 
@@ -286,7 +288,7 @@ function roadmap() {
   gsap.from(".road-track li", { opacity: 0, y: 30, stagger: 0.08, duration: 0.6, scrollTrigger: { trigger: ".roadmap", start: "top 70%" } });
 }
 
-/* Phones: the same four steps, pinned, with a camera that zooms into the part of each screenshot that matters */
+/* Phones: the same five steps, pinned, with a camera that zooms into the part of each screenshot that matters */
 // (Plain functions, not top-level consts: mm.add above calls them while the module is still loading.)
 // Transform for the shots box (SHOT * view height wide, origin top left) so rect r fills the view
 function camTo([x, y, w, h], view) {
@@ -308,6 +310,7 @@ function showcaseMobile() {
     answer: [0.01, 0.3, 0.38, 0.35], // the opened title answer
     pdf: [0.47, 0.42, 0.38, 0.2], // the same sentence boxed in the PDF
     dates: [0.01, 0.07, 0.38, 0.22], // the deadlines
+    saved: [0.095, 0.16, 0.69, 0.27], // the saved row in the Library
   };
   sec.classList.add("m-pin");
   const cam = (r, d = 1) => ({
@@ -315,10 +318,10 @@ function showcaseMobile() {
     duration: d, ease: "power2.inOut",
   });
   const fadeIn = (i) => [imgs[i], { opacity: 0 }, { opacity: 1, duration: 0.3 }];
-  const marks = []; // timeline times where steps 2, 3 and 4 begin
+  const marks = []; // timeline times where steps 2 to 5 begin
   const tl = gsap.timeline({
     scrollTrigger: {
-      trigger: ".show-inner", start: "top top", end: "+=400%", pin: true, scrub: 0.8, invalidateOnRefresh: true,
+      trigger: ".show-inner", start: "top top", end: "+=500%", pin: true, scrub: 0.8, invalidateOnRefresh: true,
       onUpdate: (self) => {
         const t = self.progress * tl.duration();
         const n = marks.filter((m) => t >= m).length;
@@ -342,6 +345,11 @@ function showcaseMobile() {
   marks.push(tl.duration());
   tl.fromTo(...fadeIn(3))
     .to(shots, cam(CAM.dates))
+    .to({}, { duration: 0.4 });
+  marks.push(tl.duration());
+  tl.to(shots, cam(WHOLE, 0.5))
+    .fromTo(...fadeIn(4), "<0.2")
+    .to(shots, cam(CAM.saved, 0.8))
     .to({}, { duration: 0.4 });
   return () => sec.classList.toggle("m-pin", false);
 }
