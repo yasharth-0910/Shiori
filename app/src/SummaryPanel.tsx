@@ -1,11 +1,14 @@
 import { labelOf } from "./fields";
+import type { Items } from "./fieldview";
+import { MachineEn } from "./MachineEn";
 import { stateOf } from "./status";
 import { buildSummary } from "./summary";
+import { enLine } from "./translate";
 import type { Fixture } from "./types";
 
 // Lines are templates over Verified fields only; each ends with a page chip that opens the cited sentence.
-export function SummaryPanel({ fx, onCite }: { fx: Fixture; onCite: (sid: string) => void }) {
-  const { lines, unused } = buildSummary(fx, (f) => stateOf(f, fx.sentences));
+export function SummaryPanel({ fx, tr, onCite }: { fx: Fixture; tr: Items | null; onCite: (sid: string) => void }) {
+  const { lines, unused } = buildSummary(fx, (f) => stateOf(f, fx.sentences), tr);
   const byId = new Map(fx.fields.map((f) => [f.field, f]));
   return (
     <div className="list">
@@ -13,7 +16,7 @@ export function SummaryPanel({ fx, onCite }: { fx: Fixture; onCite: (sid: string
       <ul className="sumlines">
         {lines.map((l) => (
           <li key={l.key}>
-            <span lang={l.ja ? "ja" : undefined}>{l.text}</span>{" "}
+            {l.mt ? <MachineEn text={l.text} note={l.tr ? (enLine(l.tr)?.note ?? null) : null} /> : <span lang={l.ja ? "ja" : undefined}>{l.text}</span>}{" "}
             <button className="btn sq" aria-label={l.page ? `Show the source on page ${l.page}` : "Show the source"} onClick={() => onCite(l.sid)}>
               {l.page ? `p. ${l.page}` : "Source"}
             </button>

@@ -1,5 +1,5 @@
-import { notApplicable } from "./fieldview";
-import { stateOf, type State } from "./status";
+import { notApplicable, scalarAnswer, type En, type Items } from "./fieldview.ts";
+import { stateOf, type State } from "./status.ts";
 import type { Field, Fixture } from "./types";
 
 // UI labels only. Groups follow docs/field_schema.md; the pipeline stores no section per field.
@@ -40,6 +40,12 @@ export function countStates(fx: Fixture): Record<State, number> {
   return out;
 }
 
-const field = (fx: Fixture, id: string) => fx.fields.find((f) => f.field === id);
-export const titleOf = (fx: Fixture) => ({ en: field(fx, "title")?.value_en ?? null, ja: field(fx, "title")?.value_ja ?? null });
-export const issuerOf = (fx: Fixture) => field(fx, "issuer_org")?.value_en ?? null;
+// What the Library and the header show for a scalar field: `shown` is the text the Fields tab answers with (English when
+// there is one, else the Japanese value; null only with no value at all), `ja` the document's own Japanese.
+export type Shown = { shown: En | null; ja: string | null };
+function shownOf(fx: Fixture, id: string, tr: Items | null): Shown {
+  const f = fx.fields.find((x) => x.field === id);
+  return { shown: f ? scalarAnswer(f, tr) : null, ja: f?.value_ja ?? null };
+}
+export const titleOf = (fx: Fixture, tr: Items | null = null) => shownOf(fx, "title", tr);
+export const issuerOf = (fx: Fixture, tr: Items | null = null) => shownOf(fx, "issuer_org", tr);

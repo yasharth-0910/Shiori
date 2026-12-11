@@ -7,7 +7,7 @@ import type { Field, Item } from "./types";
 export type En = { text: string; mt: boolean; tr?: Tr; ja?: boolean };
 export type Line = { count: string | null; en: En | null };
 
-type Items = Record<string, Tr>;
+export type Items = Record<string, Tr>;
 
 const firstTr = (ids: string[], tr: Items | null): En | null => {
   const t = tr && ids.map((i) => tr[i]).find((x) => x);
@@ -110,10 +110,19 @@ export function worthShowing(answer: string, fieldLabel: string, sentenceEn: str
   return a !== "" && a !== norm(fieldLabel) && a !== (sentenceEn ? norm(sentenceEn) : null);
 }
 
+/** A list item's English: its text_en, else the English of its cited sentences, once all of them have it (an item can span two, and half a condition would mislead). */
+export function itemEn(i: Item, tr: Items | null): En | null {
+  if (i.text_en) return { text: i.text_en, mt: true };
+  const got = tr ? i.citations.flatMap((id) => tr[id] ?? []) : [];
+  if (!got.length || got.length < i.citations.length) return null;
+  const all: Tr = { en: got.map((t) => t.en).join(" "), numbers_match: got.every((t) => t.numbers_match), protected_lost: got.some((t) => t.protected_lost) };
+  return { text: all.en, mt: true, tr: got.length === 1 ? got[0] : all };
+}
+
 /**
  * Scalar field: the English value, else the enum label, else the English of its first cited sentence once ready.
  * List field: the entry count plus the first item's English (written by code when `code` gives one,
- * else the item's text_en, else its first cited sentence's English once ready). en null = not ready.
+ * else itemEn). en null = not ready.
  */
 export function collapsedLine(f: Field, tr: Items | null, code: (i: Item) => string | null): Line {
   if (!f.items.length) {
@@ -124,7 +133,7 @@ export function collapsedLine(f: Field, tr: Items | null, code: (i: Item) => str
   const i = f.items[0]!;
   const made = code(i);
   if (made) return { count, en: { text: made, mt: false } };
-  return { count, en: i.text_en ? { text: i.text_en, mt: true } : firstTr(i.citations, tr) };
+  return { count, en: itemEn(i, tr) };
 }
 
 // Which detected document types a field is looked for in: the same table as `applies_to` in core/shiori_core/fields.py

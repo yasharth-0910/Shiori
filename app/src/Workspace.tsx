@@ -233,7 +233,7 @@ export function Workspace({ fx, counts }: { fx: Fixture; counts: Record<State, n
         )}
         {tab === "deadlines" && <DeadlinesPanel fx={fx} onCite={cite} />}
         {tab === "summary" && (
-          <SummaryPanel fx={fx} onCite={cite} />
+          <SummaryPanel fx={fx} tr={trItems} onCite={cite} />
         )}
         {tab === "fields" && (
           <>

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { issuerOf, titleOf } from "../src/fields.ts";
 import { stateOf } from "../src/status.ts";
 import { bidDeadline, buildSummary, daysLeft, formatWhen } from "../src/summary.ts";
 
@@ -192,6 +193,42 @@ test("wording: no 'tender' or 'dossier' in any template", () => {
     .concat(["deadlines", "eligibility", "submission_modes"].map((n) => field(n, { items }))));
   assert.equal(r.lines.length, 7);
   assert.ok(!/tender|dossier/i.test(texts(r).join(" ")));
+});
+
+test("titleOf and issuerOf: English, Japanese only, nothing", () => {
+  const fx = (over: object) => ({ doc_id: "d", pdf: "d.pdf", sentences, fields: [field("title", over), field("issuer_org", over)] });
+  const ja = fx({ value_ja: "架空の件名" });
+  assert.deepEqual(titleOf(ja), { shown: { text: "架空の件名", mt: false, ja: true }, ja: "架空の件名" });
+  const tr = { "value:title": { en: "Invented title", numbers_match: true } };
+  assert.deepEqual(titleOf(ja, tr), { shown: { text: "Invented title", mt: true, tr: tr["value:title"] }, ja: "架空の件名" });
+  assert.deepEqual(issuerOf(ja), { shown: { text: "架空の件名", mt: false, ja: true }, ja: "架空の件名" });
+  assert.equal(issuerOf(fx({ value_ja: "気象庁" })).shown?.text, "Japan Meteorological Agency");
+  assert.equal(issuerOf(fx({ value_en: "Invented City" })).shown?.text, "Invented City");
+  const none = fx({ status: "absent" });
+  assert.deepEqual([titleOf(none, tr), issuerOf(none)], [{ shown: null, ja: null }, { shown: null, ja: null }]);
+});
+
+test("eligibility line: Japanese until every cited sentence has English, then the labelled translation", () => {
+  const item = { text_ja: "架空の条件。", text_en: null, citations: ["p1_s1", "p4_s2"], polarity: "requirement" };
+  const fx = { doc_id: "d", pdf: "d.pdf", sentences, fields: [live("eligibility", { items: [item] })] };
+  const line = (tr: Record<string, { en: string; numbers_match: boolean }> | null) => buildSummary(fx, (f) => stateOf(f, sentences), tr).lines[0]!;
+  const one = { p1_s1: { en: "Be registered.", numbers_match: true } };
+  for (const l of [line(null), line(one)]) assert.deepEqual([l.text, l.ja, l.mt], ["Must: 架空の条件.", true, false]);
+  const done = line({ ...one, p4_s2: { en: "Minors need consent.", numbers_match: false } });
+  assert.deepEqual([done.text, done.ja, done.mt, done.tr?.numbers_match], ["Must: Be registered. Minors need consent.", false, true, false]);
+});
+
+// A saved rc1 record: no normalized, doc_type or model_id, and no translations at all.
+test("a record saved before this change still renders", () => {
+  const old = { doc_id: "d", pdf: "d.pdf", sentences, fields: [field("title", { value_ja: "架空の件名" }), field("issuer_org", { value_ja: "架空市" })] };
+  assert.equal(titleOf(old).shown?.text, "架空の件名");
+  assert.deepEqual(buildSummary(old, (f) => stateOf(f, sentences)).lines.map((l) => l.text), ["Issued by 架空市.", "The RFP is for: 架空の件名."]);
+});
+
+test("title line takes the translated value once it arrives", () => {
+  const fx = { doc_id: "d", pdf: "d.pdf", sentences, fields: [live("title", { value_ja: "架空の件名" })] };
+  const got = buildSummary(fx, (f) => stateOf(f, sentences), { "value:title": { en: "Invented title", numbers_match: true } }).lines[0]!;
+  assert.deepEqual([got.text, got.mt], ["The RFP is for: Invented title.", true]);
 });
 
 test("real fixture: only Verified fields feed lines", { skip: !existsSync("public/fixture.json") }, () => {

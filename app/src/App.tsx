@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { countStates, titleOf } from "./fields";
-import { Library } from "./Library";
+import { Library, useEnglish } from "./Library";
+import { resultKey } from "./modelinfo";
+import { enLine, MT_LABEL } from "./translate";
 import { ModelPicker } from "./ModelPicker";
 import { Onboarding } from "./Onboarding";
 import { showOnboarding, type Stage } from "./firstrun";
@@ -160,7 +162,10 @@ export function App() {
     });
   const notes = [...storeNotes(info), ...(storeError ? [storeError] : [])];
 
-  const name = open ? titleOf(open.fx) : null;
+  const openRows = useMemo(() => (open ? [open] : []), [open]);
+  const english = useEnglish(openRows);
+  const name = open ? titleOf(open.fx, english[resultKey(open.fx.doc_id, open.fx.model_id)] ?? null) : null;
+  const nameNote = name?.shown?.tr ? enLine(name.shown.tr)?.note : null;
   return (
     <div className="app">
       <header className={`bar${navigator.userAgent.includes("Mac") ? " mac" : ""}`}>
@@ -168,7 +173,8 @@ export function App() {
         <b className="brand">Shiori</b>
         <button className={`navlink${open ? "" : " on"}`} onClick={() => { setOpen(null); setAdding(null); setSetup(null); }}>Library</button>
         {window.shiori && <button className={`navlink${setup ? " on" : ""}`} onClick={() => void window.shiori?.listModels().then((l) => { setStage("models"); setSetup(l); })}>Models</button>}
-        {open && <span className="docname" title={name?.ja ?? undefined}>{name?.en ?? name?.ja ?? "Document"}</span>}
+        {open && <span className="docname" title={name?.ja ?? undefined}>{name?.shown?.text ?? "Document"}</span>}
+        {name?.shown?.mt && <span className="meta docmt">{MT_LABEL}{nameNote && ` · ${nameNote}`}</span>}
         <span className="grow" />
         {open && <button className="btn" disabled title="Export is not available yet">Export</button>}
         <button className="btn sq" aria-label="Settings" aria-expanded={settings} onClick={() => { if (!settings) void askStorage(); setSettings(!settings); }}>⚙</button>

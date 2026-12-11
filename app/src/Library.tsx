@@ -1,14 +1,48 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { issuerOf, titleOf } from "./fields";
+import type { En, Items } from "./fieldview";
+import { MachineEn } from "./MachineEn";
 import { resultKey } from "./modelinfo";
 import type { Doc } from "./saving";
 import { stateOf } from "./status";
 import { bidDeadline, type Due } from "./summary";
+import { enLine, working } from "./translate";
 
 type Sort = "deadline" | "recent";
 
 // Soonest upcoming deadline first, then closed ones (most recent first), then documents with none.
 const dueKey = (due: Due | null) => (!due ? 1e9 : due.days >= 0 ? due.days : 1e6 - due.days);
+
+// English for the rows (and the top bar's open document), by result: a saved result is answered from the store, one with a running job by the sidecar's
+// translation queue (which this restarts if another document cancelled it, as opening it does), polled while it works.
+export function useEnglish(docs: Doc[]): Record<string, Items> {
+  const [english, setEnglish] = useState<Record<string, Items>>({});
+  useEffect(() => {
+    let gone = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const ask = async (rows: Doc[]) => {
+      const again: Doc[] = [];
+      for (const d of rows) {
+        const r = await window.shiori?.translate(d.fx.doc_id, [], d.fx.model_id).catch(() => null);
+        if (gone) return;
+        if (!r?.ok) continue;
+        setEnglish((all) => ({ ...all, [resultKey(d.fx.doc_id, d.fx.model_id)]: r.items }));
+        if (working({ status: "ok", ...r })) again.push(d);
+      }
+      if (again.length) timer = setTimeout(() => void ask(again), 1500);
+    };
+    void ask(docs);
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
+  }, [docs]);
+  return english;
+}
+
+// A cell's text, marked as the Fields tab marks it when a model wrote it.
+const cell = (a: En) =>
+  a.mt ? <MachineEn text={a.text} note={a.tr ? (enLine(a.tr)?.note ?? null) : null} big /> : <div lang={a.ja ? "ja" : undefined}>{a.text}</div>;
 
 type Props = {
   docs: Doc[];
@@ -26,9 +60,13 @@ export function Library({ docs, onOpen, onAdd, canAdd, notes, empty, onDelete, b
   const [q, setQ] = useState("");
   const [note, setNote] = useState("");
 
+  const english = useEnglish(docs);
   const rows = docs
-    .map((d, i) => ({ d, i, t: titleOf(d.fx), issuer: issuerOf(d.fx), due: bidDeadline(d.fx, (f) => stateOf(f, d.fx.sentences)) }))
-    .filter((r) => `${r.t.en ?? ""} ${r.t.ja ?? ""} ${r.issuer ?? ""}`.toLowerCase().includes(q.trim().toLowerCase()))
+    .map((d, i) => {
+      const tr = english[resultKey(d.fx.doc_id, d.fx.model_id)] ?? null;
+      return { d, i, t: titleOf(d.fx, tr), issuer: issuerOf(d.fx, tr), due: bidDeadline(d.fx, (f) => stateOf(f, d.fx.sentences)) };
+    })
+    .filter((r) => [r.t.shown?.text, r.t.ja, r.issuer.shown?.text, r.issuer.ja].join(" ").toLowerCase().includes(q.trim().toLowerCase()))
     .sort((a, b) =>
       sort === "recent" ? b.i - a.i : dueKey(a.due) - dueKey(b.due) || a.i - b.i,
     );
@@ -74,10 +112,10 @@ export function Library({ docs, onOpen, onAdd, canAdd, notes, empty, onDelete, b
             return (
               <tr key={resultKey(d.fx.doc_id, d.fx.model_id)}>
                 <td>
-                  <div className="t-en">{t.en ?? "Untitled"}</div>
-                  {t.ja && <div className="t-ja" lang="ja">{t.ja}</div>}
+                  <div className="t-en">{t.shown ? cell(t.shown) : "Untitled"}</div>
+                  {t.shown && !t.shown.ja && t.ja && <div className="t-ja" lang="ja">{t.ja}</div>}
                 </td>
-                <td>{issuer ?? "—"}</td>
+                <td>{issuer.shown ? cell(issuer.shown) : "—"}</td>
                 <td className="num">
                   {due ? (
                     <>
@@ -99,7 +137,7 @@ export function Library({ docs, onOpen, onAdd, canAdd, notes, empty, onDelete, b
                 <td>
                   <div className="rowactions">
                     {d.saved && (
-                      <button className="btn" disabled={busy} aria-label={`Delete ${t.en ?? t.ja ?? "document"}`} onClick={() => onDelete(d.fx.doc_id)}>
+                      <button className="btn" disabled={busy} aria-label={`Delete ${t.shown?.text ?? "document"}`} onClick={() => onDelete(d.fx.doc_id)}>
                         Delete
                       </button>
                     )}
