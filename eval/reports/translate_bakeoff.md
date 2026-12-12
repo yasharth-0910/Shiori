@@ -159,3 +159,26 @@ The app's numbers check (`numbers_match`) only looks one way: a number in the Ja
 ### Recommendation
 
 None of the three is worth a dev-set trial in the app. CAT-Translate-3.3b is the only one close to Qwen on chrF, and it is 2.2 times faster on Metal, 3.7 times faster on CPU and uses less memory, but it adds numbers that are not in the Japanese in 27 of 200 answers, including two wrong dates, and the app's numbers check cannot catch an added number. For a tool whose rule is "not found is better than a wrong answer", that is worse than Qwen's 7 of 200. C3TR gets the era year wrong in 41 of 200 answers, and CAT-1.4b answers in Japanese on long sentences. CAT-3.3b would be worth a second look only with a two-way numbers check in front of it.
+
+## P-024: before and after the translate.py fixes (Qwen, Metal)
+
+Date 2026-12-12. Same 200 cited sentences and 21 reference sentences, same llama-server build and app flags; only `core/shiori_core/translate.py` changed (D-136). The P-023 answers are kept in `data/cache/translate_bakeoff/qwen35_9b_metal_p023.json`; the tables above are still the P-023 run. Counts come from `uv run python -m eval.translate_bakeoff recheck qwen35_9b_metal_p023 qwen35_9b_metal cat_3_3b_metal`, which runs the app's new check on the cached answers.
+
+What changed: 100分のN is sent to the model as N% (the Japanese shown in the app is unchanged); the numbers check reads ２１，２００千円 as one number; and the check now also flags a number in the English the Japanese does not account for, a fraction written the wrong way round, and kana or kanji left in the answer. All of these show the existing "numbers differ, check the Japanese" note.
+
+| | Before (P-023) | After (P-024) |
+|---|---|---|
+| 100分の10 written as 10% (6 cited sentences) | 1 of 6 ("1/100" or "one-hundredth" in 5) | 6 of 6 |
+| 110分の100 written 100/110 (10 cited sentences) | 8 of 10 ("one-hundredth" in a11d233c h_s46 and 081d2756 p2_s32, both also 100分の10 sentences) | 10 of 10 |
+| Correct line warned for a comma number (53320d90 p1_s12, ２１，２００千円) | yes | no |
+| Lines the app's check warns on (cited, 200) | 15 (the shipped one-way check) | 3 |
+| Real errors warned | 5 of 7 (missed: 28ad40ea p1_s9 "on the 6th", d4000027 p6_s1 left in Japanese) | 2 of 2 (the same two lines: the model still makes both errors) |
+| Correct lines warned (false warnings) | 10 (comma numbers, １部/１階 as words, 令和07, 17時 as p.m., ...) | 1 (4b0b9d82 h_s26: 1件当たり written "per item", so the 1 is missing) |
+| Errors | 0 | 0 |
+
+The new check on the old answers (does it catch what P-023 found by hand):
+
+- Qwen P-023 answers: it flags 8 of 200. All 7 hand-confirmed errors are among them (the five 100分の10 lines, 28ad40ea p1_s9, d4000027 p6_s1); the 8th is the 4b0b9d82 h_s26 false warning.
+- CAT-3.3b answers: it flags 51 of 200. Every line the P-023 flags marked with a number or Japanese flag is still flagged except 8 that were check artifacts: ⑨ ⑩ ⑫ list markers (3), "One copy" and "First Floor" for １部 and １階, "ten percent", "one yen" for １円 (563042df h_s35), and 14時 written "2:00 p.m.". It also now flags 08558fc7 h_s34, where CAT-3.3b writes 110分100 as "110/100" (the wrong way round), which P-023 flagged only for "one yen". The invented numbers ("10-year contract" 3 times, "100%" 5 times, "1000-word", "14-day deadline", "10-Day Suspension", "64,000,000 100 yen", "690,000 1000 yen") and the two wrong days are all flagged.
+
+Limits: one run at temperature 0; numbers only, not meaning. Kanji numerals (三年) and a wrong word with the right numbers still pass. Seconds per sentence on this run were 6.26 mean / 3.50 median against 3.81 / 2.98 in P-023, one run each on the same machine; the prompt changed only in the 100分のN sentences, so this looks like machine load rather than the change, but it was not re-measured.

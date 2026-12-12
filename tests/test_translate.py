@@ -393,3 +393,122 @@ def test_an_unknown_issuer_has_no_english() -> None:
     )  # a bureau is not a listed body
     assert glossary.issuer_en("法 務 省") == "Ministry of Justice"  # spaces ignored
     assert glossary.issuer_en(None) is None
+
+
+# --- P-024: 100分のN (B47), comma numbers (B31), the check in the other direction -------------
+# Sentences of open dev documents (doc id prefix and sentence id in the name); English invented.
+
+S_53320D90_P7_S2 = "委託契約締結前に、原則として契約金額の１００分の１０以上を契約保証金として納付してください。"
+S_53320D90_P1_S12 = "金２１，２００千円（消費税及び地方消費税を含む。）ただし、各年度の支払限度額は次のとおりとするので、提案はこの範囲内で行ってください。"
+S_5D75D4A6_H_S46 = (
+    "(3)　入札書の提出期限　令和８年10月14日17時00分までの平日又は電子調達システム"
+)
+S_A9049787_H_S43 = "(3)　令和07・08・09年度内閣府所管競争参加資格（全省庁統一資格）において「役務の提供等」のＡの等級に格付けされた競争参加資格を有する者であること。"
+S_D4000027_P6_S1 = "（サ）３の（８）に掲げる契約を履行したことを証明する書類の写し（契約書、仕様書等の所要部分の写し、完了検査通知書又は履行（完了）証明書の写し等）"
+
+
+def test_per_hundred_reaches_the_model_as_a_percent_53320d90_p7_s2() -> None:
+    got, sent = run("Before the contract, pay a performance bond of at least 10% of the contract amount.", S_53320D90_P7_S2)  # fmt: skip
+    sentence = sent.split("Japanese sentence:")[1]
+    assert "契約金額の10%以上" in sentence and "分の" not in sentence
+    assert got.numbers_match is True
+    assert (
+        translate.per_hundred("見積もった契約金額の110分の100")
+        == "見積もった契約金額の110分の100"
+    )  # other fractions stay
+    assert translate.per_hundred("1100分の5") == "1100分の5"
+
+
+def test_per_hundred_written_one_hundredth_is_flagged_53320d90_p7_s2() -> None:
+    en = "Pay a performance bond of not less than 1/100 of the contract amount."
+    assert translate.numbers_match(S_53320D90_P7_S2, en) is False
+    assert translate.added_numbers(S_53320D90_P7_S2, en) == {"1", "100", "1/100"}
+    assert (
+        translate.numbers_match(
+            S_53320D90_P7_S2, "one-hundredth of the contract amount"
+        )
+        is False
+    )
+
+
+def test_a_number_with_full_width_commas_is_one_number_53320d90_p1_s12() -> None:
+    en = "21,200 thousand yen (including consumption tax and local consumption tax). However, the payment limit per fiscal year is as follows."
+    assert translate.needed(S_53320D90_P1_S12) == [{"21200", "21200000"}]
+    assert translate.numbers_match(S_53320D90_P1_S12, en)
+    assert translate.added_numbers(S_53320D90_P1_S12, en) == set()
+    assert translate.numbers_match(S_53320D90_P1_S12, "21,200,000 yen")
+    assert not translate.numbers_match(S_53320D90_P1_S12, "21,000 thousand yen")
+    assert translate.needed("1件当たり 2,000,000円") == [
+        {"1"},
+        {"2000000"},
+    ]  # 4b0b9d82 h_s26
+    assert translate.needed("1,2,3") == [{"1"}, {"2"}, {"3"}]  # not thousands groups
+
+
+def test_a_number_the_japanese_does_not_have_is_flagged_28ad40ea_p1_s9() -> None:
+    ja = "金６９０千円（消費税及び地方消費税を含む。）"
+    assert translate.added_numbers(
+        ja, "690 thousand yen on the 6th (including tax)"
+    ) == {"6"}
+    assert translate.added_numbers(ja, "JPY 690,000 (including tax)") == set()
+    assert translate.added_numbers(ja, "690,000 1000 yen") == {"1000"}
+
+
+def test_allowed_spellings_are_not_added_numbers() -> None:
+    en = "(3) Deadline for the bid form: weekdays until 5:00 p.m. on October 14, 2026, or the e-procurement system"
+    assert (
+        translate.added_numbers(S_5D75D4A6_H_S46, en) == set()
+    )  # 17時 as 5 p.m., 令和8 as 2026
+    assert translate.numbers_match(S_5D75D4A6_H_S46, en)
+    en = "(3) Holder of the Cabinet Office qualification for fiscal years Reiwa 07, 08 and 09, grade A."
+    assert translate.numbers_match(S_A9049787_H_S43, en)  # 令和07 written as written
+    assert translate.added_numbers(S_A9049787_H_S43, en) == set()
+    assert translate.added_numbers(S_A9049787_H_S43, "FY2025, 2026 and 2027") == set()
+    assert translate.added_numbers(S_A9049787_H_S43, "FY2023 to 2025") == {
+        "2023"
+    }  # a wrong year
+
+
+def test_number_words_satisfy_a_japanese_digit() -> None:
+    assert translate.numbers_match(
+        "〇電磁的記録媒体（CD-R等） １部", "One copy of the recording medium (CD-R)"
+    )  # a13baaac h_s65
+    assert translate.numbers_match(
+        "内閣府本府庁舎１階", "First Floor, Cabinet Office building"
+    )  # d230e51e h_s64
+    assert not translate.numbers_match("１部", "Someone's copy")  # whole words only
+
+
+def test_japanese_left_in_the_answer_is_flagged_d4000027_p6_s1() -> None:
+    got, _ = run("(S) 3(8) 列挙契約の履行を証明する書類の写し", S_D4000027_P6_S1)
+    assert got.numbers_match is False  # shown with the numbers note
+    assert translate.japanese_left("Director ⟦P1⟧") is False
+    assert (
+        translate.japanese_left("〇 Proposal ・ one copy") is False
+    )  # bullets are not Japanese
+
+
+def test_a_restored_name_is_not_japanese_left_2aa7506a_p2_s6() -> None:
+    got, _ = run(
+        "Director of the Meteorological Satellite Center, ⟦P1⟧", OFFICER, [NAME]
+    )
+    assert got.en.endswith("鈴木 花子") and got.numbers_match is True
+
+
+def test_an_added_number_reaches_the_numbers_note() -> None:
+    got, _ = run("(4) Bid form receipt deadline: October 15, 2026, 13:30, room 5", JA)
+    assert got.numbers_match is False
+
+
+def test_a_fraction_must_read_the_same_way_as_the_japanese() -> None:
+    ja = "見積もった契約金額の110分の100に相当する金額を入札書に記載すること。"  # a697e69a h_s35
+    assert (
+        translate.added_numbers(ja, "an amount equal to 100/110 of the estimate")
+        == set()
+    )
+    assert translate.added_numbers(
+        ja, "an amount equal to 110/100 of the estimate"
+    ) == {"110/100"}
+    assert (
+        translate.added_numbers("令和6年4月1日", "4/1/2024") == set()
+    )  # a date is not a fraction

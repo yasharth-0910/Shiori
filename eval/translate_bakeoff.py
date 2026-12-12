@@ -5,6 +5,7 @@ the same Japanese sentences, for speed, memory and quality.
     uv run python -m eval.translate_bakeoff plan
     uv run python -m eval.translate_bakeoff run --model qwen35_9b --backend metal [--limit N]
     uv run python -m eval.translate_bakeoff report
+    uv run python -m eval.translate_bakeoff recheck qwen35_9b_metal_p023 qwen35_9b_metal cat_3_3b_metal
 
 Sentences: cited sentences of the open-license dev documents only (license_class "open"):
 rules citations plus the list-field citations kept in the v0.2.0 dev baseline trace, one per
@@ -37,6 +38,7 @@ from collections import Counter
 from difflib import SequenceMatcher
 from pathlib import Path
 
+from shiori_core import translate as app
 from shiori_core.extract.llm import Client
 from shiori_core.translate import (
     EN_NUMBER,
@@ -481,6 +483,51 @@ def show_flags() -> None:
                 )
 
 
+def app_flags(x: dict, en: str) -> list[str]:
+    """Why the app's two-way check (P-024) shows "numbers differ" for this answer: MISS (a
+    Japanese number not in the English), ADD[...] (an English number the Japanese does not
+    account for), JP (kana or kanji outside what the app masks)."""
+    raw = en
+    for kept in app.protect(x["ja"], x["names"])[1].values():
+        # the cache holds the restored English, as one line
+        raw = raw.replace(one_line(kept), "")
+    add = sorted(app.added_numbers(x["ja"], en))
+    return [w for w, hit in (("MISS", not app.numbers_match(x["ja"], en)), (f"ADD{add}", bool(add)), ("JP", app.japanese_left(raw))) if hit]  # fmt: skip
+
+
+def recheck(stems: list[str]) -> None:
+    """The app's P-024 check over cached answers (data/cache/translate_bakeoff/<stem>.json) of
+    the cited set: count flagged, and list the answers it flags or no longer flags compared with
+    the P-023 report's flags (numbers check, added numbers, Japanese left). Terminal only."""
+    cited = sentences()["cited"]
+    for stem in stems:
+        A = json.loads((CACHE / f"{stem}.json").read_text())["answers"]
+        got = [x for x in cited if f"{x['doc']}:{x['id']}" in A]
+        new = old = 0
+        print(f"==== {stem}")
+        for x in got:
+            raw = A[f"{x['doc']}:{x['id']}"]["raw"]
+            en = one_line(raw)
+            now = app_flags(x, en)
+            before = (
+                not numbers_ok(x["ja"], en)
+                or bool(added_numbers(x["ja"], en))
+                or japanese_left(en)
+            )
+            new += bool(now)
+            old += before
+            if now or before:
+                tag = (
+                    "both" if now and before else ("new only" if now else "P-023 only")
+                )
+                print(
+                    f"{x['doc']} {x['id']} [{tag}] {' '.join(now)}\n  JA: {one_line(x['ja'])}\n  EN: {en}"
+                )
+        print(
+            f"{stem}: app check flags {new} of {len(got)}; P-023 flags {old} of {len(got)}"
+        )
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         prog="eval.translate_bakeoff", description=(__doc__ or "").split("\n")[0]
@@ -496,6 +543,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser(
         "flags", help="print every flagged cited answer per model (terminal only)"
     )
+    rc = sub.add_parser(
+        "recheck", help="the app's P-024 check over cached answers (terminal only)"
+    )
+    rc.add_argument("stems", nargs="+")
     rp = sub.add_parser("report")
     rp.add_argument(
         "--notes", type=Path, help="markdown file appended as the Notes section"
@@ -512,6 +563,9 @@ def main(argv: list[str] | None = None) -> int:
         run_model(
             a.model, a.backend, a.limit or (CPU_LIMIT if a.backend == "cpu" else None)
         )
+        return 0
+    if a.cmd == "recheck":
+        recheck(a.stems)
         return 0
     if a.cmd == "flags":
         show_flags()

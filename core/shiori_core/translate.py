@@ -2,14 +2,17 @@
 """On-demand English for one cited sentence (D-85). Machine translation, one sentence per
 request, with the local model that is already running (llm.Client, temperature 0). It never
 feeds field extraction or citations. After each translation a deterministic check compares
-the numbers: every number in the Japanese must appear in the English, or `numbers_match` is
-False. The translation is returned either way, never hidden or fixed.
+the numbers both ways: every number in the Japanese must appear in the English, no number may
+appear in the English that the Japanese does not account for, and the model's answer may hold
+no kana or kanji (masked names come back as placeholders, so they do not count). Otherwise
+`numbers_match` is False. The translation is returned either way, never hidden or fixed.
 
 No text is logged and nothing is written to disk here.
 """
 
 import json
 import re
+import unicodedata
 from collections.abc import Iterable
 from datetime import date
 
@@ -174,6 +177,21 @@ def prompt(text: str, abbreviations: dict[str, str] | None = None) -> str:
     return "\n\n".join(parts) + f"\n\nJapanese sentence:\n{one_line(text)}"
 
 
+# 100分の10 is "10%"; the model writes it "1/100" or "one-hundredth" (B47, P-023: 5 of 6 cited
+# sentences). Only the text sent to the model and the numbers check read it as N%; the Japanese
+# shown in the app is never changed. Other fractions (110分の100) are left as written.
+PER_HUNDRED = re.compile(
+    r"(?<![0-9０-９])[1１][0０]{2}分の([0-9０-９]+(?:[.．][0-9０-９]+)?)"
+)
+
+
+def per_hundred(text: str) -> str:
+    """The text with each 100分のN written N% (B47)."""
+    return PER_HUNDRED.sub(
+        lambda m: unicodedata.normalize("NFKC", m.group(1)) + "%", text
+    )
+
+
 def translate_sentence(
     client: Client, sentence_text: str, abbreviations: dict[str, str] | None = None
 ) -> str:
@@ -193,7 +211,10 @@ ERAS = {
 }  # year N of the era = base + N
 MONTHS = [date(2000, m, 1).strftime("%B").lower() for m in range(1, 13)]
 SCALE = {"万": 10**4, "億": 10**8, "千": 10**3}  # 690千円 may be written 690,000
-NUMBER = re.compile(r"(令和|平成|昭和|大正)?(\d+(?:\.\d+)?)(年|月|[万億千])?")
+# A number with thousands commas (２１，２００千円 normalizes to 21,200千円) is one number (B31).
+NUMBER = re.compile(
+    r"(令和|平成|昭和|大正)?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(年|月|時|[万億千])?"
+)
 # A leading section number such as (4) or 2. is a marker, not data; the model may drop it.
 MARKER = re.compile(r"^\s*(?:第\d+[条章]?|[(（]\d+[)）]|\d+[.．、])\s*")
 EN_NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
@@ -209,35 +230,89 @@ ERA_LIST = re.compile(r"(令和|平成|昭和|大正)(\d+(?:[・･]\d+)+)年")
 
 def needed(ja: str) -> list[set[str]]:
     """For each number in the Japanese, the set of English spellings that would satisfy it."""
-    text = MARKER.sub("", normalize(ja)[0])
+    text = MARKER.sub("", per_hundred(normalize(ja)[0]))
     out: list[set[str]] = []
     for m in ERA_LIST.finditer(text):
         out += [
-            {n, str(ERAS[m.group(1)] + int(n))} for n in re.split(r"[・･]", m.group(2))
+            {
+                str(int(n)),
+                str(ERAS[m.group(1)] + int(n)),
+            }  # 令和07: "7" (English drops the 0)
+            for n in re.split(r"[・･]", m.group(2))
         ]
     text = ERA_LIST.sub(" ", text)
     for m in NUMBER.finditer(text):
         era, n, unit = m.groups()
+        n = n.replace(",", "")
         ok = {n.rstrip("0").rstrip(".") if "." in n else str(int(n))}
         if era and unit == "年":
             ok.add(str(ERAS[era] + int(float(n))))  # 令和6年: "6" or "2024"
         if unit == "月" and 1 <= float(n) <= 12:
             ok.add(f"month:{MONTHS[int(float(n)) - 1]}")  # 10月: "10" or "October"
+        if unit == "時" and 13 <= float(n) <= 23:
+            ok.add(_plain(float(n) - 12))  # 17時: "17" or "5" (5:00 p.m.)
         if unit in SCALE:
             ok.add(_plain(float(n) * SCALE[unit]))  # 100万: "100" or "1000000"
         out.append(ok)
     return out
 
 
+# Number words may stand for a Japanese digit (１部 "one copy", １階 "First Floor"). They only
+# satisfy a number in the Japanese; the added-number check counts digits alone.
+WORDS = "one two three four five six seven eight nine ten".split()
+ORDINALS = "first second third fourth fifth sixth seventh eighth ninth tenth".split()
+EN_WORD = re.compile(r"\b(" + "|".join(WORDS + ORDINALS) + r")\b", re.I)
+
+
+def _digits(en: str) -> list[str]:
+    return [m.replace(",", "").lstrip("0") or "0" for m in EN_NUMBER.findall(en)]
+
+
 def english_numbers(en: str) -> set[str]:
-    nums = {m.replace(",", "").lstrip("0") or "0" for m in EN_NUMBER.findall(en)}
     low = en.lower()
-    return nums | {f"month:{name}" for name in MONTHS if name in low}
+    words = {str((WORDS + ORDINALS).index(w) % 10 + 1) for w in EN_WORD.findall(low)}
+    return (
+        set(_digits(en)) | words | {f"month:{name}" for name in MONTHS if name in low}
+    )
 
 
 def numbers_match(ja: str, en: str) -> bool:
+    """Every number in the Japanese has a spelling in the English (one direction only)."""
     have = english_numbers(en)
     return all(ok & have for ok in needed(ja))
+
+
+FRACTION = re.compile(r"(?<![\d/])(\d+)/(\d+)(?![\d/])")  # 100/110, not a date 4/1/2024
+
+
+def added_numbers(ja: str, en: str) -> set[str]:
+    """Numbers (digits) in the English that the Japanese does not account for: not a spelling
+    `needed` accepts (era year as Gregorian, 千/万/億 multiplied out, 100分のN as N, 17時 as 5)
+    and not a digit run of the Japanese. The minutes of a clock time (3:00) are not counted.
+    A fraction p/q in the English needs q分のp (or q分p) in the Japanese, so 110分の100 written "110/100"
+    or 100分の10 written "1/100" comes back as "110/100" or "1/100"."""
+    text = per_hundred(normalize(ja)[0])
+    ok = set().union(*needed(ja)) | {
+        d.lstrip("0") or "0" for d in re.findall(r"\d+", text)
+    }
+    flipped = {
+        f"{p}/{q}"
+        for p, q in FRACTION.findall(en)
+        if not re.search(
+            rf"(?<!\d){q}分の?{p}(?!\d)", text
+        )  # 08558fc7 h_s34 writes 110分100
+    }
+    digits = {n for n in _digits(re.sub(r"(?<=\d):\d\d\b", "", en)) if n not in ok}
+    return digits | flipped
+
+
+# Kana or kanji in the model's answer: Japanese it did not translate. Run on the answer before
+# restore, where masked names and terms are still ⟦Pn⟧. Bullets such as 〇 and ・ are not counted.
+JAPANESE = re.compile(r"[\u3041-\u3096\u30a1-\u30fa\u3400-\u4dbf\u4e00-\u9fff々]")
+
+
+def japanese_left(raw: str) -> bool:
+    return bool(JAPANESE.search(raw))
 
 
 def translate(
@@ -248,8 +323,9 @@ def translate(
 ) -> Translation:
     """`names`: the person names the structured fields give for this sentence (D-87)."""
     masked, mapping = protect(sentence_text, names)
-    raw = translate_sentence(client, masked, abbreviations)
+    raw = translate_sentence(client, per_hundred(masked), abbreviations)
     en, lost = restore(raw, mapping)
+    ok = numbers_match(sentence_text, en) and not added_numbers(sentence_text, en)
     return Translation(
-        en=en, numbers_match=numbers_match(sentence_text, en), protected_lost=lost
+        en=en, numbers_match=ok and not japanese_left(raw), protected_lost=lost
     )
