@@ -2,7 +2,7 @@
 
 Workflow: `.github/workflows/windows_smoke.yml` (run by hand only, `workflow_dispatch`). Driver: `eval/windows_smoke.py`. Decision: D-137.
 
-**Status: the Windows run has not happened yet.** The workflow was written on 2026-12-13 and needs a push before it can be started. The Mac column below is real; the Windows column is empty until the first run.
+**Status: run once, 2026-12-13 (run 49027282803, job 150802695367, 19 min 27 s in all).** The Windows build installed silently, started, processed the notice and gave the same field counts as the Mac. Extraction took 624 s on the runner against 240 s on the Mac.
 
 ## What it does
 
@@ -20,20 +20,20 @@ Document: `tests/fixtures/pdf/wakayama_summary.pdf`, the whole 4-page notice 2f2
 
 ## Results
 
-| | Mac (2026-12-13, dry run) | Windows CI runner |
+| | Mac (2026-12-13, dry run) | Windows CI runner (2026-12-13) |
 |---|---|---|
 | App | installed `/Applications/Shiori.app` 0.2.1 (see note) | v0.2.1 release installer |
-| OS | macOS 26.5.1 arm64 | not run yet |
-| CPU | Apple M4, 10 cores | not run yet |
-| RAM | 24 GiB | not run yet |
-| llama-server | b12651 (commit f5e6915c2), Metal | not run yet (b12651 CPU build) |
-| Model | Qwen3.5-9B-Q4_K_M, SHA-256 matches the pin | not run yet |
-| Model load (start to `/health`) | 8.1 s | not run yet |
-| Processing (post to `done`) | 239.7 s (extract 239.1 s, ingest 0.2 s) | not run yet |
-| Peak RSS, llama-server | 4.54 GiB | not run yet |
-| Peak RSS, sidecar | 0.11 GiB | not run yet |
-| Pages / sentences / doc type | 4 / 90 / notice | not run yet |
-| Verified / Needs review / Not found | 12 / 3 / 8 (0 see other document) | not run yet |
+| OS | macOS 26.5.1 arm64 | Windows Server 2025 (10.0.26100) |
+| CPU | Apple M4, 10 cores | Intel Xeon Platinum 8573C, 4 logical / 2 physical cores |
+| RAM | 24 GiB | 16 GiB |
+| llama-server | b12651 (commit f5e6915c2), Metal | b12651 (commit f5e6915c2), CPU build |
+| Model | Qwen3.5-9B-Q4_K_M, SHA-256 matches the pin | Qwen3.5-9B-Q4_K_M, SHA-256 checked in the workflow |
+| Model load (start to `/health`) | 8.1 s | 8.3 s |
+| Processing (post to `done`) | 239.7 s (extract 239.1 s, ingest 0.2 s) | 624.0 s (extract 623.7 s, ingest 0.2 s) |
+| Peak RSS, llama-server | 4.54 GiB | 8.2 GiB |
+| Peak RSS, sidecar | 0.11 GiB | 0.1 GiB |
+| Pages / sentences / doc type | 4 / 90 / notice | 4 / 90 / notice |
+| Verified / Needs review / Not found | 12 / 3 / 8 (0 see other document) | 12 / 3 / 8 (0 see other document) |
 
 Notes on the Mac column:
 
@@ -43,7 +43,14 @@ Notes on the Mac column:
 - The sidecar's log said `sentences=100` at the segment stage; `/status` reported 90. The table uses the `/status` value.
 - Both processes were gone after the run (checked with `ps`).
 
-Expect the Windows number to be much slower: the registry's own note says a short document took 211 s on the M4 CPU, and a runner has 4 vCPUs.
+
+Notes on the Windows column:
+
+- Same answers as the Mac: 12 / 3 / 8. The CPU build and Metal gave the same field states on this document.
+- 624 s is 2.6 times the Mac's 240 s. The runner has only 2 physical cores; most 16 GB laptops have 4 or more, so a laptop may well be faster. Not measured.
+- Against the targets in `docs/architecture.md` (a 30-page text PDF under 4 min, first fields within 60 s on a 16 GB CPU laptop), a 4-page notice at 10.4 min is far over. Where the time goes (prompt reading versus answer writing, thread count) is not measured here.
+- Peak RSS 8.2 GiB includes the mapped model weights; it fits in 16 GiB with room left.
+- The translation queue (21 sentences) started after `done` and was not timed.
 
 ## What this does not test
 
