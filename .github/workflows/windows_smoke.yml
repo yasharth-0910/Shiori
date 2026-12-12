@@ -1,0 +1,72 @@
+# Timing smoke run of a published Windows installer on windows-latest (P-027, eval/reports/windows_ci_smoke.md).
+# Installs the release silently, checks and caches the app's pinned model, starts the installed llama-server and
+# sidecar the way the app does, processes one open-license dev document from the repo and records time, memory and
+# the Verified / Needs review / Not found counts. Timing only: no scoring, no tuning. Run by hand only.
+# Not tested here: the UI, saving, and a laptop CPU (a CI runner is a server VM).
+name: windows-smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag whose Windows installer to install"
+        default: v0.2.1
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 300
+    env:
+      PYTHONUTF8: "1"
+      INSTALL_DIR: C:\ShioriSmoke
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4 # eval/windows_smoke.py runs app/src/fields.ts for the counts
+        with:
+          node-version: 22
+      - name: Download the installer and check its SHA-256
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "${{ inputs.tag }}" --repo "${{ github.repository }}" --dir dl --pattern "Shiori-*-win-x64.exe" --pattern "SHA256SUMS-windows-x64.txt"
+          cd dl && sha256sum -c SHA256SUMS-windows-x64.txt
+      - name: Install silently
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem dl\Shiori-*-win-x64.exe | Select-Object -First 1
+          $t = Measure-Command { Start-Process -FilePath $exe.FullName -ArgumentList '/S', "/D=$env:INSTALL_DIR" -Wait }
+          "installed in $([math]::Round($t.TotalSeconds, 1)) s"
+          Get-ChildItem "$env:INSTALL_DIR\resources\sidecar\shiori-sidecar.exe", "$env:INSTALL_DIR\resources\llama\llama-server.exe"
+      - name: Restore the model
+        id: model
+        uses: actions/cache/restore@v4
+        with:
+          path: models-cache
+          key: model-${{ hashFiles('app/electron/registry.ts') }}
+      - name: Download (when missing) and check the model's SHA-256
+        run: uv run --no-project --with psutil python eval/windows_smoke.py --models models-cache --fetch-only
+      - name: Save the model
+        if: steps.model.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: models-cache
+          key: ${{ steps.model.outputs.cache-primary-key }}
+      - name: Process one document
+        run: uv run --no-project --with psutil python eval/windows_smoke.py --resources "$env:INSTALL_DIR\resources" --models models-cache --out windows_smoke.json
+      - name: Job summary
+        if: always()
+        shell: bash
+        run: |
+          [ -f windows_smoke.json ] || exit 0
+          { echo '```json'; cat windows_smoke.json; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-smoke
+          path: windows_smoke.json
+          if-no-files-found: ignore
