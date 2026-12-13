@@ -17,12 +17,15 @@ Only the loopback address is accepted (`Client`); nothing else is ever contacted
 No document text is logged: `CallStat` holds counts and seconds only.
 """
 
+import functools
 import http.client
 import json
+import os
 import re
 import socket
 import time
 import urllib.error
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from dataclasses import field as dc_field
@@ -203,13 +206,14 @@ class Client:
             api_key  # llama-server's --api-key; sent as a bearer token, never logged
         )
 
-    def complete(self, system: str, user: str, schema: dict, max_out: int) -> str:
+    def complete(self, system: str, user: str, schema: dict, max_out: int, extra: dict | None = None) -> str:  # fmt: skip
         body = {
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "temperature": 0,
             "max_tokens": max_out,
             "cache_prompt": True,
             "response_format": {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": schema}},
+            **(extra or {}),  # P-032 dev variants only; the app never passes it
         }  # fmt: skip
         headers = {"Content-Type": "application/json"}
         if self.api_key:
@@ -604,6 +608,73 @@ def _item_model(fld: str) -> type[BaseModel]:
 
 # --- the extractor ---------------------------------------------------------------------------
 
+# P-032 dev variants, both off unless the environment sets them (the app never does).
+THINK = "SHIORI_LIST_THINK"  # "1": list calls think first; llama-server needs --reasoning-budget THINK_BUDGET
+THINK_BUDGET = 2048  # thinking tokens, added to MAX_OUT for the call
+VOTE = "SHIORI_LIST_VOTE"  # "1": each list call VOTE_SEEDS times, items found in 2 of 3 kept
+VOTE_SEEDS = (1, 2, 3)
+VOTE_TEMPERATURE = 0.7
+
+
+def _ask(fld: str, sent: list[Sentence], complete: Complete, stat: CallStat, electronic: bool, extra: dict | None = None) -> list[dict]:  # fmt: skip
+    """One list call with one retry; the items that pass the checks, [] when none or the call failed."""
+    think = bool(os.environ.get(THINK))
+    extra = {**(extra or {}), **({"chat_template_kwargs": {"enable_thinking": True}} if think else {})}  # fmt: skip
+    # only Client.complete takes extra; the fakes in tests are called without it (flags off)
+    ask = functools.partial(complete, extra=extra) if extra else complete  # pyright: ignore[reportCallIssue]
+    items: list[dict] = []
+    for attempt in (0, 1):  # one retry, then not found
+        stat.retries = attempt
+        stat.trace.clear()
+        stat.dropped.clear()
+        stat.proposed = stat.kept = 0
+        try:
+            raw = ask(SYSTEM, prompt(fld, sent), schema_for(fld), MAX_OUT + THINK_BUDGET * think)  # fmt: skip
+            items = read_items(fld, raw, {s.id: s for s in sent}, stat, electronic)
+            stat.call_failed = None
+            break
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            stat.call_failed = type(e).__name__
+            if isinstance(e, Truncated):  # same request, same cut: no use asking again
+                break
+    return items
+
+
+def _vote_key(fld: str, it: dict) -> tuple:
+    """Citations plus kind; required_documents has no kind, so its name stands in."""
+    return (tuple(sorted(it["citations"])), it["kind"] if "kind" in it else it[TEXT_KEY[fld]])  # fmt: skip
+
+
+def _vote(fld: str, sent: list[Sentence], complete: Complete, stat: CallStat, electronic: bool) -> list[dict]:  # fmt: skip
+    """P-032: the call VOTE_SEEDS times at VOTE_TEMPERATURE, each checked as usual. An item is kept
+    when 2 of the 3 checked answers hold it (same `_vote_key`); a key that comes twice in one answer
+    is kept as often as the second-largest count. The kept copy is the first answer's that has it."""
+    runs: list[tuple[CallStat, list[dict]]] = []
+    for seed in VOTE_SEEDS:
+        one = CallStat(fld)
+        runs.append((one, _ask(fld, sent, complete, one, electronic, {"temperature": VOTE_TEMPERATURE, "seed": seed})))  # fmt: skip
+    counts = [Counter(_vote_key(fld, it) for it in items) for _, items in runs]
+    need = {k: sorted(c[k] for c in counts)[-2] for c in counts for k in c}
+    out: list[dict] = []
+    for _, items in runs:
+        for it in items:
+            k = _vote_key(fld, it)
+            if need.get(k, 0) > 0:
+                need[k] -= 1
+                out.append(it)
+    chosen = {id(it) for it in out}
+    for one, _ in runs:
+        stat.proposed += one.proposed
+        stat.retries += one.retries
+        for k, v in one.dropped.items():
+            stat.dropped[k] = stat.dropped.get(k, 0) + v
+        stat.trace += [(p, "vote" if v == "kept" and id(p) not in chosen else v) for p, v in one.trace]  # fmt: skip
+    failed = [one.call_failed for one, _ in runs if one.call_failed]
+    stat.call_failed = failed[0] if len(failed) == len(runs) else None
+    stat.dropped["vote"] = sum(len(items) for _, items in runs) - len(out)
+    stat.kept = len(out)
+    return out
+
 
 def extract_lists(
     doc_type: str,
@@ -633,23 +704,8 @@ def extract_lists(
         if not sent:
             continue
         t0 = time.monotonic()
-        items: list[dict] = []
-        for attempt in (0, 1):  # one retry, then not found
-            stat.retries = attempt
-            stat.trace.clear()
-            stat.dropped.clear()
-            stat.proposed = stat.kept = 0
-            try:
-                raw = complete(SYSTEM, prompt(fld, sent), schema_for(fld), MAX_OUT)
-                items = read_items(fld, raw, {s.id: s for s in sent}, stat, electronic)
-                stat.call_failed = None
-                break
-            except (OSError, ValueError, KeyError, TypeError) as e:
-                stat.call_failed = type(e).__name__
-                if isinstance(
-                    e, Truncated
-                ):  # same request, same cut: no use asking again
-                    break
+        vote = os.environ.get(VOTE)
+        items = _vote(fld, sent, complete, stat, electronic) if vote else _ask(fld, sent, complete, stat, electronic)  # fmt: skip
         stat.seconds = time.monotonic() - t0
         if not items:
             continue

@@ -859,3 +859,43 @@ def test_deadlines_prompt_tells_the_model_to_use_application() -> None:
         "application: the end of a 公募 or application period" in llm.RULES["deadlines"]
     )
     assert "application" in llm.schema_for("deadlines")["$defs"]["DeadlineItem"]["properties"]["kind"]["enum"]  # fmt: skip
+
+
+# --- P-032 vote variant (SHIORI_LIST_VOTE, off by default) ---
+
+
+def test_vote_keeps_items_found_in_two_of_three_answers_f19cddbd4cba(monkeypatch: pytest.MonkeyPatch) -> None:  # fmt: skip
+    """Seed 1 and 2 hold the h_s3 item, only seed 3 holds the h_s4 one: h_s3 is kept, h_s4 is
+    not. Each sample asks at temperature 0.7 with its own seed; the default call passes no extra."""
+    a = {"kind": "legal", "polarity": "requirement", "text_ja": "予算決算及び会計令第71条の規定に該当しない者であること。", "citations": ["h_s3"]}  # fmt: skip
+    b = {"kind": "other", "polarity": "requirement", "text_ja": "入札書の受領期限", "citations": ["h_s4"]}  # fmt: skip
+    by_seed = {1: [a], 2: [a], 3: [b]}
+    seen: list[dict | None] = []
+
+    def complete(system: str, user: str, schema: dict, max_out: int, extra: dict | None = None) -> str:  # fmt: skip
+        seen.append(extra)
+        if not user.startswith("Field: eligibility"):
+            return '{"items": []}'
+        return json.dumps({"items": by_seed[extra["seed"]] if extra else [a]}, ensure_ascii=False)  # fmt: skip
+
+    llm.extract_lists("notice", DOC, complete)
+    assert seen and all(x is None for x in seen)  # flag off: the shipped request
+    seen.clear()
+    monkeypatch.setenv(llm.VOTE, "1")
+    stats: list[llm.CallStat] = []
+    out = llm.extract_lists("notice", DOC, complete, stats)
+    assert out["eligibility"].citations == ["h_s3"]
+    assert len(out["eligibility"].normalized["items"]) == 1
+    assert (stats[0].proposed, stats[0].kept, stats[0].dropped) == (3, 1, {"vote": 2})
+    assert {x["seed"] for x in seen if x} == {1, 2, 3} and all(x["temperature"] == 0.7 for x in seen if x)  # fmt: skip
+
+
+def test_vote_keeps_a_repeated_key_as_often_as_two_answers_hold_it() -> None:
+    """Two items with the same citations and kind in two answers, one in the third: both kept."""
+    s1 = sent("h_s1", "入札書の受領期限 令和８年10月14日 及び 令和８年10月15日")
+    one = lambda d: {"kind": "other", "datetime": d, "relative_text": None, "citations": ["h_s1"]}  # noqa: E731  # fmt: skip
+    two, single = [one("2026-10-14"), one("2026-10-15")], [one("2026-10-14")]
+    answers = iter([two, two, single])
+    complete = lambda *a, **k: json.dumps({"items": next(answers)})  # noqa: E731
+    got = llm._vote("deadlines", [s1], complete, llm.CallStat("deadlines"), False)
+    assert [it["datetime"] for it in got] == ["2026-10-14", "2026-10-15"]
