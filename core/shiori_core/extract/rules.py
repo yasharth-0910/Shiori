@@ -11,7 +11,8 @@ map, so `value_ja` is the original wording. A rule that finds two different answ
 one document answers nothing. Fields covered: notice_date, procurement_type, bid_bond,
 performance_bond, tax_basis, unified_qualification, language_currency, wto_covered, and
 (v4) award_method, spec_access, submission_modes, delivery_deadline, performance_period,
-contracting_officer, and title and issuer_org (D-89). A pointer such as 仕様書のとおり is answered as see_other_document
+contracting_officer, and title and issuer_org (D-89), and (P-030) item_category, contact, and
+pointers only for scope_summary and delivery_location. A pointer such as 仕様書のとおり is answered as see_other_document
 (normalized {"ref": {...}}), the same way a label writes it.
 """
 
@@ -32,6 +33,8 @@ class Extracted(BaseModel):
     normalized: dict
     citations: list[str]
     status: str = "present"  # or see_other_document, when normalized is {"ref": ...}
+    # why a person should look (two_offices); the app shows Needs review
+    review: str | None = None
 
 
 Hit = tuple[dict, str, list[str]]  # normalized, value_ja, sentence ids
@@ -372,7 +375,40 @@ def spec_access(ss: list[Sentence]) -> Hit | None:
             mode = "public" if _PUBLIC.fullmatch(v) else "at_counter" if _COUNTER.fullmatch(v) else None  # fmt: skip
             modes.append(({"mode": mode}, q, ids))
         return one(modes) if modes[0][0]["mode"] else None
-    hits = [(p, q, ids) for v, q, ids in headed(ss, r"(?:調達案件の)?仕\s*様等?(?!書)") if (p := pointer(v, q))]  # fmt: skip
+    return pointer_only(ss, r"(?:調達案件の)?仕\s*様等?(?!書)")
+
+
+def pointer_only(ss: list[Sentence], heading: str) -> Hit | None:
+    """The pointer after a heading (`(5) 履行場所 入札説明書による。`), else nothing."""
+    return one([(p, q, ids) for v, q, ids in headed(ss, heading) if (p := pointer(v, q))])  # fmt: skip
+
+
+# --- scope_summary, delivery_location: pointers only (P-030) -----------------------------
+# Outside the 15 dev documents (D-96, train split, open): 調達件名の仕様等 78cbeb82, 仕様等 805667f3,
+# 業務内容 10f4a05d; 履行場所 9cb7e0fb, 仕様書のとおり e9196a6d. A value under these headings is the
+# model's job (scope is a summary, a place is free text); only the pointer is read here.
+
+
+def scope_summary(ss: list[Sentence]) -> Hit | None:
+    return pointer_only(
+        ss, r"(?:調達(?:案件|件名)の)?(?:仕\s*様|特質)等?(?!書)|業務の?内容"
+    )
+
+
+def delivery_location(ss: list[Sentence]) -> Hit | None:
+    return pointer_only(ss, r"(?:納入|履行|納品|借入)場所")
+
+
+# --- item_category -----------------------------------------------------------------------
+
+_CODES = re.compile(r"\d+(?:\s*[、,・]\s*\d+)*。?")
+
+
+def item_category(ss: list[Sentence]) -> Hit | None:
+    """`(1) 品目分類番号 71、27`, or the codes alone in the next sentence: the codes as
+    written (digits). Anything else after the heading answers nothing. Outside dev:
+    6444d13c (one code), 0107de41 (codes on the next line)."""
+    hits = [({"codes": re.findall(r"\d+", v)}, q, ids) for v, q, ids in headed(ss, r"品目分類番号") if _CODES.fullmatch(v)]  # fmt: skip
     return one(hits)
 
 
@@ -744,6 +780,165 @@ def _dept_org(ss: list[Sentence]) -> list[Hit]:
     return hits
 
 
+# --- contact -----------------------------------------------------------------------------
+# A 問い合わせ先 / 連絡先 block: the heading, then the office, phone and e-mail in the lines
+# under it, up to the next numbered item. Outside the 15 dev documents (D-96, train split, open):
+# one sentence 28e4e612, separate lines 9cb7e0fb, org and unit split by spaces 72340455, two
+# offices with a contract one 7bddb428, two offices with none c8448fb9.
+
+_CONTACT_CUE = re.compile(r"(?:問い?合わ?せ先?|連\s*絡\s*先)(?=\s|$|[:：等])")
+_CONTACT_HEAD = re.compile(
+    rf"^[\s(（]*(?:[0-9]{{1,2}}[)）.．、]?\s*)?[^。0-9〒:：]{{0,60}}?{_CONTACT_CUE.pattern}"
+)
+_ITEM_START = re.compile(
+    r"^\s*(?:[(（][0-9]{1,2}[)）]|[0-9]{1,2}\s*[.．、]|[0-9]{1,2}\s)"
+)
+_BLOCK = 8  # lines read under a contact heading, at most
+_LOCAL_ORG = r"北海道|東京都|(?:大阪|京都)府|[^\s]{2,4}?県|[^\s]{2,5}?市"
+_NATIONAL_ORG = r"[^\s]{1,10}?(?:省|庁|府|院|委員会)"
+_ORG = re.compile(rf"(?:{_LOCAL_ORG})|(?:{_NATIONAL_ORG})")
+_OFFICE_END = re.compile(
+    r"(?:課|係|室|局|班|部|官|センター|グループ|チーム|事務所|担当|G)$"
+)
+_ADDRESS = re.compile(r"〒|\d+(?:-\d+)+|\d+番|\d+号|\d+階|丁目|番地")
+# where a unit name ends: a person's tag, the phone, the fax, the e-mail
+_TOKEN_CUT = re.compile(r"\(担当|電\s*話|TEL|Tel|tel|FAX|内線|E-?mail|メール")
+_PHONE = re.compile(r"(?:電\s*話(?:番号)?|TEL|Tel|tel|連\s*絡\s*先)\s*[:：]?\s*(?:電話)?\s*(0\d{1,4}-\d{1,4}-\d{3,4})")  # fmt: skip
+_MAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
+_CONTRACT = re.compile(r"契約|入札|手続")
+
+
+def _office_tokens(j: Joined, start: int) -> list[tuple[int, int, str]]:
+    """(start, end, kind) of every token from `start` on that can be part of an office
+    name: an org name alone ("org", 農林水産省) or a unit ("unit", 総務課会計係). A sentence
+    end splits tokens too, but a wrapped line still runs on: 農林水産省 / 大臣官房... ."""
+    out = []
+    for k in range(len(j.sents)):
+        lo = max(start, j.starts[k])
+        t = j.text[lo : j.starts[k + 1]]
+        if k > 0 and (m := _CONTACT_HEAD.match(t)):  # a sub-heading: what follows it
+            lo, t = lo + m.end(), t[m.end() :]
+        for tm in re.finditer(r"\S+", t):
+            tok = tm.group()
+            a = lo + tm.start()
+            if lab := re.match(r"[^:：]{0,12}[:：]\s*", tok):  # 住所:, 担当:, 連絡先:
+                tok, a = tok[lab.end() :], a + lab.end()
+            if c := _TOKEN_CUT.search(tok):
+                tok = tok[: c.start()]
+            if bullet := re.match(r"[・●○■◆※①-⑳]+", tok):
+                tok, a = tok[bullet.end() :], a + bullet.end()
+            if not tok or _ADDRESS.search(tok):
+                out.append((a, a, "other"))
+            elif _ORG.fullmatch(tok):
+                out.append((a, a + len(tok), "org"))
+            # not 担当 alone, a surname such as 阿部, or a label such as 入札手続関係
+            elif _OFFICE_END.search(tok) and len(tok) >= 3 and not tok.endswith("関係"):
+                out.append((a, a + len(tok), "unit"))
+            else:
+                out.append((a, a + len(tok), "other"))
+    return out
+
+
+def _offices(j: Joined, start: int) -> list[tuple[int, int]]:
+    """(start, end) in the block's text of each run of org and unit tokens that holds a unit."""
+    runs: list[list[tuple[int, int, str]]] = [[]]
+    for tok in _office_tokens(j, start):
+        if tok[2] == "other":
+            runs.append([])
+        else:
+            runs[-1].append(tok)
+    return [(r[0][0], r[-1][1]) for r in runs if any(k == "unit" for *_, k in r)]
+
+
+def _one_of(pat: re.Pattern[str], text: str, group: int = 0) -> re.Match[str] | None:
+    """The match when every match in `text` says the same, else None."""
+    ms = list(pat.finditer(text))
+    return ms[0] if ms and len({m.group(group) for m in ms}) == 1 else None
+
+
+def _office_hit(ss: list[Sentence], i: int, j: Joined, a: int, b: int, end: int) -> Hit:
+    """The office at j.text[a:b] split into org and department, with the one phone and the
+    one e-mail written between it and `end` (several different ones: none). value_ja keeps
+    the original wording; phone and e-mail are the same characters with the width folded."""
+    office, ids = j.cut(a, b)
+    office = office.replace("\n", "")  # a wrapped line: 農林水産省 / 大臣官房...
+    org = m.group() if (m := _ORG.match(office)) else None
+    dept = office[len(org) :].strip() if org else office
+    lines, cited = [office], [ss[i].id, *ids]
+    found: dict[str, str | None] = {"phone": None, "email": None}
+    for key, pat, g in (("phone", _PHONE, 1), ("email", _MAIL, 0)):
+        if m := _one_of(pat, j.text[b:end], g):
+            q, qids = j.cut(b + m.start(g), b + m.end(g))
+            found[key] = m.group(
+                g
+            )  # width folded only (０３－ is 03-), as the labeling guide writes it
+            lines += q.split("\n")
+            cited += qids
+    normalized = {"org": org, "department": dept or None, **found}
+    return normalized, "\n".join(lines), list(dict.fromkeys(cited))
+
+
+def _contact_block(ss: list[Sentence], i: int) -> tuple[int, list[tuple[Hit, str]]]:
+    """(index after the block, (contact, the text that introduces it) for each office) for
+    the block whose heading is ss[i]. The heading introduces the office only when it is the
+    block's one office: two offices share it."""
+    block = [ss[i]]
+    for s in ss[i + 1 : i + 1 + _BLOCK]:
+        if _ITEM_START.match(s.text_norm) and not _CONTACT_HEAD.match(s.text_norm):
+            break
+        block.append(s)
+    j = Joined(block)
+    head = _CONTACT_HEAD.match(ss[i].text_norm)
+    assert head  # the caller matched it
+    offices = _offices(j, head.end())
+    if not offices:
+        return i + len(block), []
+    starts = [0 if len(offices) == 1 else head.end()] + [b for _, b in offices[:-1]]
+    ends = [a for a, _ in offices[1:]] + [len(j.text)]
+    return i + len(block), [
+        (_office_hit(ss, i, j, a, b, end), j.text[st:b])
+        for (a, b), st, end in zip(offices, starts, ends, strict=True)
+    ]
+
+
+def _contact(ss: list[Sentence]) -> tuple[Hit | None, bool]:
+    """The contact, and whether it was picked from two offices: the one whose own lines
+    name the contract or the bid (契約, 入札, 手続), open question in decisions.md."""
+    cands: list[tuple[Hit, str]] = []
+    i = 0
+    while i < len(ss):
+        if _CONTACT_HEAD.match(ss[i].text_norm):
+            # a sub-heading inside the block is not a new block
+            i, found = _contact_block(ss, i)
+            cands += found
+        else:
+            i += 1
+    name = lambda h: _strip(f"{h[0]['org'] or ''}{h[0]['department'] or ''}")  # noqa: E731
+    if len({name(h) for h, _ in cands}) > 1:
+        said = [(h, c) for h, c in cands if _CONTRACT.search(c)]
+        if len({name(h) for h, _ in said}) != 1:
+            return None, False
+        return one([h for h, _ in said]), True
+    return one([h for h, _ in cands]), False
+
+
+def contact(ss: list[Sentence]) -> Hit | None:
+    """The office, phone and e-mail of the 問い合わせ先 / 連絡先 block: org (a 省, 庁, 府,
+    院 or 委員会, or a prefecture or city) and department from the office line, phone and
+    e-mail copied as written. A block that names two offices answers the one its own lines
+    tie to the contract or the bid, marked for review; two such or none: nothing. Blocks
+    that disagree: nothing."""
+    return _contact(ss)[0]
+
+
+def contact_review(ss: list[Sentence]) -> str | None:
+    return "two_offices" if _contact(ss)[1] else None
+
+
+# Fields whose answer can carry a reason to review it (Extracted.review).
+REVIEW: dict[str, Callable[[list[Sentence]], str | None]] = {"contact": contact_review}
+
+
 # --- the extractor -----------------------------------------------------------------------
 
 RULES: dict[str, Callable[[list[Sentence]], Hit | None]] = {
@@ -763,6 +958,10 @@ RULES: dict[str, Callable[[list[Sentence]], Hit | None]] = {
     "contracting_officer": contracting_officer,
     "title": title,
     "issuer_org": issuer_org,
+    "item_category": item_category,
+    "scope_summary": scope_summary,
+    "delivery_location": delivery_location,
+    "contact": contact,
 }
 
 
@@ -831,5 +1030,7 @@ def extract(doc_type: str, sentences: list[Sentence]) -> dict[str, Extracted]:
         if doc_type == "spec":
             rule = SPEC_RULES.get(field, rule)
         if (hit := rule(ss)) and (ans := verified(field, hit, by_id)):
+            if why := REVIEW.get(field):
+                ans.review = why(ss)
             out[field] = ans
     return out

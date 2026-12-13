@@ -15,6 +15,9 @@ export const docTypeText = (t: string): string => DOC_TYPE_TEXT[t] ?? t;
 // Checks that decide "verified". Any other stored check (field_applicable, ...) is shown, not gated on.
 // heading_cue is not in this set, but a failed one still blocks "verified" below (D-76).
 const HARD = new Set(["citations_exist", "value_in_citation", "schema_valid", "values_roundtrip"]);
+// A failed one of these blocks "verified" too: heading_cue (D-76), and two_offices, which the contact rule stores
+// when the block named two offices and it picked the one named for the contract (P-030).
+const REVIEW = new Set(["heading_cue", "two_offices"]);
 
 // Reads results the pipeline already stored; checks nothing itself.
 // verified = a value exists, at least one hard check is stored, every stored hard check passed,
@@ -25,7 +28,7 @@ export function stateOf(f: Field, sentences: Fixture["sentences"]): State {
   if (f.status === "see_other_document") return "other_document";
   const ids = [...f.citations, ...f.items.flatMap((i) => i.citations)];
   const hard = f.checks.filter((c) => HARD.has(c.name));
-  const ok = hard.length > 0 && hard.every((c) => c.passed) && ids.every((id) => id in sentences) && !unusualSection(f);
+  const ok = hard.length > 0 && hard.every((c) => c.passed) && ids.every((id) => id in sentences) && !f.checks.some((c) => REVIEW.has(c.name) && !c.passed);
   return ok ? "verified" : "needs_review";
 }
 

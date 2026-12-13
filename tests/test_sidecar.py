@@ -656,6 +656,21 @@ def test_text_field_comes_back_with_null_normalized_and_a_passing_schema_check(
     assert {"name": "schema_valid", "passed": True} in f["checks"]
 
 
+def test_a_rule_that_asks_for_review_is_stored_as_a_failed_check(tmp_path):
+    # P-030: the contact rule picked one of two offices; the app reads two_offices as Needs review
+    pdf = make_pdf(tmp_path / "invented.pdf")
+
+    def flagged(doc_type, sentences):
+        s = next(s for s in sentences if "指名停止" in s.text_orig)
+        return {"title": Extracted(field="title", value_ja="指名停止", normalized={}, citations=[s.id], review="two_offices")}  # fmt: skip
+
+    with Server(create_app(TOKEN, None, flagged)) as srv:
+        doc_id = srv.call("POST", "/documents", {"path": str(pdf), "doc_type": "notice"})[1]["doc_id"]  # fmt: skip
+        wait_for(srv, doc_id, "done")
+        f = next(x for x in srv.call("GET", f"/documents/{doc_id}/fields")[1]["fields"] if x["field"] == "title")  # fmt: skip
+    assert {"name": "two_offices", "passed": False} in f["checks"]
+
+
 # --- the live view: events, cursor, cancel (D-90) ---------------------------------------------
 
 

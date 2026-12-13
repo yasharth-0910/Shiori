@@ -189,6 +189,9 @@ def build_fields(
         )
         cited.update(i for i in ids if i in ja)
         checks = [Check(name=n, passed=p) for n, p in run_checks(x, doc_type, ja)]
+        # the rule itself asks for a look (two_offices): stored as a failed check
+        if x.review:
+            checks.append(Check(name=x.review, passed=False))
         out.append(Field(
             field=fid, status=cast(Status, x.status), value_en=None, value_ja=x.value_ja,
             normalized=x.normalized if x.status == "present" else None, items=items, citations=x.citations, checks=checks,

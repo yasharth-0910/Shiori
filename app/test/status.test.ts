@@ -46,6 +46,18 @@ test("only heading_cue fails: needs review (D-76), note still available", () => 
   assert.equal(unusualSection(field({})), false);
 });
 
+test("contact picked from two offices (two_offices failed): needs review, not an unusual section (P-030)", () => {
+  const f = field({
+    checks: [
+      { name: "schema_valid", passed: true },
+      { name: "value_in_citation", passed: true },
+      { name: "two_offices", passed: false },
+    ],
+  });
+  assert.equal(stateOf(f, sentences), "needs_review");
+  assert.equal(unusualSection(f), false);
+});
+
 test("only a failed non-gating check (field_applicable) does not block either", () => {
   const f = field({ checks: [{ name: "value_in_citation", passed: true }, { name: "field_applicable", passed: false }] });
   assert.equal(stateOf(f, sentences), "verified");

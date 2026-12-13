@@ -1009,3 +1009,184 @@ def test_issuer_9b6a573a_spec_opening_sentence_with_a_definition() -> None:
     ss = sents("本仕様書は、旭川市(以下「甲」という。)が整備する災害時緊急情報配信システムについて定める。")  # fmt: skip
     a = got("spec", ss, "issuer_org")
     assert a and a.value_ja == "旭川市"
+
+
+# --- P-030: item_category ----------------------------------------------------------------
+# D-96: 6444d13c and 0107de41 are train-split open notices (outside the 15 dev documents).
+
+
+def test_item_category_6444d13c_one_code() -> None:
+    a = got("notice", sents("（1）　品目分類番号　93"), "item_category")
+    assert a and a.normalized == {"codes": ["93"]} and a.citations == ["h_s1"]
+
+
+def test_item_category_0107de41_codes_on_the_next_line() -> None:
+    a = got("notice", sents("（１）品目分類番号", "７１，２７"), "item_category")
+    assert a and a.normalized == {"codes": ["71", "27"]} and a.citations == ["h_s1", "h_s2"]  # fmt: skip
+
+
+def test_item_category_136dfba9ee59_two_codes() -> None:
+    a = got("notice", sents("(1) 品目分類番号 71、27"), "item_category")
+    assert a and a.normalized == {"codes": ["71", "27"]}
+
+
+def test_item_category_text_after_the_heading_answers_nothing() -> None:
+    # invented: anything but codes after the heading
+    assert (
+        got("notice", sents("(1) 品目分類番号 別紙のとおり"), "item_category") is None
+    )
+
+
+def test_item_category_is_not_asked_of_bid_instructions() -> None:
+    assert got("bid_instructions", sents("(1) 品目分類番号 71、27"), "item_category") is None  # fmt: skip
+
+
+# --- P-030: scope_summary and delivery_location, pointers only ---------------------------
+# D-96: 78cbeb82, 805667f3, 10f4a05d, 9cb7e0fb, e9196a6d are train-split open documents.
+
+
+def _ptr(field: str, *texts: str) -> str | None:
+    a = got("notice", sents(*texts), field)
+    return (
+        a.normalized["ref"]["kind"] if a and a.status == "see_other_document" else None
+    )
+
+
+def test_scope_78cbeb82_procurement_name_spec_line() -> None:
+    assert _ptr("scope_summary", "（３）　調達件名の仕様等　入札説明書による。") == "bid_instructions"  # fmt: skip
+
+
+def test_scope_805667f3_short_spec_heading() -> None:
+    assert _ptr("scope_summary", "(2) 仕様等 入札説明書による。") == "bid_instructions"
+
+
+def test_scope_10f4a05d_work_content_heading_pointer_on_the_next_line() -> None:
+    assert _ptr("scope_summary", "（１）業務内容", "仕様書のとおり。") == "spec"
+
+
+def test_scope_563042df9941_spaced_heading_alone() -> None:
+    a = got("notice", sents("(2)仕  様", "入札説明書による。"), "scope_summary")
+    assert a and a.status == "see_other_document" and a.citations == ["h_s1", "h_s2"]
+
+
+def test_scope_5d75d4a6_two_documents_named_answer_nothing() -> None:
+    assert got("notice", sents("(3) 調達案件の仕様等 入札説明書及び仕様書による。"), "scope_summary") is None  # fmt: skip
+
+
+def test_scope_d40000275df6_pointer_inside_a_sentence_answers_nothing() -> None:
+    assert got("bid_instructions", sents("(3)調達業務の内容", "詳細は仕様書のとおり"), "scope_summary") is None  # fmt: skip
+
+
+def test_location_9cb7e0fb_place_of_performance() -> None:
+    assert _ptr("delivery_location", "(5)履行場所 入札説明書による。") == "bid_instructions"  # fmt: skip
+
+
+def test_location_e9196a6d_as_in_the_spec() -> None:
+    assert _ptr("delivery_location", "（３） 履行場所 仕様書のとおり") == "spec"
+
+
+def test_location_58f13b9c_delivery_place() -> None:
+    assert _ptr("delivery_location", "(5) 納入場所 入札説明書による。") == "bid_instructions"  # fmt: skip
+
+
+def test_location_f19cddbd4cba_a_place_is_not_read() -> None:
+    assert got("notice", sents("(5) 履行場所 出入国在留管理庁次長が指定する場所"), "delivery_location") is None  # fmt: skip
+
+
+def test_delivery_deadline_bf7e14e1_pointer() -> None:
+    # the existing 納入期限 rule; bf7e14e1 is a train-split open notice
+    assert _ptr("delivery_deadline", "(4)　納入期限　入札説明書による。") == "bid_instructions"  # fmt: skip
+
+
+# --- P-030: contact ----------------------------------------------------------------------
+# D-96: 28e4e612, 9cb7e0fb, 72340455, 7bddb428, 6c1702bc, c8448fb9, 40e49be4 are train-split open
+# documents. Staff names are replaced with 見本 where a test marks it.
+
+
+def test_contact_28e4e612_office_and_phone_after_the_address_in_one_sentence() -> None:
+    ss = sents("(1)　入札書の提出場所、契約条項を示す場所、入札説明書の交付場所及び問い合わせ先",
+               "〒105－0001　東京都港区虎ノ門２－２－３　虎ノ門アルセアタワー12階　個人情報保護委員会事務局総務課会計係　連絡先：電話03-6457-9619")  # fmt: skip
+    a = got("notice", ss, "contact")
+    assert a and a.normalized == {"org": "個人情報保護委員会", "department": "事務局総務課会計係", "phone": "03-6457-9619", "email": None}  # fmt: skip
+    assert a.citations == ["h_s1", "h_s2"] and a.review is None
+
+
+def test_contact_9cb7e0fb_lines_under_a_sub_heading_stop_at_the_next_item() -> None:
+    ss = sents("３　契約条項を示す場所、入札説明書の交付及び問い合わせ先等", "（１）契約条項を示す場所及び問い合わせ先",
+               "〒700-0907　岡山県岡山市北区下石井１丁目４番１号", "岡山第２合同庁舎１１階", "中国四国地方環境事務所　総務課会計係",
+               "電話 ： 086-223-1577", "（２）入札説明書の交付")  # fmt: skip
+    a = got("notice", ss, "contact")
+    assert a and a.normalized == {"org": None, "department": "中国四国地方環境事務所　総務課会計係", "phone": "086-223-1577", "email": None}  # fmt: skip
+    assert a.citations == ["h_s1", "h_s5", "h_s6"]
+
+
+def test_contact_72340455_hidden_email_is_not_an_email() -> None:
+    ss = sents("8. 本公告に関する問い合わせ先", "デジタル庁会計担当契約班", "住所：東京都千代田区紀尾井町1番3号 東京ガーデンテラス紀尾井町 20 階",
+               "電話番号：070-7416-9924（代表）", "Emailアドレス：keiyaku_atmark_digital.go.jp")  # fmt: skip
+    a = got("notice", ss, "contact")
+    assert a and a.normalized == {"org": "デジタル庁", "department": "会計担当契約班", "phone": "070-7416-9924", "email": None}  # fmt: skip
+
+
+def test_contact_4b0b9d8229c7_labelled_lines_and_email() -> None:
+    ss = sents("提出先及び問い合わせ先", "和歌山県データ利活用推進センター", "所 在 地： 〒640-8203", "和歌山県和歌山市東蔵前丁3番17",
+               "南海和歌山市駅ビル5階", "連 絡 先： 073-488-2430", "メ ー ル： e0203003@pref.wakayama.lg.jp", "関連リンク")  # fmt: skip
+    a = got("notice", ss, "contact")
+    assert a and a.normalized == {"org": "和歌山県", "department": "データ利活用推進センター", "phone": "073-488-2430", "email": "e0203003@pref.wakayama.lg.jp"}  # fmt: skip
+    assert a.citations == ["h_s1", "h_s2", "h_s6", "h_s7"]
+    assert _cue("notice", ss, "contact") is True
+
+
+def test_contact_136dfba9ee59_wrapped_lines_org_on_the_line_above() -> None:
+    ss = sents("(2) 入札書の提出場所、契約条項を示す場所、", "入札説明書の問い合わせ先　〒100－8950 東",
+               "京都千代田区霞が関１－２－１　農林水産省", "大臣官房予算課調達班入札第１係　電話03－", "3591－6753",
+               "(3) 入札説明書の交付方法　本公告日から調達")  # fmt: skip
+    a = got("notice", ss, "contact")
+    assert a and a.normalized == {"org": "農林水産省", "department": "大臣官房予算課調達班入札第１係", "phone": "03-3591-6753", "email": None}  # fmt: skip
+    assert a.citations == ["h_s2", "h_s3", "h_s4", "h_s5"]
+
+
+def test_contact_7bddb428_two_offices_the_contract_one_marked_for_review() -> None:
+    ss = sents("9. 本公告に関するお問い合わせ先", "※迷惑メール防止のため、「@」を「_atmark_」と表示しています。",
+               "（1）応募書類提出先・契約に関する問い合わせ：デジタル庁戦略・組織グループ会計担当契約班",
+               "住所：東京都千代田区紀尾井町1-3東京ガーデンテラス紀尾井", "電話番号：070-7416-9924（代表）",
+               "Emailアドレス：keiyaku_atmark_digital.go.jp", "（2）調達仕様書等に関する問い合わせ先：デジタル庁省庁業務サービスグループGSS班",
+               "電話番号：03-6866-0469")  # fmt: skip
+    a = got("notice", ss, "contact")
+    assert a and a.normalized == {"org": "デジタル庁", "department": "戦略・組織グループ会計担当契約班", "phone": "070-7416-9924", "email": None}  # fmt: skip
+    assert a.review == "two_offices"
+
+
+def test_contact_6c1702bc_bid_procedure_office_beats_the_spec_office() -> None:
+    ss = sents("１４　問い合わせ先", "仕様関係　　　公正取引委員会事務総局審査局企画室デジタルフォレンジック担当　電話：０３－３５８１－１８６２",
+               "入札手続関係　公正取引委員会事務総局官房総務課会計室用度係　　電話：０３－３５８１－５４７４", "調達資料１")  # fmt: skip
+    a = got("notice", ss, "contact")
+    assert a and a.normalized == {"org": "公正取引委員会", "department": "事務総局官房総務課会計室用度係", "phone": "03-3581-5474", "email": None}  # fmt: skip
+    assert a.review == "two_offices" and a.citations == ["h_s1", "h_s3"]
+
+
+def test_contact_c8448fb9_two_offices_neither_for_the_contract_answer_nothing() -> None:
+    # staff names replaced with 見本
+    ss = sents("13. 問い合わせ先", "①省庁業務サービスGガバメントクラウド利用料支払管理班 見本太郎", "TEL： 03-6899-2598（直通）",
+               "E-mail： gc_payment_inquiry@digital.go.jp", "②戦略・組織G会計担当出納・決算班 見本花子", "TEL： 03-6855-3874（直通）")  # fmt: skip
+    assert got("bid_instructions", ss, "contact") is None
+
+
+def test_contact_40e49be4_bullet_before_the_office_is_not_the_org() -> None:
+    # staff name replaced with 見本
+    ss = sents("（２）入札説明書の交付方法、入札書の提出場所、契約条項を示す場所及び問合せ先", "・人事院事務総局会計課経理班　見本　電話03-3581-4803（直通）")  # fmt: skip
+    a = got("notice", ss, "contact")
+    assert a and a.normalized["org"] == "人事院" and a.normalized["department"] == "事務総局会計課経理班"  # fmt: skip
+
+
+def test_contact_reference_in_prose_is_not_a_block() -> None:
+    ss = sents("詳細については問い合わせ先に照会すること。", "デジタル庁会計担当契約班", "電話番号：070-7416-9924")  # fmt: skip
+    assert got("bid_instructions", ss, "contact") is None
+
+
+def test_contact_surname_ending_in_a_unit_word_is_not_a_second_office() -> None:
+    # invented: 阿部 ends in 部 but is a person
+    ss = sents("(1) 問い合わせ先", "法務省大臣官房会計課調達係 阿部 電話03-3580-4128")
+    a = got("notice", ss, "contact")
+    assert (
+        a and a.normalized["department"] == "大臣官房会計課調達係" and a.review is None
+    )
