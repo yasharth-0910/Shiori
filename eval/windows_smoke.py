@@ -8,7 +8,11 @@ from the app's own countStates (app/src/fields.ts, run with node). Timing only: 
 
 Run with psutil, which is not a project dependency:
     uv run --no-project --with psutil python eval/windows_smoke.py --resources <app resources dir> --models <dir> \
-        --doc tests/fixtures/pdf/wakayama_summary.pdf [--fetch-only]
+        --doc tests/fixtures/pdf/wakayama_summary.pdf [--fetch-only] [--llama-args "-t 4 -ub 1024"] [--sidecar-source]
+--llama-args go after the app's own flags (llama.cpp keeps the last value of a flag). --sidecar-source runs the
+sidecar from this checkout with uv instead of the installed frozen one (P-031). Per model call it reports
+llama-server's own timings, read from its log (numbers only; the log holds no document text at the default level),
+and a hash of the answers, so two runs can be compared without printing any text.
 Stdlib and psutil only, so it runs without `uv sync`. The model is downloaded only when missing, from the pinned URL
 in app/electron/registry.ts, and its SHA-256 is checked every run. Prints no document text.
 """
@@ -20,9 +24,11 @@ import os
 import platform
 import re
 import secrets
+import shlex
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -157,7 +163,61 @@ def app_counts(fields: dict) -> dict:
     return json.loads(out.stdout)
 
 
-def run(resources: Path, model: Path, doc: Path) -> dict:
+TASK = r"task (\d+) \|"
+TIMING = {
+    "prefill_s": re.compile(
+        TASK + r" prompt processing, n_tokens = +\d+, progress = 1\.00, t = +([\d.]+) s"
+    ),
+    "prompt": re.compile(TASK + r" prompt eval time = +([\d.]+) ms / +(\d+) tokens"),
+    "gen": re.compile(TASK + r" +eval time = +([\d.]+) ms / +(\d+) tokens"),
+    "end": re.compile(TASK + r" stop processing: n_tokens = (\d+)"),
+}
+
+
+def call_timings(log: str) -> list[dict]:
+    """One entry per finished request, in order, from llama-server's own print_timing lines. prompt_ms counts from
+    the start of the prompt to the first answer token (so it holds the grammar setup and first sample too); prefill_s is
+    when the last prompt batch finished, when the server printed it. prompt_tokens = processed + reused from cache."""
+    calls: dict[str, dict] = {}
+    for line in log.splitlines():
+        for key, rx in TIMING.items():
+            if m := rx.search(line):
+                c = calls.setdefault(m[1], {"task": int(m[1])})
+                if key == "prefill_s":
+                    c["prefill_ms"] = round(float(m[2]) * 1000)
+                elif key == "prompt":
+                    c["prompt_ms"], c["prompt_processed"] = (
+                        round(float(m[2])),
+                        int(m[3]),
+                    )
+                elif key == "gen":
+                    c["gen_ms"], c["gen_tokens"] = round(float(m[2])), int(m[3])
+                elif "gen_tokens" in c:
+                    c["prompt_tokens"] = (
+                        int(m[2]) - c["gen_tokens"] + 1
+                    )  # the slot holds prompt + answer - 1
+                    c["reused"] = c["prompt_tokens"] - c["prompt_processed"]
+    return [c for c in calls.values() if "prompt_tokens" in c]
+
+
+def answers_hash(fields: dict) -> tuple[str, dict[str, str]]:
+    """sha256 of every field's state, value, normalized value, items, citations and checks (English left out:
+    it is filled later and is not an extraction answer), and an 8-character hash per field."""
+
+    def ja_only(v: object) -> object:
+        if isinstance(v, dict):
+            return {k: ja_only(x) for k, x in v.items() if not k.endswith("_en")}
+        return [ja_only(x) for x in v] if isinstance(v, list) else v
+
+    per = {f["field"]: hashlib.sha256(json.dumps(ja_only(f), sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:8] for f in fields["fields"]}  # fmt: skip
+    return hashlib.sha256(json.dumps(per, sort_keys=True).encode()).hexdigest()[
+        :16
+    ], per
+
+
+def run(
+    resources: Path, model: Path, doc: Path, llama_args: list[str], sidecar_source: bool
+) -> dict:
     llama_bin = resources / "llama" / f"llama-server{EXE}"
     sidecar_bin = (
         resources / "sidecar" / f"shiori-sidecar{EXE}"
@@ -192,13 +252,15 @@ def run(resources: Path, model: Path, doc: Path) -> dict:
         "--no-webui",
         "-ngl",
         "99",
+        *llama_args,
     ]
+    log = tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace")
     t0 = time.monotonic()
     llama = subprocess.Popen(
         [llama_bin, *args],
         env={**os.environ, "LLAMA_API_KEY": key},
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        stdout=log,
+        stderr=subprocess.STDOUT,
     )
     llama_peak = Peak(llama.pid)
     llama_peak.start()
@@ -220,11 +282,20 @@ def run(resources: Path, model: Path, doc: Path) -> dict:
             for k, v in os.environ.items()
             if not re.match(r"^(OTEL_|FASTAPI_OTEL_AUTO_CONFIGURE$)", k, re.I)
         }
+        cmd = (
+            ["uv", "run", "--frozen", "python", "-m", "sidecar"]
+            if sidecar_source
+            else [sidecar_bin]
+        )
+        env.pop(
+            "VIRTUAL_ENV", None
+        )  # this script's own uv env must not stand in for the project's
         sidecar = subprocess.Popen(
-            [sidecar_bin, "--llama-url", f"http://{HOST}:{port}"],
+            [*cmd, "--llama-url", f"http://{HOST}:{port}"],
             env={**env, "SHIORI_LLAMA_KEY": key},
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
+            cwd=ROOT,
         )
         sidecar_peak = Peak(sidecar.pid)
         sidecar_peak.start()
@@ -241,9 +312,18 @@ def run(resources: Path, model: Path, doc: Path) -> dict:
             if s["stage"] in ("done", "failed", "cancelled"):
                 break
             assert time.monotonic() - t1 < 4 * 3600, "processing over 4 h"
-            time.sleep(1)
+            time.sleep(
+                0.25
+            )  # short, so no translation call can finish between "done" and reading the log
         total_s = time.monotonic() - t1
+        log.flush()
+        log.seek(0)
+        calls = call_timings(
+            log.read()
+        )  # read at "done": the translation queue comes after and is not counted
         assert s["stage"] == "done", f"stage {s['stage']}, error {s['error']}"
+        # field names of the "reading" events, in call order (their sentence text is never kept)
+        asked = [e["field"] for e in http(f"{base}/documents/{doc_id}/status?since=0", token)["events"] if e["kind"] == "reading"]  # fmt: skip
         fields = http(f"{base}/documents/{doc_id}/fields", token)
         llama_peak.stop.set()
         sidecar_peak.stop.set()
@@ -257,6 +337,17 @@ def run(resources: Path, model: Path, doc: Path) -> dict:
                 sidecar.kill()
         llama.terminate()
         llama.wait(30)
+        log.close()
+
+    # One call per asked list field, then the scalar call. Any other count means a retry: kinds are left unknown.
+    kinds = asked + ["scalars"] if len(calls) == len(asked) + 1 else asked if len(calls) == len(asked) else ["?"] * len(calls)  # fmt: skip
+    for c, k in zip(calls, kinds, strict=True):
+        c["kind"] = k
+    split = {
+        g: {k: sum(c[k] for c in calls if g == "all" or (c["kind"] == "scalars") == (g == "scalars")) for k in ("prompt_tokens", "reused", "prompt_ms", "gen_tokens", "gen_ms")}
+        for g in ("lists", "scalars", "all")
+    }  # fmt: skip
+    digest, per_field = answers_hash(fields)
 
     gib = 1024**3
     return {
@@ -266,6 +357,8 @@ def run(resources: Path, model: Path, doc: Path) -> dict:
         "cpu_physical": psutil.cpu_count(logical=False),
         "ram_gib": round(psutil.virtual_memory().total / gib, 1),
         "llama_server": llama_version,
+        "llama_args": llama_args,
+        "sidecar": "source" if sidecar_source else "installed",
         "model": model.name,
         "doc": doc.name,
         "doc_type": s["doc_type"],
@@ -277,6 +370,10 @@ def run(resources: Path, model: Path, doc: Path) -> dict:
         "peak_llama_gib": round(llama_peak.peak / gib, 2),
         "peak_sidecar_gib": round(sidecar_peak.peak / gib, 2),
         "counts": app_counts(fields),
+        "answers_sha256": digest,
+        "field_hashes": per_field,
+        "time_split": split,
+        "calls": calls,
     }
 
 
@@ -298,6 +395,16 @@ def main() -> None:
     )
     ap.add_argument("--out", type=Path)
     ap.add_argument(
+        "--llama-args",
+        default="",
+        help="extra llama-server flags, after the app's own (P-031)",
+    )
+    ap.add_argument(
+        "--sidecar-source",
+        action="store_true",
+        help="run the sidecar from this checkout with uv",
+    )
+    ap.add_argument(
         "--fetch-only",
         action="store_true",
         help="download and check the model, then stop",
@@ -307,7 +414,7 @@ def main() -> None:
     if a.fetch_only:
         return
     assert a.resources, "--resources is required"
-    result = run(a.resources, model, a.doc)
+    result = run(a.resources, model, a.doc, shlex.split(a.llama_args), a.sidecar_source)
     print(json.dumps(result, indent=1))
     if a.out:
         a.out.write_text(json.dumps(result, indent=1), "utf-8")

@@ -15,6 +15,7 @@ Dev-time only. No cloud call. Reports hold counts and seconds, never document te
 import argparse
 import os
 import re
+import shlex
 import socket
 import subprocess
 import sys
@@ -64,6 +65,7 @@ class Server:
             "llama-server", "-m", str(MODEL), "--host", "127.0.0.1", "--port", str(PORT),
             "-c", str(CTX), "-np", "1", "--reasoning", "off", "--no-webui", "-ngl", "99",
             *next((a for k, a in EXTRA_ARGS.items() if k in MODEL.name), []),
+            *shlex.split(os.environ.get("SHIORI_LLAMA_ARGS", "")),  # P-031: settings under test, after the app's flags
         ]  # fmt: skip
         self.proc = subprocess.Popen(
             cmd, stdout=open(LOG, "w"), stderr=subprocess.STDOUT

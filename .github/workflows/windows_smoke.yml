@@ -3,6 +3,7 @@
 # sidecar the way the app does, processes one open-license dev document from the repo and records time, memory and
 # the Verified / Needs review / Not found counts. Timing only: no scoring, no tuning. Run by hand only.
 # Not tested here: the UI, saving, and a laptop CPU (a CI runner is a server VM).
+# P-031: llama_args and sidecar_source try llama-server settings or unreleased sidecar code without a new release.
 name: windows-smoke
 
 on:
@@ -11,6 +12,13 @@ on:
       tag:
         description: "Release tag whose Windows installer to install"
         default: v0.2.1
+      llama_args:
+        description: "Extra llama-server flags after the app's own, e.g. -t 4 -ub 1024 (P-031)"
+        default: ""
+      sidecar_source:
+        description: "Run the sidecar from this commit with uv instead of the installed one"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -57,7 +65,13 @@ jobs:
           path: models-cache
           key: ${{ steps.model.outputs.cache-primary-key }}
       - name: Process one document
-        run: uv run --no-project --with psutil python eval/windows_smoke.py --resources "$env:INSTALL_DIR\resources" --models models-cache --out windows_smoke.json
+        env: # inputs through the environment, never pasted into the script
+          LLAMA_ARGS: ${{ inputs.llama_args }}
+          SIDECAR_SOURCE: ${{ inputs.sidecar_source }}
+        run: |
+          $extra = @()
+          if ($env:SIDECAR_SOURCE -eq 'true') { $extra += '--sidecar-source' }
+          uv run --no-project --with psutil python eval/windows_smoke.py --resources "$env:INSTALL_DIR\resources" --models models-cache --out windows_smoke.json "--llama-args=$env:LLAMA_ARGS" @extra
       - name: Job summary
         if: always()
         shell: bash
