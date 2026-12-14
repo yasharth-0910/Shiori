@@ -1521,3 +1521,13 @@ Context: the P-029 error budget counted 29 misread rows on dev (18 list, 11 scal
 Decision: (1) None ships. Against P-030 (261 of 324 verified): Q6_K 258, reasoning 258, vote 256; each fixes 1, 5 and 3 misread rows and breaks 4, 8 and 8 others; the bootstrap reads no difference for any of them (smallest readable gain about 6.8 points). (2) `llm.py` keeps `SHIORI_LIST_THINK` and `SHIORI_LIST_VOTE` as dev switches, off by default, and `Client.complete` takes an optional `extra` dict of request options; the app never sets them, and a rerun with them off matched P-030 call for call. (3) The scalar nulls are a call-level problem (3 proposals in 44 asked fields; the label sentence was in the window on all 11 rows). The next step there is a dev run of the scalar prompt without its per-field null lines, which is a prompt change and waits for a go-ahead.
 Alternatives: ship reasoning for its 5 misread fixes (it breaks 8 rows, is 6 times slower and times out twice on Metal, so worse still on CPU laptops); vote with a looser match (only citations, or overlapping citations), not tried because it is a new design, not the asked one.
 Consequences: models/ keeps a 7.5 GB Q6_K file for dev only (not in the registry, nothing ships). Run-to-run Metal results at temperature 0 are reproducible, so a one-run dev comparison on Metal is a fair A/B. Report: `eval/reports/misread_variants_dev.md`.
+
+## D-141: 問合せ先 is an accepted heading cue for contact
+
+Date: 2026-12-14
+Status: accepted (Yasharth's task of 2026-12-14)
+Context: P-030 (D-138) left 3 correct dev contacts (84e9d0c8, a81e99fe, f19cddbd) at Needs review. Their heading spells 問合せ先, which was not a contact cue, so `heading_cue` failed.
+Decision: the contact cues in `core/shiori_core/fields.py` and `docs/field_schema.md` gain 問合せ先. As in D-94, `SCHEMA_VERSION` stays 1.1.0 and `EXTRACTOR_VERSION` stays 0.3.0.
+Outside examples (D-96): train split, open license, checked with `eval.silver webcheck`: 4a654d88 (section heading 問合せ先) and 0107de41 (契約条項を示す場所及び問合せ先).
+Measured: contact `heading_cue` on 84e9d0c8, a81e99fe, f19cddbd went from False to True; the other 8 dev contact answers were True and stay True. `eval.run --split dev --extractor rules` (`run_dev_p035_rules.json`): 244 of 324, records identical to `run_dev_p030_rules.json`. Contact is not a model-read field, so no prompt or retrieval changed.
+Consequences: Needs review from the two_offices check is not affected.

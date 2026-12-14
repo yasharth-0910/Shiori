@@ -57,7 +57,7 @@ Heading cues are what to look for in section titles and line starts. They feed t
 | `tax_basis` | enum | notice, tender_page, bid_instructions | 消費税, 100分の10, 税抜, 税込 | {basis}: `bid_excludes_tax`, `bid_includes_tax` | NUM-6. No tax wording means `absent` (the draft's `unknown` is gone) |
 | `language_currency` | object | notice, tender_page, bid_instructions | 使用する言語及び通貨 | {language, currency} | ISO codes, almost always `ja` and `JPY` |
 | `required_documents` | list | notice, tender_page, bid_instructions | 提出書類, 提出物, 必要書類 | {items: [{name_ja, name_en, citations}]} | |
-| `contact` | object | notice, tender_page, bid_instructions | 問い合わせ先, 担当, 連絡先 | {org, department, phone, email} | phone/email copied exactly, never translated |
+| `contact` | object | notice, tender_page, bid_instructions | 問い合わせ先, 問合せ先, 担当, 連絡先 | {org, department, phone, email} | phone/email copied exactly, never translated |
 | `wto_covered` | bool | notice, tender_page, bid_instructions | 政府調達に関する協定, WTO, 特定調達契約 | {covered} | `true` when the notice says the agreement applies, `false` only when it says it does not; silence is `absent` |
 | `spec_access` | enum | notice, tender_page, bid_instructions | 仕様書, 入札説明書の交付, 誓約書, 閲覧 | {mode}: `public`, `email_after_pledge`, `at_counter` | how a bidder gets the specification. Pointing to another document is field status `see_other_document` |
 

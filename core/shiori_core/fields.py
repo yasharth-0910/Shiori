@@ -351,7 +351,7 @@ SPECS: tuple[FieldSpec, ...] = (
     ),
     _spec(
         "contact", "structured", NOTICE_LIKE,
-        ("問い合わせ先", "担当", "連絡先"), Contact,
+        ("問い合わせ先", "問合せ先", "担当", "連絡先"), Contact,
     ),
     _spec(
         "wto_covered", "structured", NOTICE_LIKE,

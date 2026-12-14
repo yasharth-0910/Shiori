@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useImperativeHandle, useState } from "react";
 import { groupOf, labelOf, STATES } from "./fields";
 import { collapsedLine, notApplicable, scalarAnswer, valueFirst, worthShowing, type En } from "./fieldview";
 import { MachineEn } from "./MachineEn";
@@ -10,6 +10,7 @@ import { deadlineRows } from "./deadlines";
 import { deadlinesIcs, exportName, fieldsCsv } from "./export";
 import { deadlineLine, formatWhen } from "./summary";
 import { STATE_TEXT, docTypeText, stateOf, unusualSection, type State } from "./status";
+import type { ExportRef } from "./TopExport";
 import { enLine, idsOf, progressNote, unavailableText, working, type TrState } from "./translate";
 import type { Field, Fixture } from "./types";
 
@@ -31,7 +32,7 @@ function summaryOf(f: Field): string {
 // A quiet bar while a sentence waits for its English. Never the word "Translating".
 const Wait = () => <div className="enwait" aria-hidden="true" />;
 
-export function Workspace({ fx, counts }: { fx: Fixture; counts: Record<State, number> }) {
+export function Workspace({ fx, counts, exporter }: { fx: Fixture; counts: Record<State, number>; exporter: ExportRef }) {
   const [tab, setTab] = useState<Tab>("fields");
   const [filter, setFilter] = useState<State | null>(null);
   const [text, setText] = useState("");
@@ -199,6 +200,7 @@ export function Workspace({ fx, counts }: { fx: Fixture; counts: Record<State, n
       setExportNote("Export failed.");
     }
   };
+  useImperativeHandle(exporter, () => doExport); // the top bar's Export
   const sentence = sid ? (fx.sentences[sid] ?? null) : null;
   const doFind = (e: React.FormEvent<HTMLFormElement>, cur: Find | null) => {
     e.preventDefault();

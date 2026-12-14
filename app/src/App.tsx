@@ -14,6 +14,7 @@ import { Processing } from "./Processing";
 import { Settings } from "./Settings";
 import { Setup } from "./Setup";
 import { Workspace } from "./Workspace";
+import { TopExport } from "./TopExport";
 import type { Fixture } from "./types";
 
 export function App() {
@@ -33,6 +34,7 @@ export function App() {
   const [storeError, setStoreError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [unread, setUnread] = useState(false); // the last getStorage failed
+  const exporter = useRef<(() => Promise<void>) | null>(null); // the open Workspace's Export
   const askStorage = useCallback(async () => {
     try {
       const i = (await window.shiori?.getStorage()) ?? null;
@@ -176,7 +178,7 @@ export function App() {
         {open && <span className="docname" title={name?.ja ?? undefined}>{name?.shown?.text ?? "Document"}</span>}
         {name?.shown?.mt && <span className="meta docmt">{MT_LABEL}{nameNote && ` · ${nameNote}`}</span>}
         <span className="grow" />
-        {open && <button className="btn" disabled title="Export is not available yet">Export</button>}
+        {open && !setup && <TopExport exporter={exporter} ready={!!window.shiori} />}
         <button className="btn sq" aria-label="Settings" aria-expanded={settings} onClick={() => { if (!settings) void askStorage(); setSettings(!settings); }}>⚙</button>
       </header>
       {settings && <Settings info={info} unread={unread} busy={busy} error={storeError} onKeep={(keep) => void answer(keep)} onDeleteAll={() => void deleteAll()} />}
@@ -212,7 +214,7 @@ export function App() {
         )}
         {docs && !setup && adding && <Processing docId={adding.doc_id} name={adding.name} onDone={finished} onBack={() => setAdding(null)} />}
         {docs && !setup && !adding && !open && <Library docs={docs} onOpen={setOpen} onAdd={add} canAdd={!!window.shiori} notes={notes} empty={emptyText(info)} onDelete={(id) => void deleteOne(id)} busy={busy} />}
-        {open && !setup && <Workspace fx={open.fx} counts={open.counts} />}
+        {open && !setup && <Workspace fx={open.fx} counts={open.counts} exporter={exporter} />}
       </main>
     </div>
   );

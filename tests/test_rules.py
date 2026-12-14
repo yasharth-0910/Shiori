@@ -754,6 +754,15 @@ def test_heading_cue_4965207bb115_a_title_far_from_any_heading_is_still_unusual(
     assert heading_cue(a, {s.id: s for s in ss}) is False
 
 
+def test_heading_cue_0107de41d200_問合せ先_is_a_contact_cue() -> None:  # D-141
+    from shiori_core.checks import heading_cue
+    from shiori_core.extract.rules import Extracted
+
+    ss = sents("４．契約条項を示す場所及び問合せ先等")
+    a = Extracted(field="contact", value_ja="担当者", normalized={}, citations=["h_s1"])
+    assert heading_cue(a, {s.id: s for s in ss}) is True
+
+
 # --- heading_cue accepts a page-1 signature line (issuer_org, contracting_officer) ---------
 
 
