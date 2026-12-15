@@ -141,8 +141,8 @@ def report(name: str, recs, timing, skip, ctx: dict) -> str:
     ndocs = len(docs)
     tot = [t["load"] + t["extract"] for t in timing.values()]
     L = [
-        f"# v0.1 milestone report, test split ({name})", "",
-        f"Run {ctx['start']} to {ctx['end']} UTC, extractor {EXTRACTOR_VERSION}, schema {SCHEMA_VERSION}, commit {ctx['commit']}, pipeline: rules + local `{hybrid.MODEL.name}` through llama-server on 127.0.0.1 (`eval.hybrid`, the same code the app ships). {ndocs} labeled test documents, one run, no cloud call. Frozen by D-109.", "",
+        f"# {name.replace('_', '.')} milestone report, test split ({name})", "",
+        f"Run {ctx['start']} to {ctx['end']} UTC, extractor {EXTRACTOR_VERSION}, schema {SCHEMA_VERSION}, commit {ctx['commit']}, pipeline: rules + local `{hybrid.MODEL.name}` through llama-server on 127.0.0.1 (`eval.hybrid`, the same code the app ships). {ndocs} labeled test documents, one run, no cloud call. Frozen by {ctx['decisions']}.", "",
         "Scores are against model-reviewed silver labels (D-41), not human-verified ones, and Qwen3.5-9B was one of the two labelers (D-50), so it leans optimistic. Every number is given twice: all items, and without the 5 label lines whose note says \"settled by rule, native check pending\" (D-105 to D-107). No document text in this report.", "",
         "## Freeze evidence", "",
         "`git status --short core/ eval/ docs/` before the model started (empty means clean). Lines here are the run's own new files, nothing under `core/`:", "",
@@ -181,6 +181,7 @@ def report(name: str, recs, timing, skip, ctx: dict) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="eval.milestone", description=(__doc__ or "").split("\n")[0])
     ap.add_argument("--name", default="v0_1")
+    ap.add_argument("--decisions", default="D-109", help="decision entries that froze this run, for the report header")
     a = ap.parse_args(argv)
     out = Path("eval/reports") / f"test_milestone_{a.name}.md"
     if out.exists():
@@ -188,7 +189,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     rows = [r for r in silver_run.select("test") if run.read_labels(r.doc_id, DIRS) is not None]
     skip = settled_items()
-    ctx = {"start": datetime.now(UTC).strftime("%Y-%m-%d %H:%M"), "commit": sh(["git", "rev-parse", "HEAD"]),
+    ctx = {"decisions": a.decisions, "start": datetime.now(UTC).strftime("%Y-%m-%d %H:%M"), "commit": sh(["git", "rev-parse", "HEAD"]),
            "status_before": sh(["git", "status", "--short", "core/", "eval/", "docs/"]),
            "core_diff": sh(["git", "diff", "--stat", "HEAD", "--", "core/"]), "digest_before": tree_digest()}  # fmt: skip
     print(f"git status before:\n{ctx['status_before'] or '(empty)'}\ndigest {ctx['digest_before'][:16]}; {len(rows)} labeled test documents, {len(skip)} settled items", flush=True)  # fmt: skip
@@ -200,6 +201,8 @@ def main(argv: list[str] | None = None) -> int:
             "status_after": sh(["git", "status", "--short", "core/", "eval/", "docs/"]),
             "rss_self": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20,
             "rss_child": resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 2**20}  # fmt: skip
+    saved = PARTIAL.parent / f"records_{a.name}.json"  # ids, booleans and counts only, no text
+    saved.write_text(json.dumps({"records": recs, "timing": timing, "settled": sorted(skip)}))
     out.write_text(report(a.name, recs, timing, skip, ctx))
     print(f"wrote {out}")
     return 0
