@@ -43,16 +43,16 @@ Download from **[shiori.yasharth.xyz](https://shiori.yasharth.xyz)** or [GitHub 
 
 ## How well it works today
 
-One test on 10 tenders it had never seen, run once (Nov 2026, v0.1):
+One test on 10 tenders it had never seen, run once (15 Dec 2026, v0.3.0; the same 10 tenders as v0.1, which got 43%):
 
 | | |
 |---|---|
-| Pointed at the right sentence | 88% (136 of 155) |
-| Got the field right | 43% (82 of 190) |
-| Showed a wrong answer | 12% (23 of 190) |
-| Showed an answer its own source didn't support | 0 of 63 |
+| Pointed at the right sentence | 89% (156 of 175) |
+| Got the field right | 49% (94 of 190) |
+| Showed a wrong answer | 13% (25 of 190) |
+| Showed an answer its own source didn't support | 0 of 76 |
 
-It's cautious: about half of the answers that exist still come out as Not found, and the long lists (eligibility, deadlines, required documents) are the weak spot. The reference answers haven't been checked by a native reader yet, so treat these numbers as early. Full report: [`eval/reports/test_milestone_v0_1.md`](eval/reports/test_milestone_v0_1.md).
+It's cautious: 40% of the answers that exist (50 of 126) still come out as Not found, and the long lists (eligibility, deadlines, required documents) are the weak spot (18 of the 25 wrong answers). On agencies it wasn't built around it is much quieter than on the documents it was built on (49% here, 81% on the development set), mostly on notices from local governments. The reference answers haven't been checked by a native reader yet, so treat these numbers as early. Full report: [`eval/reports/test_milestone_v0_3.md`](eval/reports/test_milestone_v0_3.md). The earlier run: [`eval/reports/test_milestone_v0_1.md`](eval/reports/test_milestone_v0_1.md).
 
 ## Privacy
 
