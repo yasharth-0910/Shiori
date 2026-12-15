@@ -129,7 +129,7 @@ export function itemEn(i: Item, tr: Items | null): En | null {
 export function collapsedLine(f: Field, tr: Items | null, code: (i: Item) => string | null, sentences?: Record<string, { text_orig: string }>): Line {
   if (!f.items.length) {
     const ids = sentences ? valueFirst(f.citations, f.value_ja, sentences) : f.citations;
-    const v = f.value_ja?.replace(/\s+/g, "");
+    const v = needle(f.value_ja);
     const holds = !!(sentences && v && ids[0] && (sentences[ids[0]]?.text_orig ?? "").replace(/\s+/g, "").includes(v));
     return { count: null, en: scalarAnswer(f, tr) ?? firstTr(holds ? ids.slice(0, 1) : ids, tr) };
   }
@@ -158,10 +158,16 @@ export const APPLIES: Record<string, string[]> = {
 export const notApplicable = (f: Field, docType: string | undefined): boolean =>
   !!docType && f.status === "absent" && !!APPLIES[f.field] && !APPLIES[f.field]!.includes(docType);
 
+/**
+ * What to look for in a cited sentence to find the one that holds the value, with spaces dropped. A multi-line value
+ * (contact: office, phone, email, one per line) is spread over several sentences, so its first line, the office, is used.
+ */
+const needle = (valueJa: string | null | undefined): string => (valueJa?.split("\n").find((l) => l.trim()) ?? "").replace(/\s+/g, "");
+
 /** Citation ids with the one whose sentence contains the displayed Japanese value first; the rest keep their order. */
 export function valueFirst(ids: string[], valueJa: string | null, sentences: Record<string, { text_orig: string }>): string[] {
   const strip = (t: string) => t.replace(/\s+/g, "");
-  const v = valueJa ? strip(valueJa) : "";
+  const v = needle(valueJa);
   const i = v ? ids.findIndex((id) => strip(sentences[id]?.text_orig ?? "").includes(v)) : -1;
   return i > 0 ? [ids[i]!, ...ids.slice(0, i), ...ids.slice(i + 1)] : ids;
 }

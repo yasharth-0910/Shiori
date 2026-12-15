@@ -28,6 +28,8 @@ Full report: `eval/reports/test_milestone_v0_3.md`.
 - **The Export button in the top bar works (P-035).** It runs the open document's export (CSV and calendar). Before, it stayed disabled and you had to use Export in the document panel.
 - **More wordings read correctly (P-036).** 全額免除 (also after a law article) reads as waived. Three award wordings are recognised: 総合評価(の)方式をもって, ...方法によって得られた数値の最も高い者, and 最低の価格をもって...落札者とする. On a city or prefecture notice with no contracting officer line, the head who signs page 1 (市長, 県知事) is shown as the contracting officer. Every one of these wordings was seen in two or more organizations outside the development set.
 
+- **The collapsed Contact card shows the office (P-039).** It used to show the English of the heading cited first (for example 契約条項を示す場所、入札説明書の交付及び問合せ先), because the contact value is several lines (office, phone, email) and no single sentence holds all of it. The card, and the same line in the Summary, now use the sentence that holds the office. This is the same idea as the B44 fix in v0.2.1. Only the app's display changed; the answers did not.
+
 Things tried and not shipped: running the model on CPU only (P-031), a bigger model file, reasoning mode and voting for the lists (P-032), and two scalar prompt switches (P-033). None measured better, so the app settings did not change.
 
 ## What works
@@ -52,9 +54,10 @@ Things tried and not shipped: running the model on CPU only (P-031), a bigger mo
 Checked on macOS 26.5.1, Apple Silicon, on 2026-12-15, in the app built locally from this release's code (sidecar re-frozen, `Shiori.app` from `app/release/mac-arm64`, ad-hoc signed; the .dmg was built but not installed from):
 
 - A fresh, empty profile with the model linked in. The keep-documents question was left unanswered, so nothing was saved.
-- An open-license HTML bid notice (84e9d0c8, Ministry of Health, Labour and Welfare): 15 Verified, 4 Needs review, 3 Not found, 1 See other document. Contracting officer shows as Verified with the officer's title and name. Contact shows as Verified with the office, phone and email cards, and clicking the citation highlights the heading sentence in the Japanese text. The collapsed Contact card shows the English of its heading (the first cited sentence), not the office or phone, which are on the cards under it.
+- An open-license HTML bid notice (84e9d0c8, Ministry of Health, Labour and Welfare): 15 Verified, 4 Needs review, 3 Not found, 1 See other document. Contracting officer shows as Verified with the officer's title and name. Contact shows as Verified with the office, phone and email cards, and clicking the citation highlights the heading sentence in the Japanese text. In that first build the collapsed Contact card showed the English of its heading; P-039 fixed it and the dev build was checked again (see below).
 - An open-license two-office notice (7bddb428, Digital Agency): 7 Verified, 2 Needs review, 14 Not found. Contact shows as Needs review with the contract office picked from the two offices, and contracting officer is Verified.
 - The Export button in the top bar, on the first notice: it asked for two save locations and wrote a fields CSV (110 lines) and a deadlines .ics (3 events), and the panel said "Saved the fields file and a calendar file with 3 events". Open in Calendar was not clicked.
+- The P-039 fix was checked in a development build (`npm run dev`) on the same notice, 84e9d0c8: the collapsed Contact line shows the office, expanding the card lists the office sentence first and highlights it, and the contact answer itself is the same. The first build above was made before the fix, so the packaged app was not rebuilt or re-run for it.
 - A macOS security prompt came up during the first run. I did not read it, and what it was is not confirmed.
 - The model's English was still being written for some sentences when I looked at the second notice.
 

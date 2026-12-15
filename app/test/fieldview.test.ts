@@ -128,3 +128,13 @@ test("scalar fallback uses the sentence that holds the value, not a heading cite
   // no cited sentence holds the value: the first one that has English, as before
   assert.equal(collapsedLine({ ...f, value_ja: "別の文" }, { h1: both.h1 }, none, sentences).en?.text, "(9) Work period");
 });
+
+// 84e9d0c8 contact: the heading (h_s51) is cited before the office line; the value is office, phone and email on separate lines.
+test("a multi-line contact value finds its office sentence, not the heading cited first", () => {
+  const sentences = { h1: { text_orig: "（１）契約条項を示す場所、入札説明書の交付及び問合せ先" }, o1: { text_orig: "厚生労働省職業安定局労働市場情報システム課経理係" }, p1: { text_orig: "電話０３－３９２０－３３１１　内線２０６" } };
+  const f = field({ field: "contact", value_ja: "厚生労働省職業安定局労働市場情報システム課経理係\n０３－３９２０－３３１１", citations: ["h1", "o1", "p1"] });
+  const tr = { h1: { en: "(1) Location indicating contract terms", numbers_match: true }, o1: { en: "Accounting Section, Labour Market Information System Division", numbers_match: true }, p1: { en: "Telephone 03-3920-3311", numbers_match: true } };
+  assert.deepEqual(valueFirst(f.citations, f.value_ja, sentences), ["o1", "h1", "p1"]);
+  assert.equal(collapsedLine(f, tr, none, sentences).en?.text, "Accounting Section, Labour Market Information System Division");
+  assert.equal(collapsedLine(f, { h1: tr.h1 }, none, sentences).en, null); // the office English is not ready: wait, do not show the heading
+});
