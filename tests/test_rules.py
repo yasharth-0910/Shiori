@@ -128,6 +128,33 @@ def test_bond_with_a_condition_answers_nothing() -> None:
     assert got("notice", ss, "performance_bond") is None
 
 
+def test_bonds_1b38eb87_全額免除_on_the_heading_line() -> None:
+    ss = sents("６．入札保証金及び契約保証金 全額免除")
+    for f in ("bid_bond", "performance_bond"):
+        a = got("notice", ss, f)
+        assert a and a.normalized == {"status": "waived", "rate_percent": None}
+
+
+def test_bonds_40e49be4_全額免除_below_the_heading() -> None:
+    a = got(
+        "notice",
+        sents("９\u3000入札保証金及び契約保証金に関する事項", "全額免除。"),
+        "bid_bond",
+    )
+    assert a and a.normalized["status"] == "waived" and a.citations == ["h_s1", "h_s2"]
+
+
+def test_bonds_f6682b29_全額免除_after_the_law_article() -> None:
+    ss = sents("８\u3000入札保証金及び契約保証金", "予算決算及び会計令第77条第２号、同第100条の３第３号により全額免除する。")  # fmt: skip
+    a = got("notice", ss, "performance_bond")
+    assert a and a.normalized["status"] == "waived" and a.citations == ["h_s1", "h_s2"]
+
+
+def test_bonds_partly_waived_is_not_waived() -> None:
+    ss = sents("８\u3000入札保証金及び契約保証金", "予算決算及び会計令第77条第２号により一部免除する。")  # fmt: skip
+    assert got("notice", ss, "bid_bond") is None
+
+
 # --- tax_basis -------------------------------------------------------------------------
 
 
@@ -273,6 +300,39 @@ def test_award_method_563042df9941_documents_for_evaluation_alone_say_nothing() 
 
 def test_award_method_two_methods_answer_nothing() -> None:
     ss = sents("落札者の決定は、総合評価落札方式をもって行う。", "最低価格をもって有効な入札を行った者を落札者とする。")  # fmt: skip
+    assert got("notice", ss, "award_method") is None
+
+
+def test_award_method_5c428ce7_総合評価方式をもって() -> None:
+    ss = sents("(6) 落札者の決定方法\u3000予算決算及び会計令第79条の規定に基づいて作成された予定価格の制限の範囲内で、支出負担行為担当官が入札説明書で指定する要件のうち、必須とした項目について基準をすべて満たしている提案をした入札者の中から、入札説明書で定める総合評価方式をもって落札者を決定する。")  # fmt: skip
+    assert got("notice", ss, "award_method").normalized == {"method": "best_value"}  # type: ignore[union-attr]
+
+
+def test_award_method_72b0c67c_総合評価の方式をもって() -> None:
+    ss = sents("(6)\u3000落札者の決定方法\u3000この公告に示した作業を履行することができると支出負担行為担当官が判断した入札者であって、予算決算及び会計令第79条の規定に基づいて作成された予定価格の制限の範囲内で入札説明書において明らかにした技術等の要求要件のうち必須とされた項目をすべて満たしている提案をした入札者の中から、入札説明書で定める総合評価の方式をもって落札者を決定する。")  # fmt: skip
+    assert got("notice", ss, "award_method").normalized == {"method": "best_value"}  # type: ignore[union-attr]
+
+
+def test_award_method_2fa0d5a4_and_0107de41_highest_evaluation_score() -> None:
+    for line in (
+        "入札説明書において明らかにした性能等の要求用件のうち必須とされた項目の最低限の要求用件を満たし、当該入札者の入札価格が予算決算及び会計令第79条の規定に基づいて作成された予定価格の制限の範囲内であり、かつ、総合評価の方法によって得られた数値の最も高い者を落札者とする。",
+        "次の各要件に該当する者のうち、入札説明書に定める総合評価点の計算方法によって得られた数値の最も高い者を落札者とする。",
+    ):  # fmt: skip
+        a = got("notice", sents(line), "award_method")
+        assert a and a.normalized == {"method": "best_value"}, line
+
+
+def test_award_method_8c37e495_and_2f2f5bd3_最低の価格をもって() -> None:
+    for line in (
+        "会計法第29条の６第１項の規定により、予算決算及び会計令第79条の規定に基づいて作成された予定価格の制限の範囲内で、かつ、最低の価格をもって有効な入札を行った入札者を落札者とする。",
+        "（3）落札者の決定は、和歌山県財務規則第102条の規定に基づく予定価格の制限の範囲内で、最低の価格をもって申込みをした者を落札者とする。",
+    ):  # fmt: skip
+        a = got("notice", sents(line), "award_method")
+        assert a and a.normalized == {"method": "lowest_price"}, line
+
+
+def test_award_method_d610caef_low_bid_fallback_clause_says_nothing() -> None:
+    ss = sents("ただし、落札者となるべき者の入札価格によっては、その者により当該契約の内容に適合した履行がなされないおそれがあると認められるとき、又はその者と契約を締結することが公正な取引の秩序を乱すこととなるおそれがあって著しく不適当であると認められるときは、予定価格の制限の範囲内の価格をもって入札した他の者のうち最低の価格をもって入札した者を落札者とすることがある。")  # fmt: skip
     assert got("notice", ss, "award_method") is None
 
 
@@ -1199,3 +1259,24 @@ def test_contact_surname_ending_in_a_unit_word_is_not_a_second_office() -> None:
     assert (
         a and a.normalized["department"] == "大臣官房会計課調達係" and a.review is None
     )
+
+
+# --- contracting_officer from the page-1 signature of a local body (P-036) ------------------
+
+
+def test_officer_2f2f5bd3_governor_signature_letter_spaced_name() -> None:
+    ss = sents("令和8年9月15日", "和歌山県知事 宮 﨑   泉", "1 一般競争入札に付する事項", page=1, prefix="p1_s")  # fmt: skip
+    a = got("notice", ss, "contracting_officer")
+    assert a and a.normalized == {"title": "和歌山県知事", "name": "宮﨑泉"} and a.citations == ["p1_s2"]  # fmt: skip
+
+
+def test_officer_signature_only_on_page_1_near_the_top() -> None:
+    assert got("notice", sents(*WAKAYAMA, page=2), "contracting_officer") is None
+    late = sents(*(["本文"] * 12), *WAKAYAMA, page=1)
+    assert got("notice", late, "contracting_officer") is None
+
+
+def test_officer_line_wins_over_a_signature() -> None:
+    ss = sents(*WAKAYAMA, "支出負担行為担当官", "出入国在留管理庁次長　内藤惣一郎", page=1)  # fmt: skip
+    a = got("notice", ss, "contracting_officer")
+    assert a and a.normalized["name"] == "内藤惣一郎"

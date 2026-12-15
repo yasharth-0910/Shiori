@@ -182,7 +182,11 @@ def sentence_ends(sid: str, ss: list[Sentence]) -> bool:
 # --- bid_bond, performance_bond ----------------------------------------------------------
 
 _TAIL = re.compile(r"^(?:(?:及び|並びに|又は|、|・)(?:契約|入札)保証金|の?納付|の?額|について|に関する(?:事項|こと)|[\s:：\-ー・（）()])*")  # fmt: skip
-_WAIVED = re.compile(r"^免除(?:す?る|とする|します)?[。.]?$")
+# 免除 or 全額免除, alone or after the law article that allows it (P-036: 全額免除 in 人事院, 公正取引委員会,
+# サイバー通信情報監理委員会, デジタル庁; 予算決算及び会計令第77条…により全額免除する in 財務省 and 郡山市).
+_WAIVED = re.compile(
+    r"^(?:[^。]{0,60}?第[0-9]+条[^。]{0,40}?により、?)?(?:全額)?免除(?:す?る|とする|します)?[。.]?$"
+)
 _RATE = re.compile(r"100分の(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:%|パーセント)")
 
 
@@ -197,7 +201,11 @@ def bond(ss: list[Sentence], cue: str) -> Hit | None:
         for m in re.finditer(cue, t):
             rest = t[m.end() :][_TAIL.match(t[m.end() :]).end() :]  # type: ignore[union-attr]
             end, nxt = len(t), ss[i + 1 : i + 2]
-            if not rest.strip(" 　。.:：") and nxt and len(nxt[0].text_norm) <= 30:
+            if (
+                not rest.strip(" 　。.:：")
+                and nxt
+                and _WAIVED.match(nxt[0].text_norm.strip())
+            ):
                 rest, end = nxt[0].text_norm, len(t) + len(nxt[0].text_norm)
             if _WAIVED.match(rest.strip()):
                 q, ids = Joined([s, *nxt]).cut(m.start(), end)
@@ -340,8 +348,11 @@ def pointer(value: str, orig: str) -> dict | None:
 
 # --- award_method ------------------------------------------------------------------------
 
-_BEST = re.compile(r"総合評価落札方式(?:をもって|による)|総合評価の方法をもって")
-_LOWEST = re.compile(r"最低価格をもって[^。]{0,20}落札者")
+# P-036 wordings, each seen in 2+ organizations: 総合評価(の)方式をもって / により (衆議院, 内閣府);
+# 総合評価(点の計算)の方法によって得られた数値の最も高い者 (総務省, 環境省); 最低の価格をもって…落札者とする
+# (財務省, 和歌山県, 新潟県), but not the fallback clause …他の者のうち最低の価格をもって…落札者とすることがある.
+_BEST = re.compile(r"総合評価落札方式(?:をもって|による)|総合評価の方法をもって|総合評価の?方式(?:をもって|により)|総合評価[^。]{0,8}方法によって得られた数値の最も高い者")  # fmt: skip
+_LOWEST = re.compile(r"最低価格をもって[^。]{0,20}落札者|最低の価格をもって[^。]{0,20}落札者とする(?!こと)")  # fmt: skip
 
 
 def award_method(ss: list[Sentence]) -> Hit | None:
@@ -606,7 +617,27 @@ def contracting_officer(ss: list[Sentence]) -> Hit | None:
                 [x.id for x in used],
             )
         )
-    return one(hits)
+    return one(hits) if hits else one(_head_signer(ss))
+
+
+def _head_signer(ss: list[Sentence]) -> list[Hit]:
+    """A local notice with no officer line is signed by the head of the body on page 1
+    (和歌山県知事 宮﨑 泉, 旭川市長 ...; P-036: 郡山市, 奈良市, 旭川市, 金沢市, 和歌山県): title is the
+    post (和歌山県知事), name the person. The same signature line as issuer_org, on the same
+    condition: a name, or a lone date line above it. A name the PDF spaced out letter by
+    letter is joined up; otherwise its spaces become one."""
+    hits: list[Hit] = []
+    for i, s in enumerate(ss[:SIGN_ZONE]):
+        m = _local_sign(s.text_norm) if s.page == 1 else None
+        if not m or not (m["name"].strip() or (i and _date_only(ss[i - 1].text_norm))):
+            continue
+        off = len(s.text_norm) - len(s.text_norm.lstrip())
+        j = Joined([s])
+        post = j.cut(off + m.start("body"), off + m.start("name"))[0].strip()
+        tok = j.cut(off + m.start("name"), off + m.end("name"))[0].split()
+        name = ("" if all(len(x) == 1 for x in tok) else " ").join(tok) or None
+        hits.append(({"title": post, "name": name}, s.text_orig.strip(), [s.id]))
+    return hits
 
 
 def agreed(hits: list[Hit]) -> Hit | None:

@@ -5,6 +5,7 @@ document (P-034), to see where Shiori fails outside the 15 labeled dev documents
     uv run python -m eval.coverage_all rules            # read every document (OCR included), rules only
     uv run python -m eval.coverage_all hybrid           # about 40 train documents + the 15 dev ones, one local llama-server
     uv run python -m eval.coverage_all report [--notes F]   # eval/reports/coverage_all_v0_3.md from the caches
+    uv run python -m eval.coverage_all compare [--before rules_before_p036]   # rules states, a saved cache vs the current one
 
 The app's own path (sidecar build_fields, app/src/status.ts stateOf). Manifest doc types, not the
 detected ones. Both stages resume from data/cache/coverage_all/ (gitignored; holds document text).
@@ -494,9 +495,52 @@ def report(notes: Path | None) -> None:
     )
 
 
+def compare(before: str) -> None:
+    """Rules only, a saved cache (data/cache/coverage_all/<before>/) against the current one:
+    states per doc type, then every doc type x field whose states moved, with the
+    organizations of the documents that moved (P-036). Prints markdown; counts only."""
+    rows = corpus()
+    a, b = states(before, rows), states("rules", rows)
+    kinds = sorted({kind(r) for r in rows if r["doc_id"] in b})
+    print("| documents | doc type | n | fields | not found before | after | verified before | after | needs review before | after |")  # fmt: skip
+    print("|---|---|---|---|---|---|---|---|---|---|")
+    for label, keep in (("15 labeled dev", True), ("all others", False)):
+        for k in kinds:
+            ds = [
+                r
+                for r in rows
+                if kind(r) == k and r["labeled"] == keep and r["doc_id"] in b
+            ]
+            if not any(b[r["doc_id"]] for r in ds):
+                continue  # a doc type with no fields to answer
+            ca = Counter(s for r in ds for s in a.get(r["doc_id"], {}).values())
+            cb = Counter(s for r in ds for s in b[r["doc_id"]].values())
+            n = sum(cb.values())
+            pct = lambda c, s, n=n: f"{c[s]} ({100 * c[s] / n:.0f}%)"  # noqa: E731
+            print(f"| {label} | {k} | {len(ds)} | {n} | {pct(ca, 'not_found')} | {pct(cb, 'not_found')} | {pct(ca, 'verified')} | {pct(cb, 'verified')} | {pct(ca, 'needs_review')} | {pct(cb, 'needs_review')} |")  # fmt: skip
+    moved: dict = defaultdict(list)
+    for r in rows:
+        for f, s in b.get(r["doc_id"], {}).items():
+            if (s0 := a.get(r["doc_id"], {}).get(f)) != s:
+                moved[(kind(r), f, s0, s)].append(r)
+    print(
+        "\n| doc type | field | before | after | documents | organizations (documents) | doc ids |"
+    )
+    print("|---|---|---|---|---|---|---|")
+    for (k, f, s0, s), ds in sorted(moved.items(), key=lambda t: (t[0][1], t[0][0])):
+        orgs = ", ".join(f"{o} {n}" for o, n in Counter(r["issuer_org"] for r in ds).most_common())  # fmt: skip
+        ids = " ".join(sorted(r["doc_id"][:8] for r in ds))
+        print(f"| {k} | {f} | {s0} | {s} | {len(ds)} | {orgs} | {ids} |")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="eval.coverage_all")
-    ap.add_argument("stage", choices=["rules", "hybrid", "report", "sample"])
+    ap.add_argument("stage", choices=["rules", "hybrid", "report", "sample", "compare"])
+    ap.add_argument(
+        "--before",
+        default="rules_before_p036",
+        help="compare: the saved rules cache folder",
+    )
     ap.add_argument(
         "--notes", type=Path, help="markdown placed under the report header"
     )
@@ -513,6 +557,8 @@ def main() -> None:
                 r["issuer_org"],
                 ocr_pages(cached("rules", r["doc_id"])),  # pyright: ignore[reportArgumentType]
             )
+    elif a.stage == "compare":
+        compare(a.before)
     else:
         report(a.notes)
 
