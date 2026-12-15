@@ -899,3 +899,35 @@ def test_vote_keeps_a_repeated_key_as_often_as_two_answers_hold_it() -> None:
     complete = lambda *a, **k: json.dumps({"items": next(answers)})  # noqa: E731
     got = llm._vote("deadlines", [s1], complete, llm.CallStat("deadlines"), False)
     assert [it["datetime"] for it in got] == ["2026-10-14", "2026-10-15"]
+
+
+# --- P-033 dev variants, off by default ----------------------------------------------------------
+
+
+def test_p033_no_null_flag_drops_only_the_per_field_lines(monkeypatch) -> None:
+    assert llm.scalar_system() == llm.SCALAR_SYSTEM
+    monkeypatch.setenv(llm.NO_NULL, "1")
+    sp = llm.scalar_system()
+    assert sp.endswith("quote the date as written in value_ja.")
+    assert "answer null" not in sp and "Never answer" not in sp
+    assert "or null when the document does not state it" in sp
+    assert llm.SCALAR_SYSTEM.startswith(sp)
+
+
+def test_p033_lean_prompt_and_schema_have_no_text_ja(monkeypatch) -> None:
+    full = llm.prompt("eligibility", DOC), llm.schema_for("eligibility")
+    monkeypatch.setenv(llm.LEAN, "1")
+    lean = llm.prompt("eligibility", DOC), llm.schema_for("eligibility")
+    assert "text_ja" in full[0] and "text_ja" not in lean[0]
+    assert "text_ja" not in json.dumps(lean[1])
+    assert "name_ja" in json.dumps(llm.schema_for("required_documents"))
+
+
+def test_p033_lean_text_is_filled_from_the_cited_sentence_f19cddbd4cba(monkeypatch) -> None:  # fmt: skip
+    monkeypatch.setenv(llm.LEAN, "1")
+    item = {"kind": "legal", "polarity": "requirement", "citations": ["h_s3"]}
+    stats: list[llm.CallStat] = []
+    out = llm.extract_lists("notice", DOC, fake({"eligibility": {"items": [item, {**item, "citations": ["p9_s9"]}]}, "deadlines": {"items": []}, "required_documents": {"items": []}}), stats)  # fmt: skip
+    got = out["eligibility"].normalized["items"]
+    assert [i["text_ja"] for i in got] == ["予算決算及び会計令第71条の規定に該当しない者であること。"]  # fmt: skip
+    assert stats[0].dropped == {"unknown_id": 1}

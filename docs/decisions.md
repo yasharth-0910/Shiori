@@ -1540,3 +1540,12 @@ Decision: the contact cues in `core/shiori_core/fields.py` and `docs/field_schem
 Outside examples (D-96): train split, open license, checked with `eval.silver webcheck`: 4a654d88 (section heading 問合せ先) and 0107de41 (契約条項を示す場所及び問合せ先).
 Measured: contact `heading_cue` on 84e9d0c8, a81e99fe, f19cddbd went from False to True; the other 8 dev contact answers were True and stay True. `eval.run --split dev --extractor rules` (`run_dev_p035_rules.json`): 244 of 324, records identical to `run_dev_p030_rules.json`. Contact is not a model-read field, so no prompt or retrieval changed.
 Consequences: Needs review from the two_offices check is not affected.
+
+## D-143: Neither the scalar prompt without its null lines nor the lean list answer ships
+
+Date: 2026-12-15
+Status: accepted (the ship rules of task P-033)
+Context: P-032 found the grouped scalar call answering null almost everywhere and proposed measuring it without its per-field "null unless" lines; P-031 found that the only real way to cut Windows model time is fewer tokens.
+Decision: both stay dev-only switches in `llm.py`, off by default. `SHIORI_SCALAR_NO_NULL=1`: dev gains 3 verified rows and loses none but shows 4 more wrong answers, and on the 47-document train sample failed checks go from 6 to 15 while much of the new output is what the lines excluded (11 of 12 new delivery deadlines cite no 納入期限 or 納期). `SHIORI_LIST_LEAN=1` (eligibility `text_ja` filled by code from the cited sentences): 60% fewer eligibility tokens, but 3 dev rows break, and the value-in-citation check cannot fail for code-filled text. Numbers: `eval/reports/p033_scalar_and_lean.md`.
+Consequences: the shipped prompts, schemas and `EXTRACTOR_VERSION` 0.3.0 are unchanged. Compact one-line JSON (9% of list tokens, needs its own grammar) is measured but not tried.
+

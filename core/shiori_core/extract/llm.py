@@ -41,6 +41,7 @@ from shiori_core.extract.rules import (
 from shiori_core.fields import BY_ID, validate_normalized
 from shiori_core.models import Sentence
 from shiori_core.normalize import normalize
+from shiori_core.segment import parse_marker
 from shiori_core.value_normalize import find_dates, find_deadline_flags, find_times
 
 LIST_FIELDS = ("eligibility", "deadlines", "required_documents")
@@ -103,6 +104,21 @@ SYSTEM = (
 )
 
 
+# P-033 dev variant, off unless the environment sets it (the app never does): eligibility items
+# come without text_ja, and code copies it from the cited sentences.
+LEAN = "SHIORI_LIST_LEAN"  # "1"
+LEAN_EDITS = (  # the eligibility rules, with text_ja taken out
+    ("When text_ja keeps its negation", "When the sentence keeps its negation"),
+    ("when text_ja describes the bad state", "when the sentence describes the bad state"),
+    ("same item, same text_ja, and both", "same item, and both"),
+    ("- text_ja: copied exactly from the sentence, without the leading number such as (2). Never shorten it with an ellipsis.", "- Do not copy the sentence text: the citations say which sentence the item is."),
+)  # fmt: skip
+
+
+def _lean(fld: str) -> bool:
+    return fld == "eligibility" and bool(os.environ.get(LEAN))
+
+
 def one_line(s: Sentence) -> str:
     return re.sub(r"\s*\n\s*", " ", s.text_orig).strip()
 
@@ -113,9 +129,14 @@ def numbered(ss: list[Sentence]) -> str:
 
 def prompt(fld: str, ss: list[Sentence]) -> str:
     ex_in, ex_out = EXAMPLES[fld]
+    rules = RULES[fld]
+    if _lean(fld):
+        for old, new in LEAN_EDITS:
+            rules = rules.replace(old, new)
+        ex_out = {"items": [{k: v for k, v in it.items() if k != "text_ja"} for it in ex_out["items"]]}  # fmt: skip
     ex = "\n".join(f"[{i}] {t}" for i, t in ex_in)
     return (
-        f"Field: {fld}\n\nRules:\n{RULES[fld]}\n\n"
+        f"Field: {fld}\n\nRules:\n{rules}\n\n"
         f"Example sentences:\n{ex}\nExample answer:\n{json.dumps(ex_out, ensure_ascii=False)}\n\n"
         f"Sentences to read:\n{numbered(ss)}\n\nAnswer for {fld}:"
     )
@@ -132,8 +153,11 @@ def schema_for(fld: str) -> dict:
     s["properties"]["items"]["maxItems"] = MAX_ITEMS
     for d in s.get("$defs", {}).values():
         props = d.get("properties", {})
-        for k in (*DROP_PROPS, "flags"):  # flags are set in code from the cited wording
+        dropped = (*DROP_PROPS, "flags", *(("text_ja",) if _lean(fld) else ()))
+        for k in dropped:  # flags are set in code from the cited wording
             props.pop(k, None)
+        if _lean(fld) and "required" in d:
+            d["required"] = [k for k in d["required"] if k != "text_ja"]
         if "citations" in props:  # an unbounded array let the model loop (58f13b9c)
             props["citations"]["maxItems"] = MAX_CITES
     return s
@@ -530,6 +554,21 @@ def _value_ja(fld: str, items: list[dict], by_id: dict[str, Sentence]) -> str:
     return "\n".join(by_id[i].text_orig for i in ids)
 
 
+def _cited_text(ids: list[str], by_id: dict[str, Sentence]) -> str:
+    """text_ja for a lean eligibility item (LEAN): the cited sentences in order, without the first
+    one's list number. A trailing なお or ただし sentence stays out, as the prompt's own text_ja had
+    it (`_merge_provisos` adds one the model did not cite). "-" when no id is known, so the item is
+    dropped as unknown_id and not as a schema error."""
+    lines = [one_line(by_id[i]) for i in ids if i in by_id]
+    while len(lines) > 1 and PROVISO.match(normalize(lines[-1])[0].strip()):
+        lines.pop()
+    if not lines:
+        return "-"
+    marker = parse_marker(lines[0])
+    lines[0] = lines[0][marker.end if marker else 0 :].strip()
+    return "".join(lines)
+
+
 def read_items(
     fld: str,
     raw: str,
@@ -545,6 +584,8 @@ def read_items(
     kept: list[dict] = []
     seen: set[tuple] = set()
     for it in items:
+        if _lean(fld):
+            it = {**it, "text_ja": _cited_text(it.get("citations") or [], by_id)}
         try:
             it = item_model.model_validate(it).model_dump(exclude_none=False)
             it = {k: v for k, v in it.items() if k not in DROP_PROPS}
@@ -775,6 +816,18 @@ SCALAR_SYSTEM = (
 )  # fmt: skip
 
 
+# P-033 dev variant, off unless the environment sets it (the app never does): the system prompt
+# without its per-field "null unless" sentences (all from this sentence to the end).
+NO_NULL = "SHIORI_SCALAR_NO_NULL"  # "1"
+FIRST_NULL_LINE = " For scope_summary and delivery_location answer null"
+
+
+def scalar_system() -> str:
+    if os.environ.get(NO_NULL):
+        return SCALAR_SYSTEM.split(FIRST_NULL_LINE)[0]
+    return SCALAR_SYSTEM
+
+
 def scalar_prompt(fields: list[str], ss: list[Sentence]) -> str:
     rules = "\n".join(f"- {f}: {SCALAR_RULES[f]}" for f in fields)
     return f"Field: scalars\n\nFields:\n{rules}\n\nSentences to read:\n{numbered(ss)}\n\nAnswer:"
@@ -874,7 +927,7 @@ def extract_scalars(
         try:
             got = json.loads(
                 complete(
-                    SCALAR_SYSTEM,
+                    scalar_system(),
                     scalar_prompt(fields, sent),
                     scalar_schema(fields),
                     SCALAR_MAX_OUT,
