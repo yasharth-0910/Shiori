@@ -38,7 +38,7 @@ Also:
 - Native review of the 5 test items settled by rule.
 - Line-join and section-path fix, with an EXTRACTOR_VERSION bump.
 - Title cue misses: need a new example from outside the 15 dev documents (D-96).
-- Use models in place instead of copying them (D-115).
+- ~~Use models in place instead of copying them (D-115).~~ Done in P-042 (D-146).
 - ~~Optional OCR download.~~ Built (P-041, D-145); the release asset `ocr-pack-1` still has to be uploaded, and Wi-Fi-off, Windows and Linux are untested.
 - Models page restyle.
 - Orphaned llama-server after a force-quit (D-112).

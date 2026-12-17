@@ -8,7 +8,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { createHash } from "node:crypto";
 import * as llama from "./llama";
-import { CUSTOM_ID, createScanner, defaultChoice, discover, importAsGguf, knownRoots, modelDirs, realWhere, systemFacts, type Found } from "./discover";
+import { CUSTOM_ID, createScanner, defaultChoice, discover, knownRoots, modelDirs, realWhere, systemFacts, type Found } from "./discover";
 import { OCR_PACK, recommend, REGISTRY, type ModelEntry } from "./registry";
 import * as sidecar from "./sidecar";
 import { bundledLlama, ocrDir, storageBase, type Layout } from "./paths";
@@ -17,7 +17,8 @@ import { readSaveDocuments, writeSaveDocuments } from "./settings";
 import { createStorage, type Queue } from "./storage";
 import type { Result } from "./store";
 import { runHighlightCheck } from "./hlcheck";
-import { createDownloader } from "./download";
+import { createDownloader, sha256File } from "./download";
+import { readStore, registerInPlace, withInPlace } from "./inplace";
 import { requestFilter } from "./netfilter";
 import { savedCalendar } from "./saved";
 import { userFile } from "./userfile";
@@ -70,7 +71,10 @@ const busy = () => [...jobs.values()].some((j) => !j.finished && !j.cancelled);
 const MODELS_DIR = app.isPackaged ? undefined : process.env.SHIORI_MODELS_DIR;
 const here = () => {
   const dirs = MODELS_DIR ? [MODELS_DIR] : modelDirs(app.isPackaged, path.join(__dirname, "..", ".."), app.getPath("userData"));
-  return { found: discover(realWhere(bundledLlama({ isPackaged: app.isPackaged, platform: process.platform, resourcesPath: process.resourcesPath, userData: app.getPath("userData"), repoRoot: "" })), dirs, app.isPackaged ? "models/ in the app's user data folder" : "models/ in the repo", REGISTRY), dirs };
+  const found = discover(realWhere(bundledLlama({ isPackaged: app.isPackaged, platform: process.platform, resourcesPath: process.resourcesPath, userData: app.getPath("userData"), repoRoot: "" })), dirs, app.isPackaged ? "models/ in the app's user data folder" : "models/ in the repo", REGISTRY);
+  // Models the user chose where they already were (P-042, D-146): used from there while the file is as it was checked.
+  const inPlace = withInPlace(found.installed, readStore(app.getPath("userData")));
+  return { found: { ...found, installed: inPlace.installed }, dirs, moved: inPlace.lost };
 };
 const customEntry = (file: string): ModelEntry => {
   const size = (() => { try { return userFile("model_stat", () => fs.statSync(file).size); } catch { return 0; } })();
@@ -116,7 +120,7 @@ function ensureBackend(choice: string | null, found: Found): Backend {
     if (!found.binary || !file) b.note = "Model not set up";
     else {
       b.model = true;
-      b.modelFile = path.basename(file);
+      b.modelFile = choice === CUSTOM_ID ? path.basename(file) : (REGISTRY.find((m) => m.id === choice)?.file ?? path.basename(file)); // the pinned name, also for a file used in place
       try {
         l = await llama.start({ binary: found.binary, model: file });
       } catch (e) {
@@ -447,11 +451,11 @@ function registerIpc(): void {
   // what is missing. Local file checks and os facts only. skipPicker is the dev-check path (SHIORI_PICK).
   ipcMain.handle("shiori:models", (e) => {
     own(e);
-    const { found } = here();
+    const { found, moved } = here();
     const rec = recommend(systemFacts());
     const models = REGISTRY.map((m) => ({ ...m, installed: !!found.installed[m.id] }));
     if (found.custom) models.push({ ...customEntry(found.custom), installed: true });
-    return { models, recommended: rec, default: defaultChoice(found, rec, REGISTRY), running: backend?.model ? backend.modelId : null, binaryFound: !!found.binary, expected: found.expected, skipPicker: !!PICK };
+    return { models, moved, recommended: rec, default: defaultChoice(found, rec, REGISTRY), running: backend?.model ? backend.modelId : null, binaryFound: !!found.binary, expected: found.expected, skipPicker: !!PICK };
   });
   // Download (D-100): one click in the Setup screen. The argument is a registry id and nothing else; the URL is the registry's.
   // Returns at once; progress comes from shiori:download-status. A bad id, a model with no url or a second download throws.
@@ -463,14 +467,14 @@ function registerIpc(): void {
     own(e);
     return dl().status();
   });
-  // "Choose a model file from disk": main shows the picker; the copy happens only when the file's SHA-256 is a registry entry's.
+  // "Choose a model file from disk": main shows the picker; the file is used where it is (D-146), and only when its SHA-256 is a registry entry's.
   ipcMain.handle("shiori:import-model", async (e) => {
     own(e);
     const win = BrowserWindow.fromWebContents(e.sender);
     const opts = { properties: ["openFile" as const], filters: [{ name: "Model", extensions: ["gguf"] }] };
     const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts);
     const file = r.canceled ? undefined : r.filePaths[0];
-    return file ? dl().importFile(file) : null;
+    return file ? registerInPlace({ file, catalog: REGISTRY, base: app.getPath("userData"), hash: sha256File, requireGguf: true }) : null;
   });
   // Scan (D-115): "computer" = the known folders only; "folder" = one folder the user picks in a native dialog (main shows it).
   ipcMain.handle("shiori:scan", async (e, kind: unknown): Promise<boolean> => {
@@ -494,12 +498,13 @@ function registerIpc(): void {
     own(e);
     scanner.cancel();
   });
-  // "Use this one": the same importFile as "Choose a model file from disk" (hash again, then COPY into the models folder).
+  // "Use this one" (D-146): the file is used where it is. Its SHA-256 is read once here; only its path, size and modified time are
+  // kept (models-in-place.json in the user data folder). A match already in the models folder needs nothing. No copy is made.
   ipcMain.handle("shiori:scan-use", async (e, index: unknown): Promise<UseResult> => {
     own(e);
     const file = scanner.fileOf(index);
     if (!file) return { ok: false, reason: "gone" };
-    return importAsGguf(file, path.join(app.getPath("userData"), "downloads"), (f) => dl().importFile(f));
+    return registerInPlace({ file, catalog: REGISTRY, base: app.getPath("userData"), hash: sha256File });
   });
   // OCR for scanned PDFs (D-145). What the screens show: whether it is installed, whether this computer has a folder it can go
   // in, what the download is (size, host, SHA-256, licence) and where it stands. No path leaves main.

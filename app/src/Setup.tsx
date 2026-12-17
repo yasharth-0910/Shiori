@@ -2,8 +2,9 @@
 // Download. It never sees a URL to fetch: it sends the registry id, and main downloads that entry's pinned URL.
 import { useEffect, useState } from "react";
 import { InfoCard } from "./ModelPicker";
+import { movedText } from "./firstrun";
 import { OcrCard, useOcr } from "./OcrCard";
-import type { DownloadError, ImportResult, ModelInfo, ModelList } from "./shiori.d.ts";
+import type { DownloadError, ModelInfo, ModelList, UseResult } from "./shiori.d.ts";
 
 type Props = { list: ModelList; onRefresh: () => Promise<void>; onClose: () => void; onFind: () => void };
 
@@ -15,10 +16,12 @@ const ERRORS: Record<DownloadError, string> = {
   disk: "Shiori could not save the file. Check that the disk has room.",
   unpack: "The file could not be unpacked. Check that the disk has room.",
 };
-const IMPORT_ERRORS: Record<Exclude<ImportResult, { ok: true }>["reason"], string> = {
-  not_gguf: "That is not a .gguf file. Nothing was copied.",
-  unknown_file: "That file does not match any model Shiori knows (its SHA-256 is different). Nothing was copied.",
-  disk: "Shiori could not copy the file. Check that the disk has room.",
+const IMPORT_ERRORS: Record<Exclude<UseResult, { ok: true }>["reason"], string> = {
+  not_gguf: "That is not a .gguf file. Nothing was set up.",
+  unknown_file: "That file does not match any model Shiori knows (its SHA-256 is different). Nothing was set up.",
+  disk: "Shiori could not read the file or save its choice. Nothing was set up.",
+  gone: "That file is no longer there.",
+  changed: "That file changed while Shiori was checking it. Try again.",
 };
 
 const sizeText = (bytes: number) => `${(bytes / 1e9).toFixed(2)} GB`;
@@ -76,6 +79,7 @@ export function Setup({ list, onRefresh, onClose, onFind }: Props) {
       <h2>Set up a model</h2>
       <p>Shiori reads tenders with a language model that runs on this computer. Pick one to download once.</p>
       <p className="pnotice" role="note"><b>The only network use is downloading a model or the optional OCR files, which you start yourself and which send none of your documents.</b></p>
+      {movedText(list) && <p className="err" role="status">{movedText(list)}</p>}
       <ul className="mcards">
         {list.models.map((m) => {
           const mine = dl?.id === m.id;
@@ -121,7 +125,7 @@ export function Setup({ list, onRefresh, onClose, onFind }: Props) {
         <span className="grow" />
         <button className="btn" onClick={onClose}>{anyInstalled ? "Done" : "Skip for now"}</button>
       </div>
-      <p className="meta">A file from disk is only used if its SHA-256 matches one of the models above.</p>
+      <p className="meta">A file from disk is only used if its SHA-256 matches one of the models above. It is used where it is, not copied.</p>
       {ocr && (
         <div className="mcard ocrsec">
           <OcrCard info={ocr} context="models" onStart={() => void bridge?.downloadOcr().catch(() => setNote("Could not start the OCR download."))} />

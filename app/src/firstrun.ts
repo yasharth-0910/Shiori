@@ -13,12 +13,15 @@ export const showOnboarding = (l: ModelList): boolean => !l.skipPicker && !l.mod
 
 const gb = (bytes: number) => `${(bytes / 1e9).toFixed(2)} GB`;
 
-/** The line shown before "Use this one" copies a file: how big it is and how much room is left. */
-export function copyNotice(sizeBytes: number, freeBytes: number | null): { text: string; enough: boolean } {
-  const copy = `This copies the model (${gb(sizeBytes)}) into Shiori's models folder.`;
-  if (freeBytes === null) return { text: `${copy} Shiori could not read the free disk space.`, enough: true };
-  if (freeBytes < sizeBytes) return { text: `${copy} Free space there: ${gb(freeBytes)}. That is not enough.`, enough: false };
-  return { text: `${copy} Free space there: ${gb(freeBytes)}.`, enough: true };
+/** The line shown before "Use this one": the file stays where it is (D-146), is checked once now, and is asked about again if it moves or changes. */
+export const useNotice = (sizeBytes: number): string =>
+  `Shiori will use this model (${gb(sizeBytes)}) where it is. Nothing is copied. It checks the file once now, and asks again if the file is moved or changed.`;
+
+/** What to say when a model the user chose in place can no longer be used. "" when none. Names, never paths. */
+export function movedText(l: ModelList): string {
+  const names = l.models.filter((m) => !m.installed && l.moved.includes(m.id)).map((m) => m.name);
+  if (names.length === 0) return "";
+  return `${names.join(", ")} was set up from a file elsewhere on this computer, and that file has been moved or changed. Pick it again with "Find models on this computer".`;
 }
 
 export const othersText = (n: number): string => (n <= 0 ? "" : `${n} other model ${n === 1 ? "file was" : "files were"} found that this version does not support.`);

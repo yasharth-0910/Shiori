@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { OCR_NOTE, readByOcr } from "../src/ocrinfo.ts";
 import { docTypeText, stateOf, unusualSection } from "../src/status.ts";
 
 const sentences = { p1_s5: { page: 1, text_orig: "x", section_path: [], section_titles: [], boxes: [] } };
@@ -21,6 +22,27 @@ const field = (over: object) => ({
 
 test("all stored checks passed and cited id present: verified", () => {
   assert.equal(stateOf(field({}), sentences), "verified");
+});
+
+test("a cited sentence read by OCR: needs review, with the OCR note as the reason (D-146)", () => {
+  const scanned = { ...sentences, p2_s1: { ...sentences.p1_s5, ocr: true } };
+  const f = field({ citations: ["p2_s1"] });
+  assert.equal(stateOf(f, scanned), "needs_review");
+  assert.equal(readByOcr(f, scanned), true);
+  assert.ok(OCR_NOTE.startsWith("Read by OCR"));
+});
+
+test("an OCR sentence cited only by a list item still blocks verified; a text-layer sentence does not", () => {
+  const scanned = { ...sentences, p2_s1: { ...sentences.p1_s5, ocr: true } };
+  const item = { citations: ["p2_s1"] };
+  assert.equal(stateOf(field({ items: [item] }), scanned), "needs_review");
+  assert.equal(stateOf(field({ items: [{ citations: ["p1_s5"] }] }), scanned), "verified");
+  assert.equal(stateOf(field({ citations: ["p1_s5"] }), { ...scanned, p1_s5: { ...scanned.p1_s5, ocr: false } }), "verified");
+});
+
+test("not found stays not found when the document was scanned", () => {
+  const scanned = { ...sentences, p2_s1: { ...sentences.p1_s5, ocr: true } };
+  assert.equal(stateOf(field({ status: "absent", citations: [] }), scanned), "not_found");
 });
 
 test("hand-altered row: value_in_citation failed -> needs review", () => {

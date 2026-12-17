@@ -1,3 +1,4 @@
+import { readByOcr } from "./ocrinfo.ts";
 import type { Field, Fixture } from "./types";
 
 export type State = "verified" | "needs_review" | "not_found" | "other_document";
@@ -23,12 +24,14 @@ const REVIEW = new Set(["heading_cue", "two_offices"]);
 // verified = a value exists, at least one hard check is stored, every stored hard check passed,
 // every cited id is in the fixture, and no stored heading_cue failed (D-76: a green pill with a hidden note misled).
 // With no hard check stored nothing vouches for the field.
+// An answer that cites a sentence read by OCR is never verified (D-146): the checks prove the value is in the
+// sentence, not that OCR read the sentence right. The reason is the OCR note the field already shows (OCR_NOTE).
 export function stateOf(f: Field, sentences: Fixture["sentences"]): State {
   if (f.status === "absent") return "not_found";
   if (f.status === "see_other_document") return "other_document";
   const ids = [...f.citations, ...f.items.flatMap((i) => i.citations)];
   const hard = f.checks.filter((c) => HARD.has(c.name));
-  const ok = hard.length > 0 && hard.every((c) => c.passed) && ids.every((id) => id in sentences) && !f.checks.some((c) => REVIEW.has(c.name) && !c.passed);
+  const ok = hard.length > 0 && hard.every((c) => c.passed) && ids.every((id) => id in sentences) && !f.checks.some((c) => REVIEW.has(c.name) && !c.passed) && !readByOcr(f, sentences);
   return ok ? "verified" : "needs_review";
 }
 

@@ -1,13 +1,14 @@
-// Run: npm test. Onboarding rules (D-115): when it shows, the privacy sentence, the copy notice, the plural line.
+// Run: npm test. Onboarding rules (D-115): when it shows, the privacy sentence, the in-place notice, the moved line, the plural line.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { REGISTRY } from "../electron/registry.ts";
-import { copyNotice, othersText, PRIVACY_TEXT, showOnboarding } from "../src/firstrun.ts";
+import { movedText, othersText, PRIVACY_TEXT, showOnboarding, useNotice } from "../src/firstrun.ts";
 import type { ModelList } from "../src/shiori.d.ts";
 
-const list = (installed: string[], skipPicker = false): ModelList => ({
+const list = (installed: string[], skipPicker = false, moved: string[] = []): ModelList => ({
   models: REGISTRY.map((m) => ({ ...m, installed: installed.includes(m.id) })),
+  moved,
   recommended: null,
   default: null,
   running: null,
@@ -33,11 +34,24 @@ test("the privacy paragraph is at most three sentences, and each claim is on the
   assert.ok(!PRIVACY_TEXT.includes("—"));
 });
 
-test("copy notice: shows size and free space, and blocks when there is not enough room", () => {
-  assert.deepEqual(copyNotice(5e9, 20e9), { text: "This copies the model (5.00 GB) into Shiori's models folder. Free space there: 20.00 GB.", enough: true });
-  assert.equal(copyNotice(5e9, 1e9).enough, false);
-  assert.match(copyNotice(5e9, 1e9).text, /not enough/);
-  assert.equal(copyNotice(5e9, null).enough, true);
+test("(P-042) the website names both downloads, started by the user, with pinned hashes", () => {
+  const site = readFileSync(new URL("../../website/index.html", import.meta.url), "utf8").toLowerCase();
+  for (const claim of ["to download the model", "the optional ocr files for scanned pdfs", "you start each download with a click", "pinned sha-256 hash"]) assert.ok(site.includes(claim), `website: ${claim}`);
+  assert.ok(PRIVACY_TEXT.toLowerCase().includes("the ocr files for scanned pdfs"), "the app says the same about OCR");
+});
+
+test("in-place notice (D-146): says the file stays, nothing is copied, and that it is asked about again", () => {
+  assert.equal(useNotice(5e9), "Shiori will use this model (5.00 GB) where it is. Nothing is copied. It checks the file once now, and asks again if the file is moved or changed.");
+});
+
+test("moved line: names the model, not a path, and only for one that is not installed", () => {
+  assert.equal(movedText(list([])), "");
+  const id = REGISTRY[0]!.id;
+  const t = movedText(list([], false, [id]));
+  assert.match(t, new RegExp(REGISTRY[0]!.name));
+  assert.match(t, /moved or changed/);
+  assert.ok(!t.includes("/"), "no path in the line");
+  assert.equal(movedText(list([id], false, [id])), ""); // a copy in the models folder covers it
 });
 
 test("other-files line: a count only, nothing for zero", () => {

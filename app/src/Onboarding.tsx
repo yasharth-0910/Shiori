@@ -1,7 +1,7 @@
 // First-run onboarding (D-115): what Shiori does, find a model, ready. The scan starts only on a click and only reads
 // files on this computer. The screen never has a path to send back: "Use this one" sends the index of a match.
 import { useEffect, useState } from "react";
-import { copyNotice, othersText, PRIVACY_TEXT, type Stage } from "./firstrun";
+import { movedText, othersText, PRIVACY_TEXT, useNotice, type Stage } from "./firstrun";
 import type { ModelList, ScanState, UseResult } from "./shiori.d.ts";
 
 type Props = {
@@ -15,10 +15,11 @@ type Props = {
 
 const gb = (bytes: number) => `${(bytes / 1e9).toFixed(2)} GB`;
 const USE_ERRORS: Record<Exclude<UseResult, { ok: true }>["reason"], string> = {
-  not_gguf: "That is not a .gguf file. Nothing was copied.",
-  unknown_file: "That file did not match a model Shiori knows. Nothing was copied.",
-  disk: "Shiori could not copy the file. Check that the disk has room.",
+  not_gguf: "That is not a .gguf file. Nothing was set up.",
+  unknown_file: "That file did not match a model Shiori knows. Nothing was set up.",
+  disk: "Shiori could not read the file or save its choice. Nothing was set up.",
   gone: "That file is no longer there. Scan again.",
+  changed: "That file changed while Shiori was checking it. Scan again.",
 };
 
 export function Onboarding({ list, stage, onStage, onRefresh, onAdd, onClose }: Props) {
@@ -112,6 +113,7 @@ function Find({ list, onStage, onRefresh, onClose }: Pick<Props, "list" | "onSta
       <p className="fr-label">Step 2 of 2</p>
       <h2 id="fr-h" className="fr-title">Find a model</h2>
       <p className="fr-lead">Shiori needs a language model that runs on this computer. If you already have one of the models it supports, it can find it.</p>
+      {movedText(list) && <p className="fr-bad" role="status">{movedText(list)}</p>}
       <div className="fr-actions">
         <button className="btn primary" disabled={scanning || busy} onClick={() => void start("computer")}>Scan this computer for models</button>
         <button className="btn" disabled={scanning || busy} onClick={() => void start("folder")}>Search a folder...</button>
@@ -140,7 +142,6 @@ function Find({ list, onStage, onRefresh, onClose }: Pick<Props, "list" | "onSta
             <ul className="fr-list">
               {scan.matches.map((m) => {
                 const set = list.models.some((x) => x.id === m.id && x.installed);
-                const n = copyNotice(m.sizeBytes, scan.freeBytes);
                 return (
                   <li key={m.index} className="fr-item">
                     <div className="fr-itemhead"><b>{m.name}</b> <span className="fr-small">{gb(m.sizeBytes)}</span></div>
@@ -149,10 +150,10 @@ function Find({ list, onStage, onRefresh, onClose }: Pick<Props, "list" | "onSta
                     {!set && confirm !== m.index && <div className="fr-actions"><button className="btn primary" disabled={busy} onClick={() => setConfirm(m.index)}>Use this one</button></div>}
                     {!set && confirm === m.index && (
                       <div>
-                        <p className={n.enough ? "fr-small" : "fr-bad"}>{n.text}</p>
-                        {busy ? <p className="fr-small" role="status">Copying and checking the file. This can take a minute.</p> : (
+                        <p className="fr-small">{useNotice(m.sizeBytes)}</p>
+                        {busy ? <p className="fr-small" role="status">Checking the file. This can take a minute.</p> : (
                           <div className="fr-actions">
-                            <button className="btn primary" disabled={!n.enough} onClick={() => void use(m.index)}>Copy and use</button>
+                            <button className="btn primary" onClick={() => void use(m.index)}>Use it</button>
                             <button className="btn" onClick={() => setConfirm(null)}>Cancel</button>
                           </div>
                         )}

@@ -7,6 +7,7 @@ export type { DownloadError, DownloadState, ImportResult, OcrInfo, ScanMatch, Sc
 export type ModelInfo = ModelEntry & { installed: boolean };
 export type ModelList = {
   models: ModelInfo[];
+  moved: string[]; // ids of models the user chose in place whose file has since moved or changed (D-146); ids only, never a path
   recommended: Recommendation | null;
   default: string | null;
   running: string | null; // the model id the backend is running now
@@ -76,12 +77,12 @@ declare global {
       downloadModel(modelId: string): Promise<void>;
       downloadStatus(): Promise<DownloadState>;
       // Native file dialog in main; null when cancelled. A .gguf is copied in only if its SHA-256 is a registry entry's.
-      chooseModelFile(): Promise<ImportResult | null>;
+      chooseModelFile(): Promise<UseResult | null>;
       // Find models on this computer (D-115). Starts only on a click. "folder" opens a native folder dialog in main; false = cancelled.
       scanModels(kind: "computer" | "folder"): Promise<boolean>;
       scanStatus(): Promise<ScanState>;
       scanCancel(): Promise<void>;
-      // Registers a match by its index (never a path), through the same import as chooseModelFile: the file is copied in.
+      // Registers a match by its index (never a path). The file is checked once (SHA-256) and used where it is: nothing is copied (D-146).
       useScanned(index: number): Promise<UseResult>;
       // The saved documents, one entry per document and model (empty when there are none or the store cannot be used),
       // and what is on disk.
