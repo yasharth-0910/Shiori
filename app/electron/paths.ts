@@ -46,3 +46,25 @@ export function storageBase(platform: string, env: Record<string, string | undef
 
 /** The folder model files are looked for in: <userData>/models when packaged, <repo>/models in dev. */
 export const modelsDir = (l: Layout): string => pathFor(l.platform).join(l.isPackaged ? l.userData : l.repoRoot, "models");
+
+const ASCII = /^[\x20-\x7e]+$/; // printable ASCII, spaces included ("Application Support" is fine; full-width characters are not)
+
+/**
+ * Where the OCR files live (P-041, D-145), or "no_ascii_folder" when no usable folder exists. NDLOCR-Lite may fail to
+ * start when its path holds full-width characters (D-36), and a Windows user name can be Japanese, which puts it in
+ * `userData`. So on Windows a `userData` with anything but printable ASCII is not used: the engine goes under
+ * `%ProgramData%\Shiori\ocr`, which has no user name in it (the folder is then owned by whoever installed OCR first; another
+ * Windows user can use it but not replace it). On macOS and Linux `userData` is used as it is: the engine loaded and read a
+ * page from a Japanese folder name on macOS (D-36, again in P-041); Linux is untested. In dev it is the repo's checkout, or
+ * `SHIORI_OCR_DIR` (dev only, like SHIORI_MODELS_DIR), so an install can be tried in an empty folder.
+ */
+export function ocrDir(l: Layout, env: Record<string, string | undefined>): string | "no_ascii_folder" {
+  const p = pathFor(l.platform);
+  if (!l.isPackaged) return env.SHIORI_OCR_DIR || p.join(l.repoRoot, "models", "ndlocr-lite");
+  if (l.platform !== "win32") return p.join(l.userData, "ocr");
+  const own = path.win32.join(l.userData, "ocr");
+  if (ASCII.test(own)) return own;
+  const pd = env.ProgramData || env.PROGRAMDATA || "C:\\ProgramData";
+  const shared = path.win32.join(pd, "Shiori", "ocr");
+  return path.win32.isAbsolute(pd) && path.win32.parse(pd).root.length >= 3 && ASCII.test(shared) ? shared : "no_ascii_folder";
+}

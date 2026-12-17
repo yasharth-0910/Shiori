@@ -121,10 +121,12 @@ test("option labels and result keys", () => {
 });
 
 test("model code makes no network call except the app's own loopback", () => {
-  const files = ["electron/registry.ts", "electron/discover.ts", "src/modelinfo.ts", "src/ModelPicker.tsx", "src/Setup.tsx"];
+  const files = ["electron/registry.ts", "electron/discover.ts", "src/modelinfo.ts", "src/ModelPicker.tsx", "src/Setup.tsx", "src/OcrCard.tsx", "src/ocrinfo.ts", "src/Licences.tsx", "electron/ocr.ts", "electron/untar.ts"];
   for (const f of files) {
-    // the registry's pinned huggingface.co urls are the one allowed exception (D-100)
-    const t = readFileSync(new URL(`../${f}`, import.meta.url), "utf8").replace(/"https:\/\/huggingface\.co\/[^"]+"/g, '"PINNED"');
+    // the registry's pinned huggingface.co urls (D-100) and its one OCR pack url, a Shiori GitHub release asset (D-145), are the allowed exceptions
+    const t = readFileSync(new URL(`../${f}`, import.meta.url), "utf8")
+      .replace(/"https:\/\/huggingface\.co\/[^"]+"/g, '"PINNED"')
+      .replace(/"https:\/\/github\.com\/yasharth-0910\/Shiori\/releases\/download\/[^"]+"/g, '"PINNED"');
     assert.doesNotMatch(t, /\bfetch\s*\(|XMLHttpRequest|WebSocket|node:https?|node:net|node:dns|https?:\/\/(?!example\.test)/, f);
   }
   assert.ok(readdirSync(new URL("../src/", import.meta.url)).includes("ModelPicker.tsx"));
@@ -187,8 +189,9 @@ test("llama-server arguments: no key in argv, per-model extras, Windows model pa
   assert.ok(!a.includes("--reasoning-budget"));
 });
 
-test("Processing shows the scan message for the scan_not_supported code (D-112)", () => {
+test("Processing offers the OCR download for the scan_not_supported code (D-112, D-145)", () => {
   const src = readFileSync(new URL("../src/Processing.tsx", import.meta.url), "utf8");
-  assert.ok(src.includes('"This PDF is a scan or print-to-PDF image. This version cannot read scans yet."'));
+  assert.ok(!src.includes("cannot read scans yet"), "the old refusal is gone");
   assert.ok(src.includes('error === "scan_not_supported"'));
+  assert.ok(src.includes("<ScanRefusal") && src.includes("<OcrCard"));
 });

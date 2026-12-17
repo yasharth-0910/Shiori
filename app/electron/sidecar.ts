@@ -28,11 +28,11 @@ export function onDeath(fn: () => void): void {
  * With `llama`, it gets --llama-url (the port is not secret) and the API key in its
  * environment (SHIORI_LLAMA_KEY), never argv.
  */
-export function start(llama: Llama | null): Promise<void> {
+export function start(llama: Llama | null, extraEnv: Record<string, string> = {}): Promise<void> {
   hello ??= new Promise<Hello>((resolve, reject) => {
     const layout: Layout = { isPackaged: app.isPackaged, platform: process.platform, resourcesPath: process.resourcesPath, userData: app.getPath("userData"), repoRoot: ROOT };
     const cmd = sidecarCommand(layout, llama ? ["--llama-url", `http://${HOST}:${llama.port}`] : []);
-    const env = sidecarEnv(llama ? { ...process.env, SHIORI_LLAMA_KEY: llama.key } : process.env);
+    const env = sidecarEnv({ ...process.env, ...extraEnv, ...(llama ? { SHIORI_LLAMA_KEY: llama.key } : {}) });
     // stdin stays open (a pipe): when this process dies the sidecar sees EOF and exits.
     const p = startChild("sidecar", cmd.command, cmd.args, { cwd: cmd.cwd, env, stdio: ["pipe", "pipe", "pipe"] });
     child = p;

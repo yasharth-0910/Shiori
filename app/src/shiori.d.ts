@@ -1,8 +1,8 @@
 import type { ModelEntry, Recommendation } from "../electron/registry";
 import type { Fixture } from "./types";
 import type { ScanMatch, ScanState, UseResult } from "../electron/scantypes";
-import type { DownloadError, DownloadState, ImportResult } from "../electron/downloadtypes";
-export type { DownloadError, DownloadState, ImportResult, ScanMatch, ScanState, UseResult };
+import type { DownloadError, DownloadState, ImportResult, OcrInfo } from "../electron/downloadtypes";
+export type { DownloadError, DownloadState, ImportResult, OcrInfo, ScanMatch, ScanState, UseResult };
 
 export type ModelInfo = ModelEntry & { installed: boolean };
 export type ModelList = {
@@ -56,7 +56,7 @@ export type StorageInfo = {
 // Mirrors SavedList in electron/storage.ts. `folders` and `files` need no key.
 export type SavedList = { documents: Fixture[]; folders: number; files: boolean };
 
-// The twenty functions preload.ts exposes. Nothing else crosses the bridge.
+// The twenty-three functions preload.ts exposes. Nothing else crosses the bridge.
 declare global {
   interface Window {
     shiori?: {
@@ -72,7 +72,7 @@ declare global {
       saveExport(kind: "csv" | "ics", name: string, content: string): Promise<boolean>;
       // Opens the .ics saved in this session with the default calendar app; false when none was saved. Takes no path.
       openCalendar(): Promise<boolean>;
-      // The only network use in the app (D-100). Takes a registry id, never a URL. Returns at once; poll downloadStatus().
+      // One of the two network uses in the app, the model download (D-100; the other is the optional OCR download, downloadOcr). Takes a registry id, never a URL. Returns at once; poll downloadStatus().
       downloadModel(modelId: string): Promise<void>;
       downloadStatus(): Promise<DownloadState>;
       // Native file dialog in main; null when cancelled. A .gguf is copied in only if its SHA-256 is a registry entry's.
@@ -93,6 +93,11 @@ declare global {
       // main asks in a native dialog; false when cancelled.
       deleteDocument(docId: string): Promise<boolean>;
       deleteAllDocuments(): Promise<boolean>;
+      // OCR for scanned PDFs, an optional download (D-145). ocrStatus is polled like downloadStatus. downloadOcr takes nothing:
+      // there is one pinned pack. retryDocument processes a document again after OCR was installed; false when it cannot.
+      ocrStatus(): Promise<OcrInfo>;
+      downloadOcr(): Promise<void>;
+      retryDocument(docId: string): Promise<boolean>;
     };
   }
 }

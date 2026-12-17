@@ -1,7 +1,7 @@
 // Main process. Serves the built renderer from a local shiori:// scheme (PDF.js needs
 // fetch, which file:// blocks) and cancels every request that is not shiori://.
-// The renderer gets twenty IPC functions (preload.ts); main owns the file picker, the
-// sidecar and its token (D-83), the model download (D-100) and the saved documents (D-119, D-121).
+// The renderer gets twenty-three IPC functions (preload.ts); main owns the file picker, the
+// sidecar and its token (D-83), the model download (D-100), the optional OCR download (D-145) and the saved documents (D-119, D-121).
 import { app, BrowserWindow, dialog, ipcMain, protocol, safeStorage, session, shell, type IpcMainInvokeEvent } from "electron";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -9,9 +9,10 @@ import * as path from "node:path";
 import { createHash } from "node:crypto";
 import * as llama from "./llama";
 import { CUSTOM_ID, createScanner, defaultChoice, discover, importAsGguf, knownRoots, modelDirs, realWhere, systemFacts, type Found } from "./discover";
-import { recommend, REGISTRY, type ModelEntry } from "./registry";
+import { OCR_PACK, recommend, REGISTRY, type ModelEntry } from "./registry";
 import * as sidecar from "./sidecar";
-import { bundledLlama, storageBase } from "./paths";
+import { bundledLlama, ocrDir, storageBase, type Layout } from "./paths";
+import { installPack, ocrInstalled } from "./ocr";
 import { readSaveDocuments, writeSaveDocuments } from "./settings";
 import { createStorage, type Queue } from "./storage";
 import type { Result } from "./store";
@@ -21,6 +22,7 @@ import { requestFilter } from "./netfilter";
 import { savedCalendar } from "./saved";
 import { userFile } from "./userfile";
 import type { UseResult } from "./scantypes";
+import type { OcrInfo } from "./downloadtypes";
 
 const DIST = path.join(__dirname, "..", "dist");
 const MIME: Record<string, string> = {
@@ -76,6 +78,28 @@ const customEntry = (file: string): ModelEntry => {
   return { id: CUSTOM_ID, name: path.basename(file), file: path.basename(file), parameters: nr, quantization: nr, sizeBytes: size, license: nr, minRamGb: 0, recommendedRamGb: 0, platformNotes: [], bestFor: "Set with SHIORI_MODEL", rank: 99, url: "", sha256: "", measured: [] };
 };
 
+const layout = (): Layout => ({ isPackaged: app.isPackaged, platform: process.platform, resourcesPath: process.resourcesPath, userData: app.getPath("userData"), repoRoot: path.join(__dirname, "..", "..") });
+// Where the OCR files are, or "no_ascii_folder" (paths.ts, D-145). Same answer all session.
+const ocrTarget = () => ocrDir(layout(), process.env);
+
+// Records the job and posts the file to the sidecar once the backend is up. Used by Add document and by the retry after OCR
+// was installed (the same bytes make a new sidecar job, because the first one failed).
+function submit(doc_id: string, file: string, b: Backend): void {
+  jobs.set(doc_id, { posted: false, error: null, cancelled: false, finished: false });
+  void (async () => {
+    while (b.state === "starting") await new Promise((r) => setTimeout(r, 200));
+    const job = jobs.get(doc_id);
+    if (!job || job.cancelled || b.state === "failed") return;
+    try {
+      await sidecar.call("POST", "/documents", { path: file });
+      job.posted = true;
+      if (job.cancelled) await sidecar.call("POST", `/documents/${doc_id}/cancel`); // cancelled while the post was in flight
+    } catch (err) {
+      job.error = (err as Error).message;
+    }
+  })();
+}
+
 function ensureBackend(choice: string | null, found: Found): Backend {
   if (backend && backend.modelId === choice) return backend;
   const previous = backend;
@@ -101,7 +125,8 @@ function ensureBackend(choice: string | null, found: Found): Backend {
       }
     }
     try {
-      await sidecar.start(l);
+      const ocr = ocrTarget();
+      await sidecar.start(l, ocr === "no_ascii_folder" ? {} : { SHIORI_NDLOCR_DIR: ocr }); // the folder is named before OCR is installed: the sidecar looks when a scan needs it
       b.state = "ready";
     } catch (e) {
       llama.stop();
@@ -295,6 +320,24 @@ const docId = (id: unknown): string => {
 let downloader: ReturnType<typeof createDownloader> | null = null;
 const dl = () => (downloader ??= createDownloader({ registry: REGISTRY, modelsDir: here().dirs[0] as string, tempDir: path.join(app.getPath("userData"), "downloads") }));
 
+// The OCR download (D-145): the same transfer and checks as a model, for the one pinned pack. The renderer sends nothing
+// to start it. The verified archive is unpacked into the OCR folder and then deleted.
+let ocrDownloader: ReturnType<typeof createDownloader> | null = null;
+const ocrDl = () =>
+  (ocrDownloader ??= createDownloader({
+    registry: [OCR_PACK],
+    tempDir: path.join(app.getPath("userData"), "downloads"),
+    install: async (_m, file) => {
+      const dir = ocrTarget();
+      if (dir === "no_ascii_folder") throw new Error("no_folder");
+      await installPack(file, dir, OCR_PACK);
+    },
+    installed: () => {
+      const dir = ocrTarget();
+      return dir !== "no_ascii_folder" && ocrInstalled(dir, OCR_PACK);
+    },
+  }));
+
 // "Find models on this computer" (D-115): local reads only, started by a click. Matches stay in memory; the renderer only names an index.
 const scanner = createScanner({ catalog: REGISTRY, modelsDir: () => here().dirs[0] as string });
 
@@ -325,20 +368,8 @@ function registerIpc(): void {
     // before the model and the sidecar are up.
     const doc_id = createHash("sha256").update(userFile("pdf_hash_read", () => fs.readFileSync(file))).digest("hex");
     picked.set(doc_id, file);
-    const b = ensureBackend(choice, found); // before jobs.set: a model switch clears the old jobs
-    jobs.set(doc_id, { posted: false, error: null, cancelled: false, finished: false });
-    void (async () => {
-      while (b.state === "starting") await new Promise((r) => setTimeout(r, 200));
-      const job = jobs.get(doc_id);
-      if (!job || job.cancelled || b.state === "failed") return;
-      try {
-        await sidecar.call("POST", "/documents", { path: file });
-        job.posted = true;
-        if (job.cancelled) await sidecar.call("POST", `/documents/${doc_id}/cancel`); // cancelled while the post was in flight
-      } catch (err) {
-        job.error = (err as Error).message;
-      }
-    })();
+    const b = ensureBackend(choice, found); // before submit: a model switch clears the old jobs
+    submit(doc_id, file, b);
     return { doc_id, name: path.basename(file) };
   });
   // `since` is the event cursor from the last call (D-90); the sidecar returns only newer events.
@@ -469,6 +500,39 @@ function registerIpc(): void {
     const file = scanner.fileOf(index);
     if (!file) return { ok: false, reason: "gone" };
     return importAsGguf(file, path.join(app.getPath("userData"), "downloads"), (f) => dl().importFile(f));
+  });
+  // OCR for scanned PDFs (D-145). What the screens show: whether it is installed, whether this computer has a folder it can go
+  // in, what the download is (size, host, SHA-256, licence) and where it stands. No path leaves main.
+  ipcMain.handle("shiori:ocr", (e): OcrInfo => {
+    own(e);
+    const dir = ocrTarget();
+    return {
+      installed: dir !== "no_ascii_folder" && ocrInstalled(dir, OCR_PACK),
+      available: dir !== "no_ascii_folder",
+      name: OCR_PACK.name,
+      sizeBytes: OCR_PACK.sizeBytes,
+      host: new URL(OCR_PACK.url).host,
+      sha256: OCR_PACK.sha256,
+      license: OCR_PACK.license,
+      credit: OCR_PACK.credit,
+      download: ocrDl().status(),
+    };
+  });
+  // Starts the OCR download. No argument: there is one pack. A second click while one runs, or when it is installed, throws.
+  ipcMain.handle("shiori:ocr-download", (e) => {
+    own(e);
+    if (ocrTarget() === "no_ascii_folder") throw new Error("ocr_no_folder");
+    void ocrDl().start(OCR_PACK.id);
+  });
+  // After OCR was installed: process the same document again. Only a document this session picked and that finished (failed).
+  ipcMain.handle("shiori:retry", (e, id: unknown): boolean => {
+    own(e);
+    const doc = docId(id);
+    const file = picked.get(doc);
+    const job = jobs.get(doc);
+    if (!file || !job?.finished || !backend) return false;
+    submit(doc, file, backend);
+    return true;
   });
   // The finished result. Main keeps it, saves it if the answer is yes, and says so in `saved`.
   ipcMain.handle("shiori:fields", (e, id: unknown) => {

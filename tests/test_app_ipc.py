@@ -1,11 +1,11 @@
 # ruff: noqa: E501
-"""The renderer's whole bridge to the main process is twenty functions (D-83, D-85, D-90, D-98, D-99, D-100, D-115, D-121)."""
+"""The renderer's whole bridge to the main process is twenty-three functions (D-83, D-85, D-90, D-98, D-99, D-100, D-115, D-121, D-145)."""
 
 import re
 from pathlib import Path
 
 ELECTRON = Path(__file__).resolve().parent.parent / "app" / "electron"
-TWENTY = {
+BRIDGE = {
     "startProcessing",
     "getStatus",
     "getFields",
@@ -26,22 +26,25 @@ TWENTY = {
     "setKeepDocuments",
     "deleteDocument",
     "deleteAllDocuments",
-}  # translate: D-85, cancel: D-90, saveExport: D-98, listModels: D-99, openCalendar: D-98, downloadModel, downloadStatus, chooseModelFile: D-100, scanModels to useScanned: D-115, the last five: D-121
+    "ocrStatus",
+    "downloadOcr",
+    "retryDocument",
+}  # translate: D-85, cancel: D-90, saveExport: D-98, listModels: D-99, openCalendar: D-98, downloadModel, downloadStatus, chooseModelFile: D-100, scanModels to useScanned: D-115, deleteDocument to deleteAllDocuments: D-121, ocrStatus, downloadOcr, retryDocument: D-145
 
 
-def test_preload_exposes_exactly_twenty_functions() -> None:
+def test_preload_exposes_exactly_twenty_three_functions() -> None:
     src = (ELECTRON / "preload.ts").read_text()
     exposed = re.findall(r"exposeInMainWorld\(\s*\"(\w+)\"", src)
     assert exposed == ["shiori"]  # one object, once
     body = src[src.index("exposeInMainWorld") :]
-    assert set(re.findall(r"^\s+(\w+):\s*\(", body, re.M)) == TWENTY
-    assert len(re.findall(r"ipcRenderer\.invoke\(", src)) == 20
+    assert set(re.findall(r"^\s+(\w+):\s*\(", body, re.M)) == BRIDGE
+    assert len(re.findall(r"ipcRenderer\.invoke\(", src)) == 23
 
 
-def test_the_renderer_types_declare_the_same_twenty_functions() -> None:
+def test_the_renderer_types_declare_the_same_twenty_three_functions() -> None:
     src = (ELECTRON.parent / "src" / "shiori.d.ts").read_text()
     body = src[src.index("shiori?: {") :]
-    assert set(re.findall(r"^      (\w+)\(", body, re.M)) == TWENTY
+    assert set(re.findall(r"^      (\w+)\(", body, re.M)) == BRIDGE
 
 
 def test_preload_gives_no_raw_ipc_or_node() -> None:
@@ -52,7 +55,7 @@ def test_preload_gives_no_raw_ipc_or_node() -> None:
     )  # the module itself is not exposed
 
 
-def test_main_handles_exactly_those_twenty_channels() -> None:
+def test_main_handles_exactly_those_twenty_three_channels() -> None:
     main = (ELECTRON / "main.ts").read_text()
     assert re.findall(r'ipcMain\.handle\("([^"]+)"', main) == [
         "shiori:start",
@@ -69,6 +72,9 @@ def test_main_handles_exactly_those_twenty_channels() -> None:
         "shiori:scan-status",
         "shiori:scan-cancel",
         "shiori:scan-use",
+        "shiori:ocr",
+        "shiori:ocr-download",
+        "shiori:retry",
         "shiori:fields",
         "shiori:documents",
         "shiori:storage",
@@ -77,13 +83,13 @@ def test_main_handles_exactly_those_twenty_channels() -> None:
         "shiori:delete-all",
     ]
     assert set(re.findall(r'ipcRenderer\.invoke\("([^"]+)"', (ELECTRON / "preload.ts").read_text())) == {
-        "shiori:start", "shiori:status", "shiori:fields", "shiori:translate", "shiori:cancel", "shiori:save", "shiori:open-calendar", "shiori:models", "shiori:download", "shiori:download-status", "shiori:import-model", "shiori:scan", "shiori:scan-status", "shiori:scan-cancel", "shiori:scan-use", "shiori:documents", "shiori:storage", "shiori:set-keep", "shiori:delete", "shiori:delete-all"
+        "shiori:start", "shiori:status", "shiori:fields", "shiori:translate", "shiori:cancel", "shiori:save", "shiori:open-calendar", "shiori:models", "shiori:download", "shiori:download-status", "shiori:import-model", "shiori:scan", "shiori:scan-status", "shiori:scan-cancel", "shiori:scan-use", "shiori:documents", "shiori:storage", "shiori:set-keep", "shiori:delete", "shiori:delete-all", "shiori:ocr", "shiori:ocr-download", "shiori:retry"
     }  # fmt: skip
 
 
 def test_ipc_handlers_check_sender_and_ids() -> None:
     main = (ELECTRON / "main.ts").read_text()
-    assert main.count("own(e);") == 20
+    assert main.count("own(e);") == 23
     assert "docId(id)" in main
 
 

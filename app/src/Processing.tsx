@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { labelOf } from "./fields";
+import { OcrCard, useOcr } from "./OcrCard";
 import type { ProcEvent } from "./shiori.d";
 import type { Field, Fixture } from "./types";
 
@@ -14,14 +15,15 @@ const STEPS: [key: string, name: string][] = [
   ["verify", "Checking every citation"],
 ];
 
-// The sidecar refuses a document with pages that need OCR; v0.1 ships no OCR (D-112).
-export const SCAN_MESSAGE = "This PDF is a scan or print-to-PDF image. This version cannot read scans yet.";
+// The sidecar refuses a document with pages that need OCR until the OCR files are installed (D-112, D-145). The refusal
+// screen offers the download and, once it is installed, processes the same document again.
+export const SCAN_MESSAGE = "This PDF has scanned pages (pictures of paper). Shiori can read them with OCR, a one-time download that runs on this computer. None of your document is sent anywhere.";
 
 const VISIBLE = 6; // cards shown in the live stream
 const STORED = 200; // events kept in memory
 const label = (id: string) => labelOf({ field: id } as Field);
 
-type Props = { docId: string; name: string; onDone: (fx: Fixture) => void; onBack: () => void };
+type Props = { docId: string; name: string; onDone: (fx: Fixture) => void; onBack: () => void; onRetry: () => Promise<boolean> };
 
 // "eligibility (2 of 3)" -> { n: 2, m: 3 }; null when the detail has no count.
 const progressOf = (detail: string | null): { n: number; m: number } | null => {
@@ -78,7 +80,28 @@ function EventCard({ e, live }: { e: ProcEvent; live: string | null }) {
   );
 }
 
-export function Processing({ docId, name, onDone, onBack }: Props) {
+// The refusal for a PDF with scanned pages: the OCR download card, then the same document again when it is installed.
+function ScanRefusal({ onRetry, onBack }: { onRetry: () => Promise<boolean>; onBack: () => void }) {
+  const [failed, setFailed] = useState(false);
+  const again = async () => setFailed(!(await onRetry().catch(() => false)));
+  const [ocr] = useOcr(() => void again()); // fires when it turns installed while this screen is open
+  return (
+    <>
+      <p className="err">{SCAN_MESSAGE}</p>
+      {ocr && !ocr.installed && <OcrCard info={ocr} context="scan" onStart={() => void window.shiori?.downloadOcr()} />}
+      {ocr?.installed && (
+        <div className="drow l">
+          <p className="meta">OCR is installed.</p>
+          <button className="btn primary" onClick={() => void again()}>Read this document</button>
+        </div>
+      )}
+      {failed && <p className="err">Shiori could not start this document again. Add it again from the Library.</p>}
+      <button className="btn" onClick={onBack}>Back to Library</button>
+    </>
+  );
+}
+
+export function Processing({ docId, name, onDone, onBack, onRetry }: Props) {
   const [stage, setStage] = useState("queued");
   const [pages, setPages] = useState<number | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
@@ -187,8 +210,14 @@ export function Processing({ docId, name, onDone, onBack }: Props) {
       <div className="processing one">
         <div className="pcard">
           <h2 className="pname">{name}</h2>
-          <p className="err">{error === "scan_not_supported" ? SCAN_MESSAGE : `Processing failed (${error}).`}</p>
-          <button className="btn" onClick={back.current}>Back to Library</button>
+          {error === "scan_not_supported" ? (
+            <ScanRefusal onRetry={onRetry} onBack={back.current} />
+          ) : (
+            <>
+              <p className="err">{`Processing failed (${error}).`}</p>
+              <button className="btn" onClick={back.current}>Back to Library</button>
+            </>
+          )}
         </div>
       </div>
     );

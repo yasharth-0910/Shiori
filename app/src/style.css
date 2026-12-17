@@ -277,3 +277,12 @@ button:disabled { cursor: default; opacity: 0.5; }
 .fr-path { font-family: var(--mono); font-size: 11px; word-break: break-all; }
 .fr-bad { margin: 0; font-size: 13px; color: var(--red); }
 @media (max-width: 560px) { .fr-title { font-size: 30px; } .fr-foot { flex-wrap: wrap; } }
+
+/* Licences and the OCR card (D-145) */
+.licences { font-size: 13px; color: var(--muted); width: 100%; }
+.licences summary { cursor: pointer; }
+.licences p { margin: 6px 0 0; }
+.licencetext { margin: 6px 0 0; max-height: 220px; overflow: auto; white-space: pre-wrap; font-size: 11px; padding: 8px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-box); }
+.ocrsec { margin-top: 16px; }
+.ocrcard { display: flex; flex-direction: column; gap: 10px; }
+.ocrnote { margin: 8px 0 0; }

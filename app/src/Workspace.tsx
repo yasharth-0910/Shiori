@@ -2,6 +2,7 @@ import { useEffect, useImperativeHandle, useState } from "react";
 import { groupOf, labelOf, STATES } from "./fields";
 import { collapsedLine, notApplicable, scalarAnswer, valueFirst, worthShowing, type En } from "./fieldview";
 import { MachineEn } from "./MachineEn";
+import { OCR_NOTE, readByOcr } from "./ocrinfo";
 import { PdfView, type Find } from "./PdfView";
 import { TextView } from "./TextView";
 import { DeadlinesPanel } from "./DeadlinesPanel";
@@ -286,6 +287,7 @@ export function Workspace({ fx, counts, exporter }: { fx: Fixture; counts: Recor
                                 {trNote(f)}
                                 {sources(f)}
                                 {unusualSection(f) && <p className="meta">Found in an unusual section.</p>}
+                                {readByOcr(f, fx.sentences) && <p className="pnotice ocrnote" role="note">{OCR_NOTE}</p>}
                                 <button
                                   className="btn"
                                   onClick={() =>

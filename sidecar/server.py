@@ -58,7 +58,7 @@ STAGES = (
 )
 MAX_EVENTS = 200  # the live stream keeps this many, newest last (D-90)
 SHOWN_CHARS = 200  # a sentence in an event is cut to this
-SCAN_NOT_SUPPORTED = "scan_not_supported"  # job.error when a page needs OCR and no engine is installed (D-112)
+SCAN_NOT_SUPPORTED = "scan_not_supported"  # job.error when a page needs OCR and the OCR files are not installed (D-112, D-145)
 VALUE_CHARS = 400  # an answer value in an event is cut to this
 HTML_SUFFIXES = (".html", ".htm")
 DOC_TYPES = {t for s in SPECS for t in s.applies_to}
@@ -88,6 +88,7 @@ class SentenceOut(BaseModel):
     section_titles: list[str]
     boxes: list[Box]
     anchor: Anchor | None = None  # HTML only: offsets into Fields.text (D-37)
+    ocr: bool = False  # read from a scanned page by OCR (D-36, D-145): the UI says "check digits and dates"
 
 
 class Check(BaseModel):
@@ -203,6 +204,7 @@ def build_fields(
             section_path=ja[i].section_path,
             section_titles=ja[i].section_titles,
             boxes=[Box(page=b.page, bbox=b.bbox) for b in ja[i].boxes],
+            ocr=ja[i].source == "ocr",
             **(
                 {"anchor": Anchor(start=a.start, end=a.end)}
                 if (a := ja[i].anchor)
@@ -417,7 +419,13 @@ class Worker:
         job.check_cancel()
         job.go("ingest")
         html = job.path.suffix.lower() in HTML_SUFFIXES
-        doc = load_html_document(job.path) if html else read_pages(job.path)
+        doc = (
+            load_html_document(job.path)
+            if html
+            else read_pages(
+                job.path, progress=lambda n, of: report(f"OCR page {n} of {of}")
+            )
+        )
         job.pages = len(doc.pages) if not html else None
         if html:
             job.doc_type = (

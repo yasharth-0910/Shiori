@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""v0.1 does not ship OCR (D-112). A document with a page that needs OCR is refused whole
+"""OCR is an optional download (D-112, D-145). Without it a document with a page that needs OCR is refused whole
 with the typed error `scan_not_supported`, never read in part (a partial read would turn
 text on the skipped pages into wrong "Not found" answers). Tests run with no OCR engine
 (SHIORI_NDLOCR_DIR points at an empty folder), the state of a packaged build."""
@@ -53,7 +53,7 @@ def test_a_frozen_build_does_not_look_in_the_repo(
     monkeypatch.delenv(ENV_VAR, raising=False)
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     assert ndlocr_dir() is None
-    with pytest.raises(Exception, match="NDLOCR-Lite not found"):
+    with pytest.raises(Exception, match="NDLOCR-Lite is not installed"):
         NdlocrEngine()
 
 

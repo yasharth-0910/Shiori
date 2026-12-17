@@ -11,7 +11,7 @@ This file says what the code does today (checked 2026-11-27; saving, delete and 
 - The language model runs locally (llama.cpp, a GGUF file on disk).
 - The app makes no network request while you work. The page that shows your document is blocked from the network, and tests scan the app code for network use.
 - No telemetry, analytics, crash reporting, remote fonts or auto-update calls.
-- The only network use is downloading a model, which you start yourself and which sends none of your documents. It fetches a model file from a pinned URL and checks its SHA-256 hash.
+- The only network uses are two downloads, each started by you with a click, neither sending any of your documents: a model file (Hugging Face, pinned URL and SHA-256), and, optionally, the OCR files that read scanned PDFs (one archive on a Shiori GitHub release, pinned URL and SHA-256, about 138 MB; D-145). Each file is checked against its hash before anything is used. OCR runs on this computer once installed. Without it a PDF with scanned pages is not read.
 - "Find models on this computer" (D-115) reads files locally, only after a click, and only in the app's models folder, the Hugging Face cache, LM Studio and Ollama folders, or one folder you pick. It compares size and SHA-256 with the pinned models. It makes no network request, keeps its result in memory only, and writes no file path or file name to any log.
 
 **Out of scope (not covered by the promise above):**
@@ -41,7 +41,7 @@ Out of scope: a compromised OS or a malicious user with full access to an unlock
 - HTTP cache off (`disable-http-cache`, set before the app is ready). Checked in a real Electron run on the dev Mac (2026-11-27); not run on Windows or Linux.
 - No auto-update calls. Updates are manual downloads.
 - A "check for updates" button that only fetches a version file: **Planned, not built** (`storage_design.md` does not cover it).
-- The only network use in the app's code is the model download (`app/electron/download.ts`). It starts only when you click Download, on first run or later from the Models screen. It uses pinned https URLs, follows redirects over https only, and keeps a file only if its size and SHA-256 match. The page stays blocked before, during and after. "Choose a model file from disk" works for air-gapped machines and copies a file only if its hash matches a listed model.
+- The only network use in the app's code is `app/electron/download.ts`, for two files. The model download starts only when you click Download, on first run or later from the Models screen. The OCR download (D-145) starts only when you click "Download OCR", on the Models screen or on the screen that says a PDF has scanned pages; it takes no argument (there is one pack), so the renderer cannot name a URL. Both use pinned https URLs (the registry allows exactly two hosts: huggingface.co and this repository's GitHub release assets), follow redirects over https only, and keep a file only if its size and SHA-256 match. The OCR archive is unpacked after the hash matches, by `app/electron/untar.ts`, which refuses links, names outside the folder and non-ASCII names, into an ASCII-only folder next to the app's data (on Windows with a non-ASCII user name, `%ProgramData%\Shiori\ocr`), and only whole: the folder is renamed into place when complete. The page stays blocked before, during and after. The request filter is unchanged: it covers page requests, not the main process where both downloads run. "Choose a model file from disk" works for air-gapped machines and copies a file only if its hash matches a listed model.
 
 **Local services**
 - The sidecar and llama-server are started on 127.0.0.1, never 0.0.0.0, each on a random free port.
@@ -51,7 +51,7 @@ Out of scope: a compromised OS or a malicious user with full access to an unlock
 **Storage**
 - By default the Library, results and translations are held in memory and are gone when the app quits (D-116).
 - The app writes model files and partial downloads, the exports you choose to save, and whatever Electron itself keeps in the user data folder.
-- No temp files for document text: no code in `core/` or `sidecar/` that the app runs writes one. The packaged app has no OCR (D-112). What the OCR engine does inside a dev run has not been checked.
+- No temp files for document text: no code in `core/` or `sidecar/` that the app runs writes one. OCR is an optional download (D-145). With the engine's temp folder and working folder empty and bytecode writing off, reading a scanned page wrote nothing there (one fixture; not a full audit of the engine).
 - Encrypted saved documents: built in the main process (D-119, D-121) and used only when `settings.json` says `"saveDocuments": "yes"`. The question, the switch and a Library that shows saved documents are built (D-123), tested with a fake bridge, and run by hand in a packaged macOS build (2026-12-09, D-131).
 
 **Deletion**
@@ -88,7 +88,7 @@ cd app && npm audit --omit=dev
 ```
 
 Status: **not run in CI**. Last run by hand on 2026-12-11, for v0.2.0, after moving Electron to 44.12.2 (D-134):
-- pip-audit, runtime: 42, all Pillow 12.3.0 (fixed in 13.0.0). Pillow is still a project dependency (the OCR code uses it), so the audit lists it, but from v0.2.0 it is left out of the frozen sidecar (`packaging/sidecar.spec`).
+- pip-audit, runtime: 42, all Pillow 12.3.0 (fixed in 13.0.0). Pillow is 13.0.0 since D-145 (pip-audit: none), because the OCR engine imports it and the frozen sidecar carries it again.
 - pip-audit, all groups: also soupsieve 3 and certifi 1. Developer tools, not shipped.
 - `npm audit --omit=dev`: 0.
 - `npm audit`: 13 packages (1 critical, 1 high, 11 moderate), all build tools, none in the installer.

@@ -296,9 +296,10 @@ def test_allowlist_exempts_only_its_rule_and_file(tmp_path: Path, monkeypatch) -
 # TypeScript side (D-100): files in app/ that may import node:http or node:https.
 TS_NETWORK_ALLOWLIST: dict[str, str] = {
     "app/electron/download.ts": (
-        "The model download is the only network path in the app (D-09, D-100): "
-        "it takes a registry id, never a renderer URL, uses https only and "
-        "keeps a file only if its SHA-256 matches the registry."
+        "The model download and the optional OCR download (D-145) are the only "
+        "network paths in the app (D-09, D-100): it takes a registry id, never a "
+        "renderer URL, uses https only and keeps a file only if its SHA-256 "
+        "matches the registry."
     ),
 }
 _TS_NET_IMPORT = re.compile(

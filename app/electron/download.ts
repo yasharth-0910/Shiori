@@ -6,20 +6,29 @@
 //   whole file hashes to the registry value. A mismatch deletes the partial file.
 // - Logs hold event names, byte counts and timings. Never a URL, a path or a file name.
 // Also here, because it ends the same way (hash, then copy in): choosing a model file from disk.
+// And the optional OCR download (P-041, D-145): the same transfer for one more pinned file, the OCR pack. It differs only
+// at the end: `install` unpacks the verified archive instead of moving it, and `installed` says whether it is there already.
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as http from "node:http";
 import * as https from "node:https";
 import * as path from "node:path";
 import type { DownloadError, DownloadState, ImportResult } from "./downloadtypes";
-import type { ModelEntry } from "./registry";
+import type { ModelEntry, PackEntry } from "./registry";
 
 export type { DownloadError, DownloadState, ImportResult, Phase } from "./downloadtypes";
 
+// What the transfer needs from an entry: a model or the OCR pack (which has no `file` of its own beyond the archive's name).
+export type Pinned = Pick<ModelEntry | PackEntry, "id" | "file" | "url" | "sha256" | "sizeBytes">;
+
 export type Options = {
-  registry: ModelEntry[];
-  modelsDir: string; // where a verified model ends up
+  registry: Pinned[];
+  modelsDir?: string; // where a verified model ends up; models only
   tempDir: string; // where partial files live (the app's user data folder)
+  // Replace "move the file into modelsDir": called with the verified file. Throwing ends the download as `unpack`; the
+  // verified file stays, so a retry does not download again. The file is deleted after a successful install.
+  install?: (m: Pinned, file: string) => Promise<void>;
+  installed?: (m: Pinned) => boolean; // default: <modelsDir>/<file> exists
   log?: (event: string, data: Record<string, number | string>) => void;
   // Tests only: lets a registry url be plain http on the loopback address. main.ts never sets it.
   allowLoopbackHttp?: boolean;
@@ -81,7 +90,7 @@ export function createDownloader(o: Options) {
     throw new Fail("http_error");
   }
 
-  async function transfer(m: ModelEntry, part: string): Promise<void> {
+  async function transfer(m: Pinned, part: string): Promise<void> {
     let offset = fs.existsSync(part) ? fs.statSync(part).size : 0;
     if (offset > m.sizeBytes) offset = 0; // not ours
     if (offset === 0) fs.rmSync(part, { force: true });
@@ -144,15 +153,22 @@ export function createDownloader(o: Options) {
       fs.rmSync(part, { force: true });
       throw new Fail("hash_mismatch");
     }
-    place(part, path.join(o.modelsDir, m.file));
+    if (o.install) {
+      try {
+        await o.install(m, part);
+      } catch {
+        throw new Fail("unpack");
+      }
+      fs.rmSync(part, { force: true });
+    } else place(part, path.join(o.modelsDir as string, m.file));
   }
 
-  async function run(m: ModelEntry): Promise<void> {
+  async function run(m: Pinned): Promise<void> {
     const t0 = Date.now();
     log("download_start", { id: m.id });
     try {
       fs.mkdirSync(o.tempDir, { recursive: true });
-      fs.mkdirSync(o.modelsDir, { recursive: true });
+      if (o.modelsDir) fs.mkdirSync(o.modelsDir, { recursive: true });
       await transfer(m, path.join(o.tempDir, `${m.file}.part`));
       state.phase = "done";
       log("download_done", { id: m.id, bytes: m.sizeBytes, ms: Date.now() - t0 });
@@ -191,7 +207,7 @@ export function createDownloader(o: Options) {
       if (!m) throw new Error("unknown_model");
       if (!m.url || !m.sha256) throw new Error("download_not_available");
       if (running) throw new Error("download_busy");
-      if (fs.existsSync(path.join(o.modelsDir, m.file))) throw new Error("already_installed");
+      if (o.installed ? o.installed(m) : fs.existsSync(path.join(o.modelsDir as string, m.file))) throw new Error("already_installed");
       state = { id: m.id, phase: "downloading", received: 0, total: m.sizeBytes, error: null };
       const p = run(m).finally(() => {
         if (running === p) running = null;
@@ -214,9 +230,10 @@ export function createDownloader(o: Options) {
       }
       const m = o.registry.find((x) => x.sha256 === hash);
       if (!m) return { ok: false, reason: "unknown_file" };
-      const to = path.join(o.modelsDir, m.file);
+      const dir = o.modelsDir as string;
+      const to = path.join(dir, m.file);
       try {
-        fs.mkdirSync(o.modelsDir, { recursive: true });
+        fs.mkdirSync(dir, { recursive: true });
         if (path.resolve(file) !== path.resolve(to)) {
           fs.copyFileSync(file, `${to}.tmp`);
           fs.renameSync(`${to}.tmp`, to);

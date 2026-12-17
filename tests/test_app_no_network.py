@@ -84,6 +84,9 @@ DOWNLOAD = "electron/download.ts"
 # The registry holds the pinned download URLs as data (D-100): this host only.
 REGISTRY_FILE = "electron/registry.ts"
 PINNED_HOST = "URL https://huggingface.co/"
+# The one OCR pack url (P-041, D-145): a release asset of this repo, nothing
+# else on github.com.
+PINNED_OCR = "URL https://github.com/yasharth-0910/Shiori/releases/download/"
 
 
 def download_problems(text: str) -> list[str]:
@@ -102,7 +105,7 @@ def download_problems(text: str) -> list[str]:
 
 
 def registry_problems(text: str) -> list[str]:
-    return [p for p in problems(text) if not p.startswith(PINNED_HOST)]
+    return [p for p in problems(text) if not p.startswith((PINNED_HOST, PINNED_OCR))]
 
 
 def sidecar_problems(text: str) -> list[str]:
@@ -240,6 +243,9 @@ def test_download_checker_catches_other_network_use() -> None:
     assert not registry_problems('url: "https://huggingface.co/a/b/resolve/x/y.gguf",')
     assert registry_problems('url: "https://example.com/a.gguf",')
     assert registry_problems('url: "http://huggingface.co/a.gguf",')
+    assert not registry_problems('url: "https://github.com/yasharth-0910/Shiori/releases/download/ocr-pack-1/p.tar.gz",')
+    assert registry_problems('url: "https://github.com/someone-else/Shiori/releases/download/t/p.tar.gz",')
+    assert registry_problems('url: "https://github.com/yasharth-0910/Shiori/archive/refs/heads/main.tar.gz",')
 
 
 def test_download_ts_holds_no_url_and_takes_no_url_from_the_renderer() -> None:

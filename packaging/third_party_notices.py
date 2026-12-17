@@ -140,6 +140,15 @@ def build() -> tuple[str, list[str]]:
                 [extra.read_text(errors="replace")],
             )
         )
+    # Not in the installer: the app downloads it when the user asks (D-145). Its credit and licence still travel with the app.
+    ndl = APP / "licences" / "NDLOCR-Lite-LICENCE.txt"
+    entries.append(
+        (
+            "NDLOCR-Lite, National Diet Library, Japan (github.com/ndl-lab/ndlocr-lite, commit 636d1cf), the optional OCR download",
+            "CC BY 4.0",
+            [ndl.read_text(errors="replace")] if ndl.exists() else [],
+        )
+    )
     missing = [f"{label} [{lic}]" for label, lic, texts in entries if not texts]
     out = [
         "Shiori is licensed AGPL-3.0-only (see the LICENSE file next to this one).",

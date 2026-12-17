@@ -26,6 +26,20 @@ export type ModelEntry = {
   sha256: string; // always set: 64 lowercase hex
   measured: Measured[];
 };
+// The optional OCR download (P-041, D-145): one archive on a Shiori GitHub release, built by packaging/build_ocr_pack.py.
+// Same rules as a model: a pinned https url, the SHA-256 of the whole archive, size known, nothing else trusted.
+export type PackEntry = {
+  id: string;
+  name: string;
+  file: string; // the archive's name; the partial file is <file>.part
+  url: string;
+  sha256: string;
+  sizeBytes: number; // the archive
+  unpackedBytes: number; // every file in it added up; the unpack must come to exactly this
+  license: string;
+  credit: string; // shown next to the licence text (CC BY 4.0 asks for it)
+  required: string[]; // files that must exist after unpacking, relative to the install folder
+};
 export type Facts = { totalRamGb: number; arch: string; platform: string };
 export type Recommendation = { id: string; reason: string };
 
@@ -95,6 +109,42 @@ export const REGISTRY: ModelEntry[] = [
     ],
   },
 ];
+
+export const OCR_PACK: PackEntry = {
+  id: "ndlocr-lite",
+  name: "NDLOCR-Lite",
+  file: "ndlocr-lite-636d1cf.tar.gz",
+  url: "https://github.com/yasharth-0910/Shiori/releases/download/ocr-pack-1/ndlocr-lite-636d1cf.tar.gz",
+  sha256: "3d8cb4bafb97577886715942e9d5b4f7683dcdd2f6910cb8d82ae3887bf9ed17",
+  sizeBytes: 138120958,
+  unpackedBytes: 157451256,
+  license: "CC BY 4.0",
+  credit: "NDLOCR-Lite, National Diet Library, Japan (github.com/ndl-lab/ndlocr-lite, commit 636d1cf). Used under CC BY 4.0. Unmodified.",
+  required: [
+    "src/ocr.py",
+    "src/deim.py",
+    "src/parseq.py",
+    "src/config/ndl.yaml",
+    "src/config/NDLmoji.yaml",
+    "src/model/deim-s-1024x1024.onnx",
+    "src/model/parseq-ndl-24x256-30-tiny-189epoch-tegaki3-r8data-202604.onnx",
+    "src/model/parseq-ndl-24x384-50-tiny-300epoch-tegaki3-r8data-202604.onnx",
+    "src/model/parseq-ndl-24x768-100-tiny-153epoch-tegaki3-r8data-202604.onnx",
+    "LICENCE",
+  ],
+};
+
+/** Problems with the OCR pack entry, empty when it is fine. */
+export function validatePack(p: PackEntry): string[] {
+  const bad: string[] = [];
+  if (!/^[0-9a-f]{64}$/.test(p.sha256)) bad.push("sha256 is not 64 lowercase hex characters");
+  if (!/^https:\/\/github\.com\/[^/\s]+\/[^/\s]+\/releases\/download\/[^/\s]+\/[^/\s]+$/.test(p.url)) bad.push("url must be a GitHub release asset over https");
+  if (!p.url.endsWith(`/${p.file}`)) bad.push("url does not end with the file name");
+  if (!(p.sizeBytes > 0) || !(p.unpackedBytes >= p.sizeBytes / 2)) bad.push("sizes do not add up");
+  if (!p.required.length || p.required.some((r) => !/^[A-Za-z0-9_][A-Za-z0-9_./-]*$/.test(r) || r.includes(".."))) bad.push("required files must be plain relative ASCII paths");
+  if (!p.license || !p.credit) bad.push("license and credit are needed");
+  return bad;
+}
 
 /** Problems with a registry, empty when it is fine. */
 export function validateRegistry(list: ModelEntry[]): string[] {

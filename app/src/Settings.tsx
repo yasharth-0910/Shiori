@@ -1,5 +1,6 @@
 // The Settings popover (docs/storage_design.md section 3, D-123). What it shows is decided in saving.ts; main asks for
 // the delete confirmation in a native dialog.
+import { Licences } from "./Licences";
 import { settingsState, updateNote } from "./saving";
 import type { StorageInfo } from "./shiori.d.ts";
 
@@ -26,6 +27,7 @@ export function Settings({ info, unread, busy, error, onKeep, onDeleteAll }: Pro
         Delete all saved documents
       </button>
       {note && <p className="meta">{note}</p>}
+      <Licences />
       {error && <p className="meta" role="alert">{error}</p>}
     </div>
   );

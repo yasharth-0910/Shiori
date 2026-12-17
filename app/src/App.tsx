@@ -25,6 +25,7 @@ export function App() {
   const [setup, setSetup] = useState<ModelList | null>(null);
   const [stage, setStage] = useState<Stage>("intro"); // intro | find | ready are the onboarding (D-115); models is the Models page
   const [adding, setAdding] = useState<{ doc_id: string; name: string } | null>(null);
+  const [attempt, setAttempt] = useState(0); // bumped when a document is processed again after OCR was installed (D-145): a fresh Processing screen
 
   // Saved documents (D-123). `info` stays null until getStorage is needed: it can raise a keyring prompt.
   const [info, setInfo] = useState<StorageInfo | null>(null);
@@ -212,7 +213,20 @@ export function App() {
         {setup && stage !== "models" && (
           <Onboarding list={setup} stage={stage} onStage={setStage} onRefresh={async () => setSetup((await window.shiori?.listModels()) ?? null)} onAdd={() => { setSetup(null); void add(); }} onClose={() => setSetup(null)} />
         )}
-        {docs && !setup && adding && <Processing docId={adding.doc_id} name={adding.name} onDone={finished} onBack={() => setAdding(null)} />}
+        {docs && !setup && adding && (
+          <Processing
+            key={`${adding.doc_id}:${attempt}`}
+            docId={adding.doc_id}
+            name={adding.name}
+            onDone={finished}
+            onBack={() => setAdding(null)}
+            onRetry={async () => {
+              const ok = (await window.shiori?.retryDocument(adding.doc_id)) ?? false;
+              if (ok) setAttempt((n) => n + 1);
+              return ok;
+            }}
+          />
+        )}
         {docs && !setup && !adding && !open && <Library docs={docs} onOpen={setOpen} onAdd={add} canAdd={!!window.shiori} notes={notes} empty={emptyText(info)} onDelete={(id) => void deleteOne(id)} busy={busy} />}
         {open && !setup && <Workspace fx={open.fx} counts={open.counts} exporter={exporter} />}
       </main>

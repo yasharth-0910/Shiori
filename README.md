@@ -22,7 +22,7 @@ Japanese public tenders are long and written in dense official Japanese. Shiori 
 | **A receipt for every answer** | Click it and the PDF opens on that page with the source sentence boxed in red. |
 | **Verified, Needs review or Not found** | Code checks each answer against the sentence it cites. No proof means Not found, not a guess. |
 | **Deadlines in your time zone** | Japan time and yours, the original wording, the page, and export to your calendar. |
-| **Your documents stay on your computer** | The model runs locally. The app goes online only to download it, and your documents never go with it. |
+| **Your documents stay on your computer** | The model runs locally. The app goes online only to download it (and, if you choose, the OCR files for scanned PDFs), and your documents never go with it. |
 
 <table>
 <tr>

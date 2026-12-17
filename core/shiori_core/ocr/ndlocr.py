@@ -2,8 +2,11 @@
 
 Its code and models are not part of this package. They live in a checkout of
 github.com/ndl-lab/ndlocr-lite (`src/ocr.py`, `src/model/*.onnx`, `src/config/`), found
-in `$SHIORI_NDLOCR_DIR` or `models/ndlocr-lite/` in the repo. The packaged app bundles
-that checkout and sets the variable. Its modules are imported by their own top-level
+in `$SHIORI_NDLOCR_DIR` or `models/ndlocr-lite/` in the repo. The packaged app does not
+bundle it: the user downloads it once (the OCR pack, D-145) and the app unpacks it into
+an ASCII-only folder, which it names in the variable when it starts the sidecar, before
+the files exist. So the files are looked for again each time a scan needs them, never
+cached as missing. Its modules are imported by their own top-level
 names (`ocr`, `deim`, `parseq`, `reading_order`), so the directory is appended to
 sys.path, never put first: nothing of ours can be shadowed.
 
@@ -24,12 +27,33 @@ import numpy as np
 from shiori_core.ocr import OcrLine, OcrUnavailableError
 
 ENV_VAR = "SHIORI_NDLOCR_DIR"
+# What the engine needs, relative to the folder: the `required` list in
+# app/electron/registry.ts (tests/test_ocr_pack.py keeps them equal). A folder
+# missing one is "not installed", not a crash later.
+REQUIRED = (
+    "src/ocr.py",
+    "src/deim.py",
+    "src/parseq.py",
+    "src/config/ndl.yaml",
+    "src/config/NDLmoji.yaml",
+    "src/model/deim-s-1024x1024.onnx",
+    "src/model/parseq-ndl-24x256-30-tiny-189epoch-tegaki3-r8data-202604.onnx",
+    "src/model/parseq-ndl-24x384-50-tiny-300epoch-tegaki3-r8data-202604.onnx",
+    "src/model/parseq-ndl-24x768-100-tiny-153epoch-tegaki3-r8data-202604.onnx",
+)
+
+
+def engine_installed(root: Path | None) -> bool:
+    """Every file the engine needs is there and not empty."""
+    return root is not None and all(
+        (root / r).is_file() and (root / r).stat().st_size > 0 for r in REQUIRED
+    )
 
 
 def ndlocr_dir() -> Path | None:
     """`$SHIORI_NDLOCR_DIR`, else models/ndlocr-lite in the repo when run from source.
     None in a frozen (PyInstaller) build without the variable: no repo to look in, and
-    OCR is not shipped in v0.1 (D-112)."""
+    OCR is an optional download there (D-112, D-145)."""
     if os.environ.get(ENV_VAR):
         return Path(os.environ[ENV_VAR])
     if getattr(sys, "frozen", False):
@@ -42,17 +66,13 @@ class NdlocrEngine:
 
     def __init__(self) -> None:
         root = ndlocr_dir()
-        src = (root or Path()) / "src"
-        if (
-            root is None
-            or not (src / "ocr.py").is_file()
-            or not (src / "model").is_dir()
-        ):
+        if root is None or not engine_installed(root):
+            # No path in the message: it can hold a user name.
             raise OcrUnavailableError(
-                f"NDLOCR-Lite not found at {root}. Clone "
-                "https://github.com/ndl-lab/ndlocr-lite there or set "
-                f"{ENV_VAR} (see docs/decisions.md, D-36)."
+                "NDLOCR-Lite is not installed (the app downloads it on request, D-145; "
+                f"from source, clone it and set {ENV_VAR}, D-36)."
             )
+        src = root / "src"
         if str(src) not in sys.path:
             sys.path.append(str(src))
         import ocr as ndl  # pyright: ignore[reportMissingImports]

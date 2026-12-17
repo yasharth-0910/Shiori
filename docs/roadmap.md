@@ -39,7 +39,7 @@ Also:
 - Line-join and section-path fix, with an EXTRACTOR_VERSION bump.
 - Title cue misses: need a new example from outside the 15 dev documents (D-96).
 - Use models in place instead of copying them (D-115).
-- Optional OCR download.
+- ~~Optional OCR download.~~ Built (P-041, D-145); the release asset `ocr-pack-1` still has to be uploaded, and Wi-Fi-off, Windows and Linux are untested.
 - Models page restyle.
 - Orphaned llama-server after a force-quit (D-112).
 - Spacing gap on the model scan results screen.
@@ -228,7 +228,7 @@ Can start in parallel once Phase 2 is done, using gold labels as fake model outp
 Packaging for v0.1 (D-112). The generic "Packaging" line of Phase 8 above is done here for v0.1; it stays unchecked there until an installer exists.
 
 - [x] Packaged-mode paths (sidecar, llama-server, models in userData) as tested pure functions; llama.ts tracks its own child
-- [x] Scans refused whole with `scan_not_supported` and a plain message; OCR deferred to an optional pinned-hash download after v0.1
+- [x] Scans refused whole with `scan_not_supported` and a plain message; OCR deferred to an optional pinned-hash download after v0.1 (built in P-041, D-145)
 - [x] `packaging/sidecar.spec` (PyInstaller onedir); frozen sidecar answers `/health` and gives the same JSON as the unfrozen one on two dev documents
 - [x] `packaging/fetch_llama.py` and `packaging/llama_pins.json` (b12651, four targets, SHA-256 pinned)
 - [x] electron-builder config that copies `dist/sidecar/shiori-sidecar` and the flattened llama folder into `resources/`, and builds an unsigned macOS arm64 app

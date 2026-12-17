@@ -1,7 +1,7 @@
 // Shape of fixture.json, written by scripts/export_app_fixture.py.
 export type Box = { page: number; bbox: [number, number, number, number] }; // PDF points, top-left origin
 export type Anchor = { start: number; end: number }; // character offsets into Fixture.text (HTML notices, D-37)
-export type Sentence = { page: number; text_orig: string; section_path: string[]; section_titles: string[]; boxes: Box[]; anchor?: Anchor };
+export type Sentence = { page: number; text_orig: string; section_path: string[]; section_titles: string[]; boxes: Box[]; anchor?: Anchor; ocr?: boolean }; // ocr: read from a scanned page (D-145); absent in results saved before it existed
 export type Check = { name: string; passed: boolean }; // the pipeline's stored result, never recomputed here
 // datetime, kind and polarity are copied from the label by the export (D-80); absent when the label has none.
 // datetime is "YYYY-MM-DD" or "YYYY-MM-DDTHH:MM:00+09:00". kind is the label's code (bid_in_person, electronic, ...).

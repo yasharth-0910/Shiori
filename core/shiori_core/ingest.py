@@ -19,6 +19,7 @@ their lines replace the (empty or nearly empty) text layer and have source "ocr"
 """
 
 import hashlib
+from collections.abc import Callable
 from pathlib import Path
 
 from shiori_core.clean import flag_furniture, mark_table_cells
@@ -84,7 +85,12 @@ def classify(
     return "blank" if char_count == 0 else "text"
 
 
-def _page(pdf: PdfFile, index: int, ocr: OcrEngine | bool) -> Page:
+def _page(
+    pdf: PdfFile,
+    index: int,
+    ocr: OcrEngine | bool,
+    progress: Callable[[int, int], None] | None = None,
+) -> Page:
     w, h = pdf.page_size(index)
     lines = page_lines(pdf, index)
     chars = sum(1 for line in lines for ch in line.chars if not ch.c.isspace())
@@ -97,6 +103,8 @@ def _page(pdf: PdfFile, index: int, ocr: OcrEngine | bool) -> Page:
         mark_table_cells(lines, pdf.table_cells(index))
     elif kind in ("scanned", "outlined") and ocr is not False:
         # No table cells on OCR pages: scans have no drawn borders to find.
+        if progress:
+            progress(index + 1, pdf.page_count)  # before the engine loads (about 4 s)
         engine = default_engine() if ocr is True else ocr
         lines = ocr_page(engine, pdf, index)
     return Page(
@@ -113,13 +121,18 @@ def _page(pdf: PdfFile, index: int, ocr: OcrEngine | bool) -> Page:
     )
 
 
-def read_pages(path: Path, ocr: OcrEngine | bool = True) -> Document:
+def read_pages(
+    path: Path,
+    ocr: OcrEngine | bool = True,
+    progress: Callable[[int, int], None] | None = None,
+) -> Document:
     """Pipeline steps 1 to 4: lines, page kinds, furniture. No sentences yet (the
     sidecar reports ingest and segment as two stages, D-82). Same arguments and errors
-    as `load_document`."""
+    as `load_document`. `progress(page, page_count)` is called before each page that
+    goes through OCR (1-based), so a caller can say where a slow scan has got to."""
     doc_id = hashlib.sha256(path.read_bytes()).hexdigest()
     with PdfFile(path) as pdf:
-        pages = [_page(pdf, i, ocr) for i in range(pdf.page_count)]
+        pages = [_page(pdf, i, ocr, progress) for i in range(pdf.page_count)]
         producer = pdf.producer
     flag_furniture(pages)
     return Document(id=doc_id, filename=path.name, producer=producer, pages=pages)
