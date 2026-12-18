@@ -20,7 +20,7 @@ Installers are built by GitHub Actions (`.github/workflows/release.yml`) and att
 - **Windows.** Run `Shiori-<version>-win-x64.exe`. If SmartScreen says it protected your PC, click More info, then Run anyway.
 - **Linux.** Download `Shiori-<version>-linux-x64.AppImage`, then `chmod +x Shiori-*.AppImage` and run it. On Ubuntu 22.04 and later it will not start without FUSE 2: `sudo apt install libfuse2`.
 
-The installer does not contain a language model. On first run the app shows a Setup screen, where you click Download to get the model (about 5.7 GB, SHA-256 checked, see below). The only network use is downloading a model, which you start yourself and which sends none of your documents. Scanned PDFs (pages that are images) are not supported yet: the app refuses them with a message instead of giving partial answers (D-112).
+The installer does not contain a language model. On first run the app shows a Setup screen, where you click Download to get the model (about 5.7 GB, SHA-256 checked, see below). Scanned PDFs (pages that are images) need an optional OCR download of about 138 MB (SHA-256 checked, D-145), which the app offers when you add one. Those two downloads, each started by you, are the only network use, and they send none of your documents.
 
 Manual test list (for the author, per platform):
 1. Install on a clean user account (not the one used for development).
@@ -53,7 +53,7 @@ npm install
 npm run dev
 ```
 
-The first time, no model is installed, so the app opens a Setup screen. Pick a model and click Download. It downloads the GGUF file (Qwen3.5-9B is about 5.7 GB) from a pinned Hugging Face address and checks its SHA-256 before using it; if the hash does not match, the file is deleted. The only network use is downloading a model, which you start yourself and which sends none of your documents. If you already have the file, "Choose a model file from disk" copies it in after the same hash check. Then click Add document and choose a tender PDF. In my runs of this one notice on an M4 Mac, the model job took 116 s and 190 s (two runs, not a benchmark).
+The first time, no model is installed, so the app opens a Setup screen. Pick a model and click Download. It downloads the GGUF file (Qwen3.5-9B is about 5.7 GB) from a pinned Hugging Face address and checks its SHA-256 before using it; if the hash does not match, the file is deleted. The only network use is downloading a model, which you start yourself and which sends none of your documents. If you already have the file, "Choose a model file from disk" uses it where it is after the same hash check (D-146). Then click Add document and choose a tender PDF. In my runs of this one notice on an M4 Mac, the model job took 116 s and 190 s (two runs, not a benchmark).
 
 Details: `app/electron/registry.ts` (models, URLs, hashes) and `docs/decisions.md` D-99 and D-100.
 

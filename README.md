@@ -36,14 +36,14 @@ Japanese public tenders are long and written in dense official Japanese. Shiori 
 Download from **[shiori.yasharth.xyz](https://shiori.yasharth.xyz)** or [GitHub Releases](https://github.com/yasharth-0910/Shiori/releases/latest).
 
 - **macOS on Apple Silicon** is the build I've tested. Intel Mac, Windows and Linux builds exist, but nobody has run them yet.
-- On first launch the app downloads its model (about 5.7 GB), which you start yourself. After that it makes no network requests while you work.
+- On first launch you download the model (about 5.7 GB) with a click, or point Shiori at a copy you already have, which it uses where it is. After that it makes no network requests while you work.
 - The app isn't signed, so your computer warns you the first time. [What to click](docs/install.md).
-- Scanned PDFs (pages that are images) aren't supported yet. The app says so instead of guessing.
+- Scanned PDFs (pages that are images) are read with an optional OCR download (about 138 MB), which the app offers when you add one. Answers read by OCR always show Needs review.
 - Shiori can keep your documents in a saved Library, encrypted on your computer. It stays off until you say Yes, and saving has only been tried on macOS. After an update your Mac asks once for your login password: choose Always Allow.
 
 ## How well it works today
 
-One test on 10 tenders it had never seen, run once (15 Dec 2026, v0.3.0; the same 10 tenders as v0.1, which got 43%):
+One test on 10 tenders it had never seen, run once (15 Dec 2026, v0.3.0; the same 10 tenders as v0.1, which got 43%). v0.4.0 reads PDFs with a text layer the same way, so the test was not run again, and these numbers say nothing about scans:
 
 | | |
 |---|---|
@@ -56,7 +56,7 @@ It's cautious: 40% of the answers that exist (50 of 126) still come out as Not f
 
 ## Privacy
 
-Your document, its text and the results stay on your machine. The window that shows your document can't reach the internet, there's no telemetry, and the only network use is the model download you start yourself. What was measured, and what wasn't yet, is in [`docs/privacy.md`](docs/privacy.md).
+Your document, its text and the results stay on your machine. The window that shows your document can't reach the internet, there's no telemetry, and the only network use is two downloads you start yourself: the model, and the optional OCR files. What was measured, and what wasn't yet, is in [`docs/privacy.md`](docs/privacy.md).
 
 One thing to know about how it was built: during development, some public tender documents were sent to cloud AI services to make reference answers for testing (D-111). The app itself never calls a cloud service.
 
@@ -64,7 +64,7 @@ One thing to know about how it was built: during development, some public tender
 
 - **Done:** v0.1 (read, check, export), installers for every desktop, and v0.2 (a saved Library, encrypted on your disk).
 - **Now:** everyday Windows laptops, and answers checked by native readers.
-- **Next:** sharper lists from a model fine-tuned on real tenders (LoRA), scanned PDFs.
+- **Next:** sharper lists from a model fine-tuned on real tenders (LoRA).
 
 ## Help wanted
 
