@@ -304,15 +304,14 @@ So a result under these gates says nothing about OCR pages or those orgs, and mu
 
 ### Training data
 
-D-125. Training targets come only from filtered Qwen self-distillation:
+D-147 (supersedes D-125's self-distillation-only rule, 2026-12-27). Training targets are the validated label files of the `main` group of `data/eval/train/key_plan.json` (86 train documents):
 
-- **Documents:** open license only (Yasharth, 2026-11-28), new ones in neither the dev nor the test label set, from agencies that are not in dev or test. Restricted and unknown documents are not used. Today that means 88 open documents from 12 of the train orgs (54 notices, 8 specs, 8 bid instructions, so 70 of a type that has fields, plus 18 of other types) or newly collected open documents from agencies assigned to train by a decision entry. Check each id with `webcheck` when building the set.
-- **Split by issuing agency:** the training set's own validation part holds out whole agencies too.
-- **Targets:** the local Qwen's own answers.
-- **Filters:** citations exist and are Japanese, the value appears in the cited sentence, normalized values convert again from that sentence, and no conflict with a deterministic rule.
-- **Never:** Gemini or Groq outputs, web chat outputs, silver labels, or dev and test documents, either as targets or inside a filter.
+- **Documents:** `main` only, open and restricted, from `data/eval/train/labels/` and `data/eval_private/train/labels/`. Never the `check` (23) or `buffer` (17) groups, and never dev or test documents.
+- **Export:** `scripts/export_chatml.py` into gitignored files under `data/eval_private/train/`, in the prompts the app sends (`core/shiori_core/extract/llm.py`). Never committed.
+- **Filters:** every target passes `eval.validate_labels` and `core/shiori_core/checks.py` (citation inside the call's window, value inside the cited sentence, normalized round trip); failures are dropped and reported.
+- **Not shared:** weights trained on restricted documents stay local. D-10's record of the provider terms for Claude Code written targets is still open.
 
-A limit to settle before Phase 6 starts: gate 5 asks for places where the model misreads a correct sentence, and self-distillation teaches the model its own answers. The filters above remove errors that code can catch. A misread that passes them is trained back in. Before training, name for each gate 5 field the filter that would reject the misread. If no such filter exists, a LoRA is not expected to fix that field, and that is a no-go for it.
+A limit to settle before Phase 6 starts (written for D-125, kept for the record): gate 5 asks for places where the model misreads a correct sentence, and self-distillation teaches the model its own answers. The filters above remove errors that code can catch. A misread that passes them is trained back in. Under D-147 the targets are labels, not the model's own answers, so this limit applies to label errors instead. Before training, name for each gate 5 field the filter that would reject the misread. If no such filter exists, a LoRA is not expected to fix that field, and that is a no-go for it.
 
 ## Open questions
 

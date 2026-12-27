@@ -90,8 +90,9 @@ _DAY = r"(?P<d>\d{1,2})\s*日"
 # Tried in order; an earlier rule wins where two overlap. The last four only find
 # strings that can't be converted, so the report can count them.
 DATE_RULES: list[tuple[re.Pattern[str], object]] = [
-    (re.compile(rf"{_ERA}\s*{_Y}\s*年\s*(?:\(\s*(?P<gy2>\d{{4}})\s*年?\s*\)\s*)?"
-                rf"{_M}\s*{_DAY}{_WD}"), "era"),
+    # western year in brackets after 年 (令和8年(2026年)) or before it (令和8(2026)年)
+    (re.compile(rf"{_ERA}\s*{_Y}\s*(?:\(\s*(?P<gy3>\d{{4}})\s*\)\s*)?年\s*"
+                rf"(?:\(\s*(?P<gy2>\d{{4}})\s*年?\s*\)\s*)?{_M}\s*{_DAY}{_WD}"), "era"),
     (re.compile(rf"(?<![A-Za-z])(?P<ab>[RHS令平昭])\.?\s?{_Y}\s?[./]\s?"
                 rf"(?P<m>\d{{1,2}})\s?[./]\s?(?P<d>\d{{1,2}})(?![\d./]){_WD}"), "abbr"),
     (re.compile(rf"(?<!\d)(?P<gy>\d{{4}})\s*(?:年\s*{_M}\s*{_DAY}"
@@ -149,7 +150,7 @@ def _date_from(
     value, why = _make_date(era, year, month, day)
     if value is None:
         return None, why, None
-    if g.get("gy2") and int(g["gy2"]) != value.year:
+    if any(g.get(k) and int(g[k]) != value.year for k in ("gy2", "gy3")):
         return None, "era and western year disagree", None  # 令和8年（2025年）
     wd = g.get("wd")
     if wd and WEEKDAYS[value.weekday()] != wd:  # DATE-5

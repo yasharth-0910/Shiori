@@ -18,7 +18,9 @@
   "bd55b8910edec5e66897abd4bd2a4904a700fffe1108cb258f9f708fbbbce54a": "shared sentence; same text in open b534eae1 and 2 more open docs (D-129)",
   "bfbf92f3f0c97eeb545513f959239220de75c82fd64a2f2b9bef45a470f772c3": "shared sentence; same text in open 081d2756 and 17 more open docs (D-129)",
   "dca8420b229bcb299e57a3fe4c56384a60974ea773ffeb99915dc3d898038ff7": "shared sentence; same text in open 081d2756 and 17 more open docs (D-129)",
-  "ec8a43c9a6529c9f303dd70cbe30a98ebaddd8f966a3003a93e6d14ed1da84f9": "shared sentence; same text in open 056ec9f5 and 11 more open docs (D-129)"
+  "ec8a43c9a6529c9f303dd70cbe30a98ebaddd8f966a3003a93e6d14ed1da84f9": "shared sentence; same text in open 056ec9f5 and 11 more open docs (D-129)",
+  "436ccc76ce27248aced2d8860528994ef9603aeeb908b185ded9cad0f2fcd423": "contract period phrase; same text in open 6af28f88 (B53, D-129)",
+  "b2275f021df190436a5fcc7478b328f94e7e4b442ee734f84bd22d9967bddff2": "contract period phrase; same text in open 6e073c8a, 7cd8b37f and db5c1723 (B53, D-129)"
  },
  "known_debt": []
 }

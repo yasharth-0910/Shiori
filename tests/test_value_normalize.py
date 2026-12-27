@@ -61,6 +61,14 @@ def _n(text: str) -> str:
         ),
         # Western year with the era in brackets (DATE-4), constructed.
         ("令和8年（2026年）10月2日", date(2026, 10, 2), "令和8年(2026年)10月2日"),
+        # The western year in brackets before 年 (B52 pattern 8, D-148), constructed
+        # in the shape of a 委託期間 line (full-width and half-width brackets).
+        (
+            "令和８（2026）年2月13日（金）まで",
+            date(2026, 2, 13),
+            "令和8(2026)年2月13日(金)",
+        ),
+        ("令和8(2026)年2月13日", date(2026, 2, 13), "令和8(2026)年2月13日"),
         ("2026年10月2日", date(2026, 10, 2), "2026年10月2日"),
         # 末 = last day of the month, constructed from the 年度末 pattern.
         ("令和9年2月末まで", date(2027, 2, 28), "令和9年2月末"),
@@ -78,6 +86,10 @@ def test_dates_convert(text: str, value: date, matched: str) -> None:
         ("平成31年6月1日", "after era end"),  # DATE-3, constructed
         ("令和7年2月29日", "no such day"),  # constructed
         ("令和8年（2025年）10月2日", "era and western year disagree"),  # constructed
+        (
+            "令和8（2025）年10月2日",
+            "era and western year disagree",
+        ),  # constructed (B52 pattern 8)
         # Blank form fields: doc 0f7b9667dcd5 (Wakayama contract) p1, doc
         # 75a0c52799f9 (Digital draft contract) p1.
         ("契約期間は、令和８年 月 日から", "blank date (form field)"),

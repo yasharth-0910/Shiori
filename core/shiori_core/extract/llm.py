@@ -32,6 +32,7 @@ from dataclasses import field as dc_field
 
 from pydantic import BaseModel, ValidationError
 
+from shiori_core.checks import _with_joins
 from shiori_core.extract.rules import (
     Extracted,
     Joined,
@@ -174,7 +175,37 @@ EXTRA_CUES = {"required_documents": "deadlines"}
 # outside the window in the v2 diagnostic (32 of 51). 書類 is the 提出書類, 必要書類,
 # 企画提案書類 style heading; 入札方法 and 入札者に要求される事項 are the national notice
 # headings that list the bid form and the documents to hand in (D-69 addendum).
-HEADING_CUES = {"required_documents": ("書類", "入札方法", "入札者に要求される事項")}
+# P-045 (D-148): words of the headings over the list items that sat outside the window on the
+# 86 main train documents (full_diagnostic_r11.md 2a), each measured on 2+ organizations or
+# together with others of its field. eligibility: 資格 (競争入札に参加する者に必要な資格 does
+# not hold 参加資格), 応募条件. deadlines: schedule tables (スケジュール, 日程), result notices
+# (通知), the GEPS line that names an electronic deadline (電子調達), 日時, 実施日 and the national
+# notice heading 入札者に要求される事項. 期間 stays out: 4 more rows for a window 76% larger.
+# required_documents: 申込, 応募要領, 提出, 誓約書. issuer_org (read by scalar_sentences): the office
+# blocks where bid instructions name the issuing body deep in the document; 15 of 19 deep issuer
+# rows over 3 organizations come back, no scalar call goes over SCALAR_BUDGET, no dev citation leaves.
+HEADING_CUES = {
+    "issuer_org": ("問合せ先", "提出先", "提出場所", "申込先"),
+    "eligibility": ("資格", "応募条件"),
+    "deadlines": (
+        "スケジュール",
+        "日程",
+        "日時",
+        "実施日",
+        "通知",
+        "入札者に要求される事項",
+        "電子調達",
+    ),  # fmt: skip
+    "required_documents": (
+        "書類",
+        "入札方法",
+        "入札者に要求される事項",
+        "申込",
+        "応募要領",
+        "提出",
+        "誓約書",
+    ),  # fmt: skip
+}
 
 
 def retrieve(fld: str, ss: list[Sentence]) -> list[Sentence]:
@@ -350,7 +381,20 @@ def _deadline_when(item: dict, cited: list[Sentence]) -> tuple[str, str] | None:
     sentence inside that date's own span (not anywhere in the cited sentences). A mail
     arrival item reads the mail spans, any other kind the other spans, so a mail time in
     brackets cannot pass for the bid opening. A lone time in the span is added when the
-    model left it out."""
+    model left it out.
+    When no single sentence holds the date and its time, each run of cited sentences with
+    consecutive ids is read as one text (D-107, `checks._with_joins`): a table cell can hold
+    the date and the next one the time (令和9年1月15日(金) / 午後4時まで), or a line wrap can cut
+    the hour (…10 / 時00分から). The time must still follow the date inside its span, and
+    sentences that are not neighbours are never joined (B52 pattern 1, D-148)."""
+    got = _when_in(item, cited)
+    if got is None:
+        joined = _with_joins(cited)[len(cited) :]
+        got = _when_in(item, joined) if joined else None
+    return got
+
+
+def _when_in(item: dict, cited: list[Sentence]) -> tuple[str, str] | None:
     when, mail_kind = item["datetime"], item["kind"] == "mail_arrival"
     found = [
         (sp, s) for s in cited for sp in spans_of(s.text_norm) if sp.date == when[:10]

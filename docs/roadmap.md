@@ -185,7 +185,7 @@ Part E: sv4 and review in Claude Code (D-54, D-55; no labeling calls)
 
 ## Phase 6: LoRA fine-tuning
 
-Gates and training data rule: [`measurement_plan.md`](measurement_plan.md) section 6. Targets come only from filtered Qwen self-distillation (D-125), so D-10 does not block this data; the gates do.
+Gates and training data rule: [`measurement_plan.md`](measurement_plan.md) section 6. Targets are the validated label files of the `main` train group, exported by `scripts/export_chatml.py` (D-147, which supersedes D-125); `check`, `buffer`, dev and test are never exported. D-10's provider terms record for Claude Code written targets is still open, and the gates decide whether an adapter is used.
 
 - [ ] Build training set from **train split only**: numbered sentences -> JSON fields with sentence IDs
 - [ ] Check data provenance and terms (see decisions.md) before using any cloud-model-generated targets for training
@@ -250,7 +250,7 @@ Packaging for v0.1 (D-112). The generic "Packaging" line of Phase 8 above is don
 
 Parked after the v0.1 plan (2026-11-21), one line each on why:
 
-- Phase 6, LoRA on a small model: waits on the gates in `measurement_plan.md` (D-125; D-10 still bars training on cloud labels), and rules gave larger gains than the model changes did.
+- Phase 6, LoRA on a small model: waits on the gates in `measurement_plan.md` (D-125, superseded for training data by D-147; D-10's terms record is still open), and rules gave larger gains than the model changes did.
 - Phase 10, full document translation: it is a reading aid and not needed for the v0.1 exit; it starts after Phase 9 (D-78).
 - Bundle reconciliation (a Q&A overriding the notice): needs links between documents of one tender, and v0.1 reads one document at a time.
 - Pluggable schemas: the 23 v1 fields are still being fixed by the audit, so opening the schema to other users would freeze it too early.

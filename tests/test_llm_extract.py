@@ -85,6 +85,78 @@ def test_deadline_date_and_time_checked_and_completed_f19cddbd4cba() -> None:
     assert "deadlines" not in out
 
 
+def _dl(when: str, cites: list[str], kind: str = "question") -> dict:
+    return {"kind": kind, "datetime": when, "relative_text": None, "citations": cites}
+
+
+# B52 pattern 1 (D-148): invented sentences in the shape of the schedule tables (date cell, then a
+# time cell) and of the line-wrapped hour of open 95647214.
+CELLS = [
+    sent("p2_s10", "令和9年1月15日(金)"),
+    sent("p2_s11", "午後4時まで"),
+    sent("p2_s12", "無関係な文"),
+    sent("p2_s13", "2 質問の受付期間"),
+]
+WRAP = [
+    sent("h_s68", "(5)開札の日時及び場所 令和6年3月12日に例の会議室において、10"),
+    sent("h_s69", "時00分から開札する。"),
+]
+
+
+def test_split_cell_time_passes_b52_pattern1() -> None:
+    by_id = {s.id: s for s in CELLS}
+    ok, why = llm._check("deadlines", _dl("2027-01-15T16:00:00+09:00", ["p2_s10", "p2_s11", "p2_s13"]), by_id)  # fmt: skip
+    assert (
+        why == "" and ok is not None and ok["datetime"] == "2027-01-15T16:00:00+09:00"
+    )
+    # date only: it already holds on the date cell alone, so it stays as it was (the join only
+    # adds readings for items that failed, so an answer that passed before is unchanged)
+    ok, _ = llm._check("deadlines", _dl("2027-01-15", ["p2_s10", "p2_s11"]), by_id)
+    assert ok is not None and ok["datetime"] == "2027-01-15"
+
+
+def test_line_wrapped_hour_passes_b52_pattern1() -> None:
+    by_id = {s.id: s for s in WRAP}
+    ok, why = llm._check("deadlines", _dl("2024-03-12T10:00:00+09:00", ["h_s68", "h_s69"], "bid_opening"), by_id)  # fmt: skip
+    assert why == "" and ok is not None
+
+
+def test_split_cell_wrong_time_or_date_still_fails_b52_pattern1() -> None:
+    by_id = {s.id: s for s in CELLS + WRAP}
+    for item in (
+        _dl(
+            "2027-01-15T17:00:00+09:00", ["p2_s10", "p2_s11"]
+        ),  # time the cells do not give
+        _dl(
+            "2027-01-16T16:00:00+09:00", ["p2_s10", "p2_s11"]
+        ),  # date the cells do not give
+        _dl("2024-03-12T11:00:00+09:00", ["h_s68", "h_s69"], "bid_opening"),
+    ):
+        assert llm._check("deadlines", item, by_id) == (
+            None,
+            "date_or_time_not_in_citation",
+        )
+
+
+def test_cells_that_are_not_neighbours_are_not_joined_b52_pattern1() -> None:
+    by_id = {s.id: s for s in CELLS}
+    by_id["p2_s12"] = sent("p2_s12", "午後4時まで")
+    by_id["p2_s11"] = sent("p2_s11", "無関係な文")
+    item = _dl(
+        "2027-01-15T16:00:00+09:00", ["p2_s10", "p2_s12"]
+    )  # p2_s11 not cited: no run
+    assert llm._check("deadlines", item, by_id) == (
+        None,
+        "date_or_time_not_in_citation",
+    )
+
+
+def test_time_before_the_date_is_not_its_time_b52_pattern1() -> None:
+    ss = [sent("p2_s1", "午後4時まで"), sent("p2_s2", "令和9年1月15日(金)")]
+    item = _dl("2027-01-15T16:00:00+09:00", ["p2_s1", "p2_s2"])
+    assert llm._check("deadlines", item, {s.id: s for s in ss}) == (None, "date_or_time_not_in_citation")  # fmt: skip
+
+
 def test_flags_come_from_the_cited_wording() -> None:
     ss = [
         sent("h_s1", "提出期限", ["提出期限"]),
@@ -157,11 +229,24 @@ def test_mail_time_passes_for_the_mail_arrival_with_its_flag_594c3cb69c53() -> N
 
 
 def test_a_lone_time_elsewhere_in_the_citations_does_not_count() -> None:
-    ss = [sent("h_s1", "提出期限", ["提出期限"]), sent("h_s2", "令和８年９月17日"), sent("h_s3", "午後５時00分")]  # fmt: skip
-    item = {"kind": "other", "datetime": "2026-09-17T17:00:00+09:00", "relative_text": None, "flags": [], "citations": ["h_s2", "h_s3"]}  # fmt: skip
+    """A time in a cited sentence that is not the date's neighbour does not count. Before D-148
+    a time in the very next sentence did not count either; since B52 pattern 1 it does."""
+    ss = [sent("h_s1", "提出期限", ["提出期限"]), sent("h_s2", "令和８年９月17日"), sent("h_s3", "無関係な文"), sent("h_s4", "午後５時00分")]  # fmt: skip
+    item = {"kind": "other", "datetime": "2026-09-17T17:00:00+09:00", "relative_text": None, "flags": [], "citations": ["h_s2", "h_s4"]}  # fmt: skip
     empty = {"items": []}
     out = llm.extract_lists("notice", ss, fake({"eligibility": empty, "required_documents": empty, "deadlines": {"items": [item]}}))  # fmt: skip
-    assert "deadlines" not in out  # the time is in another sentence than the date
+    assert (
+        "deadlines" not in out
+    )  # the time is in a sentence that is not next to the date
+    item = {
+        **item,
+        "citations": ["h_s2", "h_s3", "h_s4"],
+    }  # h_s3 cited: one run, read as one text
+    out = llm.extract_lists("notice", ss, fake({"eligibility": empty, "required_documents": empty, "deadlines": {"items": [item]}}))  # fmt: skip
+    assert (
+        out["deadlines"].normalized["items"][0]["datetime"]
+        == "2026-09-17T17:00:00+09:00"
+    )
 
 
 # --- failure rule: one retry, then not found; a cut answer is not retried --------------------
@@ -227,6 +312,53 @@ def test_required_documents_reads_document_style_headings() -> None:
     ss[10] = sent("h_s11", "入札書を提出すること", ["競争入札に付する事項", "入札方法"])
     assert "h_s11" in [s.id for s in llm.retrieve("required_documents", ss)]
     assert llm.retrieve("eligibility", ss) == []  # other fields keep their own cues
+
+
+@pytest.mark.parametrize(
+    ("fld", "heading"),
+    [
+        ("eligibility", "入札に参加する者に必要な資格"),
+        ("eligibility", "応募条件"),
+        ("deadlines", "スケジュール"),
+        ("deadlines", "日程"),
+        ("deadlines", "日時及び場所"),
+        ("deadlines", "実施日"),
+        ("deadlines", "結果の通知"),
+        ("deadlines", "入札者に要求される事項"),
+        ("deadlines", "電子調達システムの利用"),
+        ("required_documents", "申込方法"),
+        ("required_documents", "応募要領"),
+        ("required_documents", "提出方法"),
+        ("required_documents", "誓約書"),
+        ("issuer_org", "問合せ先"),
+        ("issuer_org", "提出先"),
+        ("issuer_org", "提出場所"),
+        ("issuer_org", "申込先"),
+    ],
+)
+def test_p045_heading_cues(fld: str, heading: str) -> None:
+    """P-045 (D-148): heading words from the main train diagnostic. Invented sentences, far from
+    any other cue, are found under the heading (second level too) and not without it."""
+    ss = [sent(f"h_s{n}", "無関係な文") for n in range(1, 30)]
+    ss[20] = sent("h_s21", "例の文です", ["第3章", heading])
+    assert "h_s21" in [s.id for s in llm.retrieve(fld, ss)]
+    ss[20] = sent("h_s21", "例の文です", ["第3章", "別の見出し"])
+    assert "h_s21" not in [s.id for s in llm.retrieve(fld, ss)]
+
+
+def test_p045_period_is_not_a_deadlines_heading() -> None:
+    """期間 stays out of the deadlines cues (D-148: 4 more rows for a 76% larger window)."""
+    ss = [sent(f"h_s{n}", "無関係な文") for n in range(1, 12)]
+    ss[10] = sent("h_s11", "例の文です", ["履行期間"])
+    assert llm.retrieve("deadlines", ss) == []
+
+
+def test_p045_issuer_office_heading_reaches_the_scalar_window() -> None:
+    """A sentence deep in the document under 申込先 is in the scalar window when issuer_org is asked."""
+    ss = [sent(f"h_s{n}", "無関係な文") for n in range(1, 120)]
+    ss[100] = sent("h_s101", "例市総務部契約課", ["申込", "申込先"])
+    assert "h_s101" in [s.id for s in llm.scalar_sentences(["issuer_org"], ss)]
+    assert "h_s101" not in [s.id for s in llm.scalar_sentences(["title"], ss)]
 
 
 # --- Phase 5 fix 1 (eval/reports/phase5_fix1_changelog.md) -------------------------------------
