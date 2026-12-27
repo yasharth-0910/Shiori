@@ -437,6 +437,141 @@ def test_modes_0cc5aec9_electronic_contract_is_not_electronic_bidding() -> None:
     assert got("notice", ss, "submission_modes") is None
 
 
+# P-046 (D-149): main train wordings over 2+ organizations; invented sentences.
+
+
+def test_modes_bring_or_post_with_a_bracket_or_another_connective() -> None:
+    for text in ("申込書は、持参（要予約）又は郵送による。", "企画課へ直接持参または郵送（必着）すること。", "提出は郵送、持込のいずれでもよい。", "郵便もしくは持参で提出すること。"):  # fmt: skip
+        a = got("bid_instructions", sents(text), "submission_modes")
+        assert a and a.normalized["modes"] == ["in_person", "mail"], text
+
+
+def test_modes_bring_case_and_post_case() -> None:
+    ss = sents("持参の場合：平日の9時から17時まで", "郵送の場合：締切日必着")
+    a = got("notice", ss, "submission_modes")
+    assert a and a.normalized["modes"] == ["in_person", "mail"] and a.citations == ["h_s1", "h_s2"]  # fmt: skip
+
+
+def test_modes_portal_bidding_with_paper_allowed() -> None:
+    ss = sents("本件は、「調達ポータル」を使用した応札及び開札により行うものとする。", "ただし、「紙」による入札書等の提出も可とする。")  # fmt: skip
+    a = got("notice", ss, "submission_modes")
+    assert a and a.normalized["modes"] == ["in_person", "electronic"]
+
+
+def test_modes_paper_copy_of_the_instructions_is_not_a_paper_bid() -> None:
+    ss = sents("本件は、「調達ポータル」を使用した応札及び開札により行うものとする。", "なお、紙による入札説明書の交付を希望する者は事前に連絡すること。")  # fmt: skip
+    a = got("notice", ss, "submission_modes")
+    assert a and a.normalized["modes"] == ["electronic"]
+
+
+def test_modes_system_bidding_with_an_electronic_contract_is_electronic() -> None:
+    ss = sents("本件は、政府電子調達システムを利用した応札及び電子契約により行う。")
+    a = got("notice", ss, "submission_modes")
+    assert a and a.normalized["modes"] == ["electronic"]
+
+
+def test_modes_bid_handed_in_through_the_electronic_bidding_system() -> None:
+    ss = sents("参加者は、電子入札システムにより入札書を提出するものとする。")
+    a = got("notice", ss, "submission_modes")
+    assert a and a.normalized["modes"] == ["electronic"]
+
+
+def test_uq_region_after_the_grade_is_read_without_地域() -> None:
+    # P-046 (D-149), invented sentence in the national notice shape.
+    ss = sents("（３）令和７・８・９年度全省庁統一資格において「役務の提供等」の「Ａ」又は「Ｂ」の等級に格付けされ、九州・沖縄地域の競争参加資格を有する者であること。")  # fmt: skip
+    a = got("notice", ss, "unified_qualification")
+    assert a and a.normalized == {"grades": ["A", "B"], "category": "「役務の提供等」", "region": "九州・沖縄"}  # fmt: skip
+    assert a.value_ja.endswith("九州・沖縄地域")
+
+
+def test_uq_no_region_wording_leaves_region_empty() -> None:
+    ss = sents(
+        "全省庁統一資格において「物品の販売」のＣの等級に格付けされた者であること。"
+    )
+    a = got("notice", ss, "unified_qualification")
+    assert a and a.normalized["region"] is None and a.normalized["grades"] == ["C"]
+
+
+def test_uq_grades_joined_by_a_middle_dot() -> None:
+    ss = sents("全省庁統一資格において、「役務の提供等」のA・B・C又はD等級に格付けされた者であること。")  # fmt: skip
+    a = got("notice", ss, "unified_qualification")
+    assert a and a.normalized["grades"] == ["A", "B", "C", "D"]
+
+
+def test_spec_access_instructions_fetched_from_the_portal_or_system() -> None:
+    # P-046 (D-149), invented sentences.
+    for text in ("入札説明書は、「調達ポータル」を利用して取得すること。", "・　入札説明書は電子調達システムからダウンロードすること。"):  # fmt: skip
+        a = got("notice", sents(text), "spec_access")
+        assert a and a.normalized == {"mode": "public"} and a.value_ja.startswith("入札説明書は"), text  # fmt: skip
+
+
+def test_spec_access_hand_out_line_naming_the_portal_is_public() -> None:
+    ss = sents(
+        "（２）入札説明書の交付方法", "原則として、調達ポータルにおいて交付を行う。"
+    )
+    a = got("notice", ss, "spec_access")
+    assert a and a.normalized == {"mode": "public"}
+
+
+def test_spec_access_hand_out_at_a_place_is_not_read_as_public() -> None:
+    ss = sents("（２）入札説明書の交付方法", "調達ポータル又は上記の場所にて交付する。")
+    assert got("notice", ss, "spec_access") is None
+
+
+def test_spec_access_combined_heading_is_not_the_hand_out_line() -> None:
+    ss = sents("（２）入札説明書の交付方法、入札書の提出場所及び問い合わせ先", "・　入札説明書は電子調達システムからダウンロードすること。")  # fmt: skip
+    a = got("notice", ss, "spec_access")
+    assert a and a.citations == ["h_s2"]
+
+
+def test_award_scored_proposal_top_total_is_best_value() -> None:
+    # P-046 (D-149), invented sentences.
+    for text in ("書類審査と面接の評価点を合算し、合計が最も高い1者を契約予定者として選定する。", "委員が採点を行い、最も評価の高い者を契約候補者とする。"):  # fmt: skip
+        a = got("bid_instructions", sents(text), "award_method")
+        assert a and a.normalized == {"method": "best_value"}, text
+
+
+def test_award_lowest_estimate_used_for_scoring_is_not_an_award() -> None:
+    ss = sents("配点×（最も低い見積金額）÷（見積金額）により採点する。")
+    assert got("bid_instructions", ss, "award_method") is None
+
+
+def test_issuer_officer_line_ends_at_院_or_委員会() -> None:
+    # P-046 (D-149), invented officer line in the national notice shape.
+    for org, post in (("人事院", "人事院事務総局　会計課長　山田　一郎"), ("公正取引委員会", "公正取引委員会事務総局官房総務課長　山田　一郎")):  # fmt: skip
+        a = got("notice", sents("支出負担行為担当官", post), "issuer_org")
+        assert a and a.value_ja == org and a.citations == ["h_s2"], org
+
+
+def test_issuer_form_addressed_to_the_officer_is_not_the_signature() -> None:
+    ss = sents("支出負担行為担当官", "架空庁会計担当参事官　殿")
+    assert got("notice", ss, "issuer_org") is None
+
+
+def test_issuer_cover_line_with_the_body_name_alone() -> None:
+    ss = sents("令和８年度　庁内ネットワーク更改業務", "調達仕様書", "架空庁", prefix="p1_s", page=1)  # fmt: skip
+    a = got("spec", ss, "issuer_org")
+    assert a and a.value_ja == "架空庁" and a.citations == ["p1_s3"]
+    a = got("bid_instructions", sents("募集要項", "架空市教育委員会", prefix="p1_s", page=1), "issuer_org")  # fmt: skip
+    assert a and a.value_ja == "架空市"
+    assert (
+        got("spec", sents("架空庁", prefix="p2_s", page=2), "issuer_org") is None
+    )  # not page 1
+
+
+def test_issuer_client_defined_in_its_own_sentence() -> None:
+    a = got("spec", sents("架空市（以下「本市」という。）の都市計画の考え方を示す。"), "issuer_org")  # fmt: skip
+    assert a and a.value_ja == "架空市"
+    a = got("bid_instructions", sents("この要領は、架空市が、業務を委託するにあたり必要な事項を定める。"), "issuer_org")  # fmt: skip
+    assert a and a.value_ja == "架空市"
+
+
+def test_contact_block_under_a_担当部局_heading() -> None:
+    ss = sents("第４ 担当部局", "架空市市民部市民協働課", "電話番号 012-345-6789", "E-mail kyodo@example.lg.jp", "第５ その他")  # fmt: skip
+    a = got("notice", ss, "contact")
+    assert a and a.normalized == {"org": "架空市", "department": "市民部市民協働課", "phone": "012-345-6789", "email": "kyodo@example.lg.jp"}  # fmt: skip
+
+
 # --- v4: performance_period ------------------------------------------------------------
 
 
@@ -553,6 +688,30 @@ def test_officer_two_different_signers_answer_nothing() -> None:
 
 
 # --- title -----------------------------------------------------------------------------
+
+
+def test_title_body_line_under_a_bare_competition_heading_joins_the_portal_header() -> (
+    None
+):
+    # P-046 (D-149), invented: the portal header and the notice body give the same name; both cited.
+    ss = sents("調達案件名称", "庁舎設備の保守点検業務", "記", "１　競争入札に付する事項", "庁舎設備の保守点検業務", "２　調達案件の仕様等")  # fmt: skip
+    a = got("notice", ss, "title")
+    assert a and a.value_ja == "庁舎設備の保守点検業務" and a.citations == ["h_s1", "h_s2", "h_s4", "h_s5"]  # fmt: skip
+
+
+def test_title_bare_competition_heading_followed_by_a_numbered_line_is_not_a_name() -> (
+    None
+):
+    ss = sents("２　競争入札に付する事項", "（１）件名　庁舎設備の保守点検業務")
+    a = got("notice", ss, "title")
+    assert a and a.citations == ["h_s2"] and a.value_ja == "庁舎設備の保守点検業務"
+
+
+def test_title_table_of_contents_line_is_not_a_name() -> None:
+    # P-046 (D-149), invented: 目次 line `1 業務名 ........ 3` before the real section.
+    ss = sents("1 業務名 ............................ 3", "（１）業務名", "地域交通計画改定支援業務委託")  # fmt: skip
+    a = got("bid_instructions", ss, "title")
+    assert a and a.value_ja == "地域交通計画改定支援業務委託" and a.citations == ["h_s2", "h_s3"]  # fmt: skip
 
 
 def test_title_f19cddbd4cba_portal_header_label_then_the_title() -> None:

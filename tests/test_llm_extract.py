@@ -552,6 +552,35 @@ def test_deadline_copies_stay_when_the_cue_picks_no_single_item_5d75d4a67c71() -
     )  # cue says electronic or bid_in_person, neither is there
 
 
+# Q36 (D-149), invented sentences: two kind-other deadlines on one date are two events unless
+# they share a cited sentence; a single-event kind on one date is still said once.
+SAME_DAY = {s.id: s for s in [
+    sent("h_s1", "令和7年8月4日 参加資格の審査結果を通知する。"),
+    sent("h_s2", "令和7年8月4日 提案書の審査を開始する。"),
+]}  # fmt: skip
+
+
+def _same_day(kind: str, cites: list[list[str]]) -> tuple[list[dict], llm.CallStat]:
+    raw = [{"kind": kind, "datetime": "2025-08-04", "relative_text": None, "flags": [], "citations": c} for c in cites]  # fmt: skip
+    stat = llm.CallStat("deadlines")
+    return llm.read_items("deadlines", json.dumps({"items": raw}), SAME_DAY, stat), stat
+
+
+def test_two_other_deadlines_on_one_date_from_different_sentences_both_stay() -> None:
+    out, stat = _same_day("other", [["h_s1"], ["h_s2"]])
+    assert [i["citations"] for i in out] == [["h_s1"], ["h_s2"]] and stat.dropped == {}
+
+
+def test_other_deadline_said_twice_on_a_shared_sentence_is_one() -> None:
+    out, stat = _same_day("other", [["h_s1"], ["h_s1", "h_s2"]])
+    assert len(out) == 1 and stat.dropped == {"duplicate": 1}
+
+
+def test_single_event_kind_on_one_date_is_kept_once_whatever_it_cites() -> None:
+    out, stat = _same_day("bid_opening", [["h_s1"], ["h_s2"]])
+    assert len(out) == 1 and stat.dropped == {"duplicate": 1}
+
+
 # --- fix 5 (D-73): copies of a merged proviso item; bid receipt other is electronic on an electronic notice ---
 
 
@@ -615,13 +644,21 @@ def test_bid_receipt_rule_does_not_fire_f19cddbd4cba() -> None:
         _receipt("other", "h_s49", False)[0]["kind"] == "other"
     )  # not an electronic notice
     got, stat = _receipt(
-        "bid_in_person", "h_s49", True
-    )  # a kind other than other is never overridden
-    assert got["kind"] == "bid_in_person" and stat.cue_kind_set == 0
+        "question", "h_s49", True
+    )  # a kind other than other or bid_in_person is never overridden
+    assert got["kind"] == "question" and stat.cue_kind_set == 0
     got, stat = _receipt(
         "other", "h_s60", True, "2026-10-02T17:00:00+09:00"
     )  # no bid receipt cue
     assert got["kind"] == "other" and stat.cue_kind_set == 0
+
+
+def test_bid_in_person_is_electronic_on_an_electronic_only_notice() -> None:
+    # P-046 (D-149): nothing is handed in on a notice whose only bidding way is the system.
+    got, stat = _receipt("bid_in_person", "h_s49", True)
+    assert got["kind"] == "electronic" and stat.cue_kind_set == 1
+    got, stat = _receipt("bid_in_person", "h_s49", False)  # paper or mail also allowed
+    assert got["kind"] == "bid_in_person" and stat.cue_kind_set == 0
 
 
 def test_notice_is_electronic_only_when_the_rules_say_so_f19cddbd4cba() -> None:
@@ -1063,3 +1100,25 @@ def test_p033_lean_text_is_filled_from_the_cited_sentence_f19cddbd4cba(monkeypat
     got = out["eligibility"].normalized["items"]
     assert [i["text_ja"] for i in got] == ["予算決算及び会計令第71条の規定に該当しない者であること。"]  # fmt: skip
     assert stats[0].dropped == {"unknown_id": 1}
+
+
+def test_a_full_list_window_and_the_answer_cap_fit_the_app_context() -> None:
+    # P-046 (D-149): MAX_OUT went 2048 to 4096. A window of BUDGET characters, the longest
+    # prompt the app sends, plus MAX_OUT must fit the context the app starts llama-server
+    # with (app/electron/llama.ts CTX). est_tokens counts 1 token per Japanese character,
+    # higher than the real tokenizer, so this is a safe bound. Invented text.
+    from eval.silver.prompt import est_tokens
+
+    ctx = 16384
+    ss = [
+        sent(f"h_s{i}", "入札参加資格を有する者であること。" * 5) for i in range(1, 200)
+    ]
+    cut, n = [], 0
+    for s in ss:
+        n += len(s.text_orig)
+        if n > llm.BUDGET:
+            break
+        cut.append(s)
+    for fld in llm.LIST_FIELDS:
+        need = est_tokens(llm.SYSTEM) + est_tokens(llm.prompt(fld, cut)) + llm.MAX_OUT
+        assert need <= ctx, (fld, need)

@@ -49,7 +49,7 @@ LIST_FIELDS = ("eligibility", "deadlines", "required_documents")
 HOST = "127.0.0.1"
 WINDOW = 3  # sentences kept on each side of a cue hit
 BUDGET = 7000  # characters sent per call, at most
-MAX_OUT = 2048  # tokens
+MAX_OUT = 4096  # tokens; 2048 cut a 19-item eligibility answer (d4000027, P-046, D-149)
 TIMEOUT = 300.0  # seconds a call may take (the server answers once, at the end)
 MAX_ITEMS = 40  # most items the grammar allows in one answer
 MAX_CITES = 8  # most ids the grammar allows in one citations list
@@ -523,7 +523,11 @@ BID_RECEIPT = frozenset({"electronic", "bid_in_person"})
 def _receipt_kind(it: dict, by_id: dict[str, Sentence]) -> str:
     """D-73: a deadline the model called other, on a sentence whose own cue is 入札書の
     受領期限 or 入札書の提出期限, is the bid receipt: kind electronic (docs/labeling_guide.md
-    line 124, for an electronic notice; the caller checks that). Any other kind stays."""
+    line 124, for an electronic notice; the caller checks that). P-046 (D-149): the caller
+    passes only notices whose bidding is electronic alone (rules.submission_modes), where
+    nothing is handed in, so bid_in_person is electronic too. Any other kind stays."""
+    if it["kind"] == "bid_in_person":
+        return "electronic"
     if it["kind"] != "other":
         return it["kind"]
     cue = _cue_kinds(" ".join(by_id[i].text_norm for i in it["citations"]))
@@ -591,6 +595,21 @@ def _item_key(fld: str, it: dict) -> tuple:
     return (it["kind"], it.get("datetime"), it.get("relative_text"))
 
 
+def _repeats(fld: str, it: dict, kept: list[dict]) -> bool:
+    """`it` says again what a kept item says. Kind other holds many events, so two other
+    deadlines on one date are one only when they share a cited sentence (Q36, D-149)."""
+    k = _item_key(fld, it)
+    return any(
+        _item_key(fld, x) == k
+        and (
+            fld in TEXT_KEY
+            or it["kind"] != "other"
+            or set(it["citations"]) & set(x["citations"])
+        )  # fmt: skip
+        for x in kept
+    )
+
+
 def _value_ja(fld: str, items: list[dict], by_id: dict[str, Sentence]) -> str:
     if fld in TEXT_KEY:
         return "\n".join(it[TEXT_KEY[fld]] for it in items)
@@ -626,7 +645,6 @@ def read_items(
     item_model = _item_model(fld)
     stat.proposed = len(items)
     kept: list[dict] = []
-    seen: set[tuple] = set()
     for it in items:
         if _lean(fld):
             it = {**it, "text_ja": _cited_text(it.get("citations") or [], by_id)}
@@ -654,11 +672,10 @@ def read_items(
         if ok is None:
             stat.dropped[why] = stat.dropped.get(why, 0) + 1
             stat.trace.append((it, why))
-        elif (k := _item_key(fld, ok)) in seen:
+        elif _repeats(fld, ok, kept):
             stat.dropped["duplicate"] = stat.dropped.get("duplicate", 0) + 1
             stat.trace.append((ok, "duplicate"))
         else:
-            seen.add(k)
             kept.append(ok)
             stat.trace.append((ok, "kept"))
     if fld == "eligibility":

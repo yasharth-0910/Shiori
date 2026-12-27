@@ -251,12 +251,16 @@ _UQ = re.compile(r"全省庁統一資格\)?")
 _CATEGORY = re.compile(
     r"[^「」。]{0,8}?(「[^「」]+」(?:(?:、|又は|若しくは|及び)「[^「」]+」)*)"
 )
-_GRADES = re.compile(r"((?:「?[A-D]」?(?:、|又は|若しくは|及び)?)+)の?等級")
+_GRADES = re.compile(r"((?:「?[A-D]」?(?:、|・|又は|若しくは|及び)?)+)の?等級")
+# P-046 (D-149): `等級に格付けされ、関東・甲信越地域の競争参加資格` (こども家庭庁, 人事院, 公正取引委員会,
+# 財務省 on the main train documents): the region as written, without 地域, as the labels have it.
+_REGION = re.compile(r"^に?格付けされ(?:た)?[、,]?\s*([^、。「」\s]{2,15}?)地域")
 
 
 def unified_qualification(ss: list[Sentence]) -> Hit | None:
     """`全省庁統一資格「役務の提供等」においてＡ又はＢの等級`: the business category in
-    corner brackets, then the grades. Both must be there; the region is left out."""
+    corner brackets, then the grades. Both must be there. A region right after the grade
+    (格付けされ、関東・甲信越地域の) is read too; any other region wording is left out."""
     hits: list[Hit] = []
     for _, j, n in windows(ss):
         for m in _UQ.finditer(j.text):
@@ -267,9 +271,16 @@ def unified_qualification(ss: list[Sentence]) -> Hit | None:
             g = _GRADES.search(rest, c.end(), c.end() + 60) if c else None
             if c and g:
                 grades = sorted(set(re.findall("[A-D]", g.group(1))))
-                q, ids = j.cut(m.start(), m.end() + g.end())
+                r = _REGION.match(rest[g.end() :])
+                end = m.end() + g.end() + (r.end() if r else 0)
+                q, ids = j.cut(m.start(), end)
+                region = r.group(1) if r else None
                 hits.append(
-                    ({"grades": grades, "category": c.group(1), "region": None}, q, ids)
+                    (
+                        {"grades": grades, "category": c.group(1), "region": region},
+                        q,
+                        ids,
+                    )
                 )
     return one(hits)
 
@@ -352,6 +363,9 @@ def pointer(value: str, orig: str) -> dict | None:
 # 総合評価(点の計算)の方法によって得られた数値の最も高い者 (総務省, 環境省); 最低の価格をもって…落札者とする
 # (財務省, 和歌山県, 新潟県), but not the fallback clause …他の者のうち最低の価格をもって…落札者とすることがある.
 _BEST = re.compile(r"総合評価落札方式(?:をもって|による)|総合評価の方法をもって|総合評価の?方式(?:をもって|により)|総合評価[^。]{0,8}方法によって得られた数値の最も高い者")  # fmt: skip
+# P-046 (D-149), main train documents: a scored proposal whose top total becomes the candidate,
+# 合計が最も高い1者を契約予定者, 最も評価の高い者を契約候補者 (郡山市, 八王子市); best_value under Q32.
+_BEST_SCORE = re.compile(r"最も(?:評価の)?高い[^。]{0,12}(?:者|事業者|提案者|参加者)を(?:契約候補者|契約予定者|受託候補者|受注候補者)")  # fmt: skip
 _LOWEST = re.compile(r"最低価格をもって[^。]{0,20}落札者|最低の価格をもって[^。]{0,20}落札者とする(?!こと)")  # fmt: skip
 
 
@@ -360,7 +374,7 @@ def award_method(ss: list[Sentence]) -> Hit | None:
     lowest_price. 総合評価のための書類 alone says neither. Both in one document: nothing."""
     hits: list[Hit] = []
     for _, j, n in windows(ss):
-        for pat, method in ((_BEST, "best_value"), (_LOWEST, "lowest_price")):
+        for pat, method in ((_BEST, "best_value"), (_BEST_SCORE, "best_value"), (_LOWEST, "lowest_price")):  # fmt: skip
             for m in pat.finditer(j.text):
                 if m.start() < n:
                     q, ids = j.cut(m.start(), m.end())
@@ -372,20 +386,36 @@ def award_method(ss: list[Sentence]) -> Hit | None:
 
 _PUBLIC = re.compile(r"(?:本公告の日から原則、?)?「?電子調達システム」?(?:にて|に)(?:公告日より)?(?:交付|掲載)する。?")  # fmt: skip
 _COUNTER = re.compile(r"本公告の日から(?:上記\(\d\)の)?場所にて交付する。?")
+# P-046 (D-149), main train documents: the bid instructions are fetched from the system or the
+# portal, said in the 交付方法 line (復興庁, デジタル庁) or in a sentence of its own that starts
+# with 入札説明書は (財務省, 人事院, デジタル庁): 「調達ポータル」を利用して取得, 電子調達システムからダウンロード.
+_SYSTEM = r"電子調達|調達ポータル|GEPS"
+_ON_SYSTEM = re.compile(
+    rf"^(?!.*(?:場所|窓口)).*(?:{_SYSTEM}).*(?:において|に|にて)(?:交付|掲載)"
+)
+_FETCH = re.compile(rf"^[・●\s]*入札説明書は[、,]?[^。]*(?:{_SYSTEM})[^。]*(?:から|を利用して|により)[^。]*(?:ダウンロード|入手|取得)")  # fmt: skip
 
 
 def spec_access(ss: list[Sentence]) -> Hit | None:
     """How the bid documents are handed out, from the 入札説明書の交付方法 line: on the
-    electronic system (public) or at the place named above (at_counter). A line of that
-    heading that says anything else answers nothing, and then so does the 仕様 pointer.
-    Without such a line, `(3) 仕様等　入札説明書による。` is see_other_document."""
-    given = list(headed(ss, r"(?:入札説明書|仕様書)の交付方法"))
-    if given:
-        modes = []
-        for v, q, ids in given:
-            mode = "public" if _PUBLIC.fullmatch(v) else "at_counter" if _COUNTER.fullmatch(v) else None  # fmt: skip
-            modes.append(({"mode": mode}, q, ids))
-        return one(modes) if modes[0][0]["mode"] else None
+    electronic system or the portal (public) or at the place named above (at_counter), or
+    from a `入札説明書は…からダウンロード` sentence (public). A line of that heading that says
+    anything else answers nothing, and then so does the 仕様 pointer. Without either,
+    `(3) 仕様等　入札説明書による。` is see_other_document."""
+    given = list(headed(ss, r"(?:入札説明書|仕様書)の交付方法(?![、及並])"))
+    modes = []
+    for v, q, ids in given:
+        public = _PUBLIC.fullmatch(v) or _ON_SYSTEM.search(v)
+        mode = "public" if public else "at_counter" if _COUNTER.fullmatch(v) else None
+        modes.append(({"mode": mode}, q, ids))
+    if modes and not all(m[0]["mode"] for m in modes):
+        return None
+    for s in ss:
+        if _FETCH.match(s.text_norm):
+            q, ids = Joined([s]).cut(s.text_norm.index("入札説明書"), len(s.text_norm))
+            modes.append(({"mode": "public"}, q.strip(), ids))
+    if modes:
+        return one(modes)
     return pointer_only(ss, r"(?:調達案件の)?仕\s*様等?(?!書)")
 
 
@@ -425,12 +455,20 @@ def item_category(ss: list[Sentence]) -> Hit | None:
 
 # --- submission_modes --------------------------------------------------------------------
 
-_E_CUE = re.compile(r"電子(?:調達システム|入札)")
-_E_VERB = re.compile(r"で行う|を利用して行う|を利用することができる|を利用した|利用対象|対象調達案件|対象案件|方式対象|システムによるが|システムによる。")  # fmt: skip
-_E_NOT = re.compile(r"により難い|によりがたい|交付|掲載|電子契約")
-_PAPER = re.compile(r"紙入札|紙による従来の応札")
-_P_CUE = re.compile(r"直接持参する方法|持参又は郵(?:送|便)|郵(?:送|便)又は持参")
-_M_CUE = re.compile(r"郵送による|郵送の場合|郵送又は持参|持参又は郵便|郵便により|郵便（|郵送（|郵便\(")  # fmt: skip
+# P-046 (D-149), main train documents: 調達ポータル and the verbs を使用した, を利用する調達案件,
+# 入札書を提出 (財務省, 公正取引委員会, 郡山市, サイバー通信情報監理委員会); 電子契約 next to 応札
+# is still bidding (復興庁). 紙による入札書の提出も可, 紙による入札を認める (財務省, こども家庭庁).
+# Bring or post in one phrase, either order, with または / もしくは / 、 / a bracket after 持参,
+# and 持参の場合 (郡山市, 八王子市, こども家庭庁). 郵送( is 郵送（ after NFKC (the old cue never matched).
+_E_CUE = re.compile(r"電子(?:調達システム|入札)|調達ポータル")
+_E_VERB = re.compile(r"で行う|を利用して行う|を利用することができる|を利用した|を使用した|を利用する調達案件|入札書を提出|利用対象|対象調達案件|対象案件|方式対象|システムによるが|システムによる。")  # fmt: skip
+_E_NOT = re.compile(r"により難い|によりがたい|交付|掲載")
+_PAPER = re.compile(
+    r"紙入札|紙による従来の応札|紙」?による入札(?:書等?の提出|を認める)"
+)
+_BRING_OR_POST = r"(?:直接)?持参(?:\([^)]*\))?(?:又は|または|もしくは|若しくは|、)\s*郵(?:送|便)|郵(?:送|便)(?:又は|または|もしくは|若しくは|、)\s*(?:直接)?(?:持参|持込)"  # fmt: skip
+_P_CUE = re.compile(rf"直接持参する方法|持参の場合|{_BRING_OR_POST}")
+_M_CUE = re.compile(rf"郵送による|郵送の場合|郵便により|郵便\(|郵送\(|{_BRING_OR_POST}")  # fmt: skip
 _M_NOT = re.compile(r"交付|返信用|郵便番号")
 _REFUSED = re.compile(r"受け付けない|認めない|認められない")
 _EMAIL = re.compile(
@@ -453,7 +491,13 @@ def submission_modes(ss: list[Sentence]) -> Hit | None:
         if _REFUSED.search(t) and re.search(r"郵送|郵便", t):
             refused.append(s)
             continue
-        if _E_CUE.search(t) and _E_VERB.search(t) and not _E_NOT.search(t):
+        e_contract_only = "電子契約" in t and "応札" not in t
+        if (
+            _E_CUE.search(t)
+            and _E_VERB.search(t)
+            and not _E_NOT.search(t)
+            and not e_contract_only
+        ):
             found["electronic"].append(s)
         if (_P_CUE.search(t) or _PAPER.search(t)) and not re.search(
             r"を除き|を除く", t
@@ -679,6 +723,9 @@ _CASE_NO = re.compile(
     r"^[0-9０-９]{2}-[0-9０-９]{3,}"
 )  # a portal case number in front of the name: where the name ends is unclear
 _NUMBERED = re.compile(r"^[(（]?[0-9一二三四五六七八九十]{1,2}[)）.．、]")
+_LEADER = re.compile(
+    r"[.．…‥・]{4,}"
+)  # a table-of-contents line: label, leader dots, page number
 
 
 # Table column labels that can follow an empty 件名 cell (a list page: 件名 / 契約種別 / 開札日 ...).
@@ -701,6 +748,7 @@ def _title_ok(v: str) -> bool:
     return (
         len(v) >= 4
         and not _NUMBERED.match(v)
+        and not _LEADER.search(v)
         and not _CASE_NO.match(v)
         and not re.fullmatch(_TITLE_LABEL, v)
         and not _COLUMN_RUN.fullmatch(v)
@@ -713,13 +761,19 @@ def _title_ok(v: str) -> bool:
 _SPEC_TITLE_LABEL = rf"(?:{_TITLE_LABEL}|業務の名称(?![及並又等のは、・]))"
 
 
+# P-046 (D-149): a national notice's `１　競争入札に付する事項` heading alone on its line, then the
+# name with no label of its own (人事院, 財務省 on the main train documents). A numbered next line
+# (（１）件名 …) is not a name; that line answers through its own label.
+_BODY_TITLE_HEAD = r"競争入札に付する事項$"
+
+
 def title(ss: list[Sentence], label: str = _TITLE_LABEL) -> Hit | None:
     """The text after a title label (same line, or the next sentence when the label stands
     alone). Every label in the document must give the same text (spaces ignored); two
     different titles, such as a cover sheet and the notice itself, answer nothing."""
     hits: list[Hit] = []
     by = {s.id: s for s in ss}
-    for norm_v, orig_v, ids in headed(ss, label):
+    for norm_v, orig_v, ids in [*headed(ss, label), *headed(ss, _BODY_TITLE_HEAD)]:
         if "及び数量" in by[ids[0]].text_norm and (m := _QTY.search(orig_v)):
             orig_v, norm_v = orig_v[: m.start()], _QTY.sub("", norm_v)
         if m := _DEFINED.search(orig_v):
@@ -733,7 +787,12 @@ def title(ss: list[Sentence], label: str = _TITLE_LABEL) -> Hit | None:
 
 _ORG_END = r"(?:省|庁|府|院|委員会|県|都|道|市|区|町|村|機構)"
 _ORG_LINE = re.compile(rf"\S{{2,20}}{_ORG_END}")
-_ORG_PREFIX = re.compile(r"[^\s\u3000（(、。]{1,14}?(?:省|庁|府)")
+_ORG_PREFIX = re.compile(
+    r"[^\s\u3000（(、。]{1,14}?(?:省|庁|府|院|委員会)"
+)  # 院, 委員会: P-046 (人事院, 公正取引委員会)
+_ADDRESSED = re.compile(
+    r"(?:殿|宛|様)$"
+)  # a form addressed to the officer, not the signature
 
 
 def issuer_org(ss: list[Sentence]) -> Hit | None:
@@ -756,7 +815,7 @@ def issuer_org(ss: list[Sentence]) -> Hit | None:
             q, ids = Joined([s]).cut(off, off + len(m["body"]))
             hits.append(({}, q.strip(), ids))
     for i, s in enumerate(ss[:-1]):
-        if re.fullmatch(OFFICER.pattern, s.text_norm.strip()) and (m := _ORG_PREFIX.match(ss[i + 1].text_norm.strip())):  # fmt: skip
+        if re.fullmatch(OFFICER.pattern, s.text_norm.strip()) and not _ADDRESSED.search(ss[i + 1].text_norm.strip()) and (m := _ORG_PREFIX.match(ss[i + 1].text_norm.strip())):  # fmt: skip
             nxt = ss[i + 1]
             off = len(nxt.text_norm) - len(nxt.text_norm.lstrip())
             q, ids = Joined([nxt]).cut(off + m.start(), off + m.end())
@@ -780,19 +839,38 @@ _DEPT_LINE = re.compile(
 
 
 # A spec that names its client in the opening sentence: 本仕様書は、旭川市が受託事業者 ... / 旭川市(以下「甲」という。)が整備する.
-_SPEC_CLIENT = re.compile(
-    rf"本仕様書は[、,]\s*(?P<org>北海道|東京都|(?:大阪|京都)府|{_NOT_NAME}{{1,4}}?県|{_NOT_NAME}{{1,5}}?市)(?=が|[(（]以下)"
+# P-046 (D-149), main train documents: この要領は、郡山市が (郡山市), and a sentence that opens with the
+# body and its defined short name, 八王子市（以下「本市」という。） (八王子市); 10 of 10 agree with the labels.
+_LOCAL_BODY = (
+    rf"北海道|東京都|(?:大阪|京都)府|{_NOT_NAME}{{1,4}}?県|{_NOT_NAME}{{1,5}}?市"
 )
+_SPEC_CLIENT = re.compile(
+    rf"(?:(?:本仕様書|この要領|本要領)は[、,]\s*(?P<org>{_LOCAL_BODY})(?=が|[(（]以下)|(?P<org2>{_LOCAL_BODY})[(（]以下[「『])"
+)
+# P-046 (D-149): a bid instruction or spec cover whose page 1 has a line that is the body's name
+# alone (デジタル庁, 郡山市; 12 documents). A city's board (郡山市教育委員会) is the city.
+_COVER_ORG = re.compile(
+    rf"(?P<org>{_LOCAL_BODY})(?:{_NOT_NAME}{{1,8}}委員会)?|(?P<org2>{_NOT_NAME}{{1,10}}?(?:省|庁|府|院|委員会))"
+)
+
+
+def _org_at(s: Sentence, m: re.Match[str]) -> Hit:
+    """The org group (org, or org2 when org did not take part) of a match on the stripped text."""
+    g = "org" if m["org"] else "org2"
+    t = s.text_norm
+    off = len(t) - len(t.lstrip()) + m.start(g)
+    q, ids = Joined([s]).cut(off, off + len(m[g]))
+    return {}, q.strip(), ids
 
 
 def _dept_org(ss: list[Sentence]) -> list[Hit]:
     hits: list[Hit] = []
     for s in ss:
         if m := _SPEC_CLIENT.match(s.text_norm.strip()):
-            t = s.text_norm
-            off = len(t) - len(t.lstrip()) + m.start("org")
-            q, ids = Joined([s]).cut(off, off + len(m["org"]))
-            hits.append(({}, q.strip(), ids))
+            hits.append(_org_at(s, m))
+    for s in [s for s in ss if s.page == 1][:SIGN_ZONE]:
+        if m := _COVER_ORG.fullmatch(s.text_norm.strip()):
+            hits.append(_org_at(s, m))
     for i, s in enumerate(ss):
         if not _DEPT_HEAD.match(s.text_norm.strip()):
             continue
@@ -817,9 +895,13 @@ def _dept_org(ss: list[Sentence]) -> list[Hit]:
 # one sentence 28e4e612, separate lines 9cb7e0fb, org and unit split by spaces 72340455, two
 # offices with a contract one 7bddb428, two offices with none c8448fb9.
 
-_CONTACT_CUE = re.compile(r"(?:問い?合わ?せ先?|連\s*絡\s*先)(?=\s|$|[:：等])")
+# P-046 (D-149): 担当部局 / 担当部署 heads the office block too (郡山市, こども家庭庁, 八王子市 on
+# the main train documents), and a heading may be numbered 第４.
+_CONTACT_CUE = re.compile(
+    r"(?:問い?合わ?せ先?|連\s*絡\s*先|担当部[局署])(?=\s|$|[:：等])"
+)
 _CONTACT_HEAD = re.compile(
-    rf"^[\s(（]*(?:[0-9]{{1,2}}[)）.．、]?\s*)?[^。0-9〒:：]{{0,60}}?{_CONTACT_CUE.pattern}"
+    rf"^[\s(（]*(?:第?[0-9]{{1,2}}[)）.．、]?\s*)?[^。0-9〒:：]{{0,60}}?{_CONTACT_CUE.pattern}"
 )
 _ITEM_START = re.compile(
     r"^\s*(?:[(（][0-9]{1,2}[)）]|[0-9]{1,2}\s*[.．、]|[0-9]{1,2}\s)"
