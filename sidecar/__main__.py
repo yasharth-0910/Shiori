@@ -29,6 +29,7 @@ from sidecar.server import (
     create_app,
     emit_answer,
     emit_event,
+    note_reason,
     report,
 )
 
@@ -49,6 +50,8 @@ def extract_with_progress(client: llm.Client, doc_type: str, ss) -> dict:
     ja = [s for s in ss if s.language == "ja"]
     read: list[str] = []  # fields announced, in order
     answered: set[str] = set()
+    stats: list[llm.CallStat] = []
+    why = lambda f: next((s.outcome for s in stats if s.field == f), None)  # noqa: E731  why a call gave nothing (P-052)
 
     def settle() -> (
         None
@@ -56,7 +59,7 @@ def extract_with_progress(client: llm.Client, doc_type: str, ss) -> dict:
         for f in read:
             if f not in answered:
                 answered.add(f)
-                emit_event("none", field=f)
+                emit_event("none", field=f, reason=why(f))
 
     def got(x) -> None:
         answered.add(x.field)
@@ -79,14 +82,43 @@ def extract_with_progress(client: llm.Client, doc_type: str, ss) -> dict:
                 )  # fmt: skip
         return client.complete(system, user, schema, max_out)
 
-    out = llm.extract_lists(doc_type, ss, complete, on_field=got)
+    out = llm.extract_lists(doc_type, ss, complete, stats, on_field=got)
     settle()
+    for (
+        f
+    ) in fields:  # an empty answer keeps its reason: a failed call is not "not found"
+        if f not in out and (r := why(f)):
+            note_reason(f, r)
     # Scalar fields the rules left not found: one more grouped call (D-95). Answers only fill gaps.
     if not os.environ.get("SHIORI_NO_SCALARS"):  # dev switch, for before/after checks
         have = set(rules.extract(doc_type, ss))
         report("Other fields")
-        out |= llm.extract_scalars(doc_type, ss, complete, have, on_field=got)
+        out |= llm.extract_scalars(doc_type, ss, complete, have, stats, on_field=got)
+        for st in stats:
+            if st.field == "scalars" and st.outcome in llm.UNFINISHED:
+                for f in st.asked:
+                    if f not in out:
+                        note_reason(f, st.outcome)
     return out
+
+
+def redo_one(client: llm.Client, field: str, doc_type: str, ss, have: set[str]):
+    """One model call again, for the app's Retry (P-052): a list field's own call, or the grouped scalar call
+    for a scalar field. Returns (fields the call covered, its answers, why the others have none)."""
+    stats: list[llm.CallStat] = []
+    if field in llm.LIST_FIELDS:
+        got = llm.extract_lists(doc_type, ss, client.complete, stats, only=[field])
+        why = {s.field: s.outcome for s in stats if s.outcome and s.field not in got}
+        return [field], got, why
+    got = llm.extract_scalars(doc_type, ss, client.complete, have, stats)
+    st = stats[0] if stats else None
+    asked = st.asked if st else [field]
+    why = (
+        {f: st.outcome for f in asked if f not in got}
+        if st and st.outcome in llm.UNFINISHED
+        else {}
+    )
+    return asked, got, why
 
 
 def main() -> None:
@@ -95,7 +127,7 @@ def main() -> None:
         "--llama-url", help="llama-server on 127.0.0.1, e.g. http://127.0.0.1:8792"
     )
     a = ap.parse_args()
-    lists = translator = abort = None
+    lists = translator = abort = redo = None
     if a.llama_url:
         u = urlparse(a.llama_url)
         if u.scheme != "http" or u.hostname != HOST or u.port is None:
@@ -104,6 +136,7 @@ def main() -> None:
         client = llm.Client(u.port, api_key=os.environ.get("SHIORI_LLAMA_KEY") or None)
         abort = client.abort
         lists = lambda doc_type, ss: extract_with_progress(client, doc_type, ss)  # noqa: E731
+        redo = lambda *args: redo_one(client, *args)  # noqa: E731
         translator = lambda text, abbrs, names: tr.translate(client, text, abbrs, names)  # noqa: E731
     logging.basicConfig(
         level=logging.INFO, stream=sys.stderr, format="%(asctime)s %(message)s"
@@ -113,7 +146,7 @@ def main() -> None:
     print(json.dumps({"port": sock.getsockname()[1], "token": token}), flush=True)
     server = uvicorn.Server(
         uvicorn.Config(
-            create_app(token, lists, translator=translator, abort=abort),
+            create_app(token, lists, translator=translator, abort=abort, redo=redo),
             log_level="warning",
             access_log=False,
         )

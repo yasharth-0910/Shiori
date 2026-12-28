@@ -1122,3 +1122,37 @@ def test_a_full_list_window_and_the_answer_cap_fit_the_app_context() -> None:
     for fld in llm.LIST_FIELDS:
         need = est_tokens(llm.SYSTEM) + est_tokens(llm.prompt(fld, cut)) + llm.MAX_OUT
         assert need <= ctx, (fld, need)
+
+
+# --- why a call gave nothing (P-052) ---------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("answer", "outcome"),
+    [
+        (TimeoutError(), "timeout"),
+        (llm.Truncated("cap"), "truncated"),
+        (OSError("down"), "request_failed"),
+        (ValueError("not json"), "request_failed"),
+        ("{}", "completed_empty"),
+        (json.dumps({"items": [{**ITEM, "citations": ["h_nope"]}]}, ensure_ascii=False), "all_rejected"),
+        (GOOD, None),
+    ],
+)  # fmt: skip
+def test_the_reason_for_an_empty_list_answer_is_kept(
+    answer: object, outcome: str | None
+) -> None:
+    stats: list[llm.CallStat] = []
+    llm.extract_lists("notice", ONLY_ELIGIBILITY, answers(*[answer] * 4), stats)
+    assert stats[0].outcome == outcome
+
+
+def test_only_asks_the_named_field() -> None:
+    asked: list[str] = []
+
+    def spy(system: str, user: str, *a: object) -> str:
+        asked.append(user.split("Field: ")[1].split("\n")[0])
+        return GOOD
+
+    out = llm.extract_lists("notice", ONLY_ELIGIBILITY, spy, only=["eligibility"])
+    assert set(asked) == {"eligibility"} and "eligibility" in out

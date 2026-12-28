@@ -66,6 +66,14 @@ DOC_TYPES = {t for s in SPECS for t in s.applies_to}
 # (doc_type, Japanese sentences) -> {field: Extracted}. `rules.extract` and, when a
 # llama-server is given, `llm.extract_lists` bound to its client.
 Extractor = Callable[[str, list[Sentence]], dict[str, Extracted]]
+# One model call again (P-052): (field, doc_type, Japanese sentences, fields already answered)
+#   -> (fields the call covered, what it answered, why the others have no answer).
+Redo = Callable[
+    [str, str, list[Sentence], set[str]],
+    tuple[list[str], dict[str, Extracted], dict[str, str]],
+]
+# The reasons that mean the model did not finish, so a Retry makes sense (the same words as llm.UNFINISHED).
+UNFINISHED = ("timeout", "truncated", "request_failed")
 
 
 # --- the response, matching app/src/types.ts ------------------------------------------------
@@ -116,6 +124,12 @@ class Field(BaseModel):
     items: list[Item]
     citations: list[str]
     checks: list[Check]
+    # Why an absent field is absent, when the call said (P-052): timeout, truncated, request_failed (the model did not
+    # finish: the app says "Couldn't finish checking"), all_rejected or completed_empty (not found). Unset when unknown.
+    absent_reason: str | None = None
+    # "model" on a list answer the local model wrote (P-052): the app shows Needs review until the user confirms it.
+    # Unset on rules answers and on results saved before this existed.
+    source: Literal["model"] | None = None
 
 
 class Fields(BaseModel):
@@ -136,6 +150,10 @@ class TranslateRequest(BaseModel):
 
 # (sentence, the document's abbreviations, person names to keep) -> English and its checks
 Translator = Callable[[str, dict[str, str], list[str]], Translation]
+
+
+class RetryRequest(BaseModel):
+    field: str  # the field whose model call is asked again
 
 
 class NewDocument(BaseModel):
@@ -171,6 +189,8 @@ def build_fields(
     sentences: list[Sentence],
     found: dict[str, Extracted],
     html_text: str | None = None,
+    reasons: dict[str, str] | None = None,
+    model_written: set[str] | None = None,
 ) -> Fields:
     """One entry per v1 field: found and checked, or absent ("not found"). Checks are
     computed here, once, and stored; the app never recomputes them."""
@@ -180,8 +200,11 @@ def build_fields(
     for fid in FIELD_IDS:
         x = found.get(fid)
         if x is None:
+            why: dict = (
+                {"absent_reason": reasons[fid]} if reasons and fid in reasons else {}
+            )
             out.append(Field(field=fid, status="absent", value_en=None, value_ja=None, normalized=None,
-                             items=[], citations=[], checks=[], ))  # fmt: skip
+                             items=[], citations=[], checks=[], **why))  # fmt: skip
             continue
         x = _prepared(fid, x)
         items = [_item(i) for i in ((x.normalized or {}).get("items") or [])] if x.status == "present" else []  # fmt: skip
@@ -196,6 +219,7 @@ def build_fields(
         out.append(Field(
             field=fid, status=cast(Status, x.status), value_en=None, value_ja=x.value_ja,
             normalized=x.normalized if x.status == "present" else None, items=items, citations=x.citations, checks=checks,
+            **({"source": "model"} if model_written and fid in model_written else {}),  # type: ignore[arg-type]
         ))  # fmt: skip
     sents = {
         i: SentenceOut(
@@ -287,6 +311,12 @@ class Job:
     sentences: int | None = None  # Japanese sentences after segmentation
     answered: int = 0  # fields with an answer so far
     detect: bool = False  # doc_type is a default until the first page is read (D-92)
+    # What a later Retry needs (P-052): why fields are absent, which answers the model wrote, what was found, and how
+    # to build the result again. Memory only.
+    reasons: dict[str, str] = field(default_factory=dict)
+    model_written: set[str] = field(default_factory=set)
+    found: dict[str, Extracted] = field(default_factory=dict)
+    build: Callable[[], Fields] | None = None
 
     def go(self, stage: str) -> None:
         now = time.monotonic()
@@ -326,6 +356,12 @@ def emit_event(kind: str, **data: object) -> None:
     """Add an event to the running job's live stream. Called by an extractor wrapper."""
     if _running is not None:
         _running.emit(kind, **data)
+
+
+def note_reason(fld: str, reason: str) -> None:
+    """Keep why the running job's field has no answer (P-052). Called by the model wrapper."""
+    if _running is not None:
+        _running.reasons[fld] = reason
 
 
 def check_cancel() -> None:
@@ -462,20 +498,28 @@ class Worker:
             job.go(stage)
             got = extract(job.doc_type, sents)
             found |= got
+            if stage == "extract":  # the model stage: a list answer here is the model's
+                job.model_written |= {
+                    f for f, x in got.items() if (x.normalized or {}).get("items")
+                }
             job.answered = len(found)
             for fid in FIELD_IDS:  # one card per field, in field order; those the model wrapper sent already are skipped
                 if fid in got:
                     emit_answer(got[fid])
         job.check_cancel()
         job.go("verify")
-        job.result = build_fields(
+        job.found = found
+        job.build = lambda: build_fields(
             job.doc_id,
             doc.filename,
             job.doc_type,
             sents,
-            found,
+            job.found,
             doc.text if html else None,
+            job.reasons,
+            job.model_written,
         )
+        job.result = job.build()
         log.info("verified doc=%s fields=%d", job.doc_id[:8], len(found))
         off = found.get(
             "contracting_officer"
@@ -658,6 +702,7 @@ def create_app(
     base: Extractor = rules.extract,
     translator: Translator | None = None,
     abort: Callable[[], None] | None = None,
+    redo: Redo | None = None,
 ) -> FastAPI:
     """`base` answers what rules can (stage retrieve); `lists`, when given, is the model
     extractor for the list fields (stage extract); `translator` is the sentence translator
@@ -753,6 +798,40 @@ def create_app(
         j = job_of(doc_id)
         if j.result is None:
             raise HTTPException(409, f"not ready: {j.stage}")
+        return j.result
+
+    @app.post(
+        "/documents/{doc_id}/retry",
+        response_model=Fields,
+        response_model_exclude_unset=True,
+    )
+    def retry(doc_id: str, body: RetryRequest) -> Fields:
+        """Ask the model call of one field again (P-052), only when it did not finish (timeout, truncated, request
+        failed). Waits for the answer, then returns the new result like /fields. 503 without a model, 409 while
+        a document is being processed, 400 when that field's call did finish."""
+        j = job_of(doc_id)
+        if redo is None:
+            raise HTTPException(503, "no model")
+        if j.build is None or j.stage != "done":
+            raise HTTPException(409, f"not ready: {j.stage}")
+        if j.reasons.get(body.field) not in UNFINISHED:
+            raise HTTPException(400, "nothing to retry")
+        if worker.outstanding:
+            raise HTTPException(409, "busy")
+        with worker.model_lock:
+            ss = [s for s in j.ja.values()]
+            covered, got, why = redo(body.field, j.doc_type, ss, set(j.found))
+        for f in covered:
+            j.reasons.pop(f, None)
+        j.reasons |= why
+        j.found |= got
+        j.model_written |= {
+            f for f, x in got.items() if (x.normalized or {}).get("items")
+        }
+        j.result = j.build()
+        log.info(
+            "retry_done doc=%s field=%s answered=%d", j.doc_id[:8], body.field, len(got)
+        )
         return j.result
 
     @app.post("/documents/{doc_id}/translate")

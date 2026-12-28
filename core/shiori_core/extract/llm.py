@@ -26,7 +26,7 @@ import socket
 import time
 import urllib.error
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from dataclasses import field as dc_field
 
@@ -322,6 +322,11 @@ class CallStat:
     kept: int = 0
     dropped: dict[str, int] = dc_field(default_factory=dict)  # reason -> items
     call_failed: str | None = None  # error type, never a message
+    # Why the call gave no answer (P-052): timeout, truncated, request_failed, all_rejected or completed_empty; None when it answered.
+    outcome: str | None = None
+    asked: list[str] = dc_field(
+        default_factory=list
+    )  # the scalar call: the fields it asked for
     retries: int = 0
     recovered: int = 0  # deadline items whose date was read from the cited sentence
     polarity_set: int = 0  # eligibility items whose polarity was set by the guide rule
@@ -718,6 +723,17 @@ VOTE_SEEDS = (1, 2, 3)
 VOTE_TEMPERATURE = 0.7
 
 
+# Outcomes of a call that gave nothing (P-052). The first three mean the model did not finish: the field is not "not found".
+UNFINISHED = ("timeout", "truncated", "request_failed")
+
+
+def failure_outcome(e: BaseException) -> str:
+    """timeout (the request ran past TIMEOUT), truncated (cut at the token cap), else request_failed."""
+    if isinstance(e, Truncated):
+        return "truncated"
+    return "timeout" if isinstance(e, TimeoutError) else "request_failed"
+
+
 def _ask(fld: str, sent: list[Sentence], complete: Complete, stat: CallStat, electronic: bool, extra: dict | None = None) -> list[dict]:  # fmt: skip
     """One list call with one retry; the items that pass the checks, [] when none or the call failed."""
     think = bool(os.environ.get(THINK))
@@ -733,12 +749,15 @@ def _ask(fld: str, sent: list[Sentence], complete: Complete, stat: CallStat, ele
         try:
             raw = ask(SYSTEM, prompt(fld, sent), schema_for(fld), MAX_OUT + THINK_BUDGET * think)  # fmt: skip
             items = read_items(fld, raw, {s.id: s for s in sent}, stat, electronic)
-            stat.call_failed = None
+            stat.call_failed = stat.outcome = None
             break
         except (OSError, ValueError, KeyError, TypeError) as e:
             stat.call_failed = type(e).__name__
+            stat.outcome = failure_outcome(e)
             if isinstance(e, Truncated):  # same request, same cut: no use asking again
                 break
+    if stat.outcome is None and not items:
+        stat.outcome = "all_rejected" if stat.proposed else "completed_empty"
     return items
 
 
@@ -771,8 +790,11 @@ def _vote(fld: str, sent: list[Sentence], complete: Complete, stat: CallStat, el
         for k, v in one.dropped.items():
             stat.dropped[k] = stat.dropped.get(k, 0) + v
         stat.trace += [(p, "vote" if v == "kept" and id(p) not in chosen else v) for p, v in one.trace]  # fmt: skip
-    failed = [one.call_failed for one, _ in runs if one.call_failed]
-    stat.call_failed = failed[0] if len(failed) == len(runs) else None
+    failed = [one for one, _ in runs if one.call_failed]
+    stat.call_failed = failed[0].call_failed if len(failed) == len(runs) else None
+    stat.outcome = failed[0].outcome if len(failed) == len(runs) else None
+    if stat.outcome is None and not out:
+        stat.outcome = "all_rejected" if stat.proposed else "completed_empty"
     stat.dropped["vote"] = sum(len(items) for _, items in runs) - len(out)
     stat.kept = len(out)
     return out
@@ -784,18 +806,22 @@ def extract_lists(
     complete: Complete,
     stats: list[CallStat] | None = None,
     on_field: Callable[[Extracted], None] | None = None,
+    only: Iterable[str] | None = None,
 ) -> dict[str, Extracted]:
     """The list fields the model found and the checks kept. A field with no retrieved
-    sentence makes no call; a failed call or an answer with nothing left is not found.
-    `on_field`, when given, is called with each answer as soon as its field is done (a progress
-    hook for the app; it changes nothing)."""
+    sentence makes no call; a failed call or an answer with nothing left is not found
+    (`CallStat.outcome` says which, P-052). `on_field`, when given, is called with each answer as
+    soon as its field is done (a progress hook for the app; it changes nothing). `only` limits the
+    calls to those fields (the app's Retry of one call)."""
     ss = [s for s in sentences if s.language == "ja"]
     by_id = {s.id: s for s in ss}
     out: dict[str, Extracted] = {}
     modes = submission_modes(ss)
     electronic = modes is not None and modes[0]["modes"] == ["electronic"]
     for fld in LIST_FIELDS:
-        if doc_type not in BY_ID[fld].applies_to:
+        if doc_type not in BY_ID[fld].applies_to or (
+            only is not None and fld not in only
+        ):
             continue
         sent = retrieve(fld, ss)
         stat = CallStat(fld, sentences_sent=len(sent), retrieved=[s.id for s in sent])
@@ -978,7 +1004,12 @@ def extract_scalars(
     if not sent:
         return {}
     by_id = {s.id: s for s in sent}
-    stat = CallStat("scalars", sentences_sent=len(sent), retrieved=[s.id for s in sent])
+    stat = CallStat(
+        "scalars",
+        sentences_sent=len(sent),
+        retrieved=[s.id for s in sent],
+        asked=fields,
+    )
     if stats is not None:
         stats.append(stat)
     t0 = time.monotonic()
@@ -994,10 +1025,11 @@ def extract_scalars(
                     SCALAR_MAX_OUT,
                 )
             )
-            stat.call_failed = None
+            stat.call_failed = stat.outcome = None
             break
         except (OSError, ValueError, KeyError, TypeError) as e:
             stat.call_failed = type(e).__name__
+            stat.outcome = failure_outcome(e)
             if isinstance(e, Truncated):
                 break
     stat.seconds = time.monotonic() - t0

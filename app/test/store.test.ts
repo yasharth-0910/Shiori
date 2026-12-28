@@ -807,3 +807,39 @@ test("W08: cleanup continues past a bad folder, then throws", (t) => {
   assert.ok(!fs.existsSync(path.join(s.root, "docs", s.stuck, "record.enc.tmp")));
   assert.ok(!fs.existsSync(path.join(s.root, "master.key.tmp")));
 });
+
+// ---- P-052: the user's confirms are kept beside the result ----
+
+test("confirms are saved beside the result, which stays as it was; bad keys are dropped", (t) => {
+  const s = setup(t);
+  const r = result(s.id, "model-a");
+  s.store().save(r, s.source, "0.1.2", ["eligibility", "deadlines:d1", "../x", "Eligibility", "deadlines:dx"]);
+  const doc = s.store().read(s.id)!;
+  assert.deepEqual(doc.confirmed, { "model-a": ["eligibility", "deadlines:d1"] });
+  assert.deepEqual(doc.results["model-a"]!.result.fields, r.fields); // the original answer is untouched
+  assert.equal("confirmed" in doc.results["model-a"]!.result, false);
+});
+
+test("addConfirmed adds to what is there, never creates a document or a model result, writes only on change", (t) => {
+  const s = setup(t);
+  s.store().save(result(s.id), s.source, "0.1.2");
+  assert.equal(s.store().read(s.id)!.confirmed, undefined); // an older record shape
+  assert.equal(s.store().addConfirmed(s.id, "model-a", ["eligibility"]), true);
+  assert.equal(s.store().addConfirmed(s.id, "model-a", ["deadlines:d0", "eligibility", "nope!"]), true);
+  assert.deepEqual(s.store().read(s.id)!.confirmed, { "model-a": ["eligibility", "deadlines:d0"] });
+  const before = tree(s.base);
+  assert.equal(s.store().addConfirmed(s.id, "model-a", ["eligibility"]), true);
+  assert.deepEqual(tree(s.base), before);
+  assert.equal(s.store().addConfirmed("0".repeat(64), "model-a", ["eligibility"]), false);
+  assert.equal(s.store().addConfirmed(s.id, "model-b", ["eligibility"]), false);
+  assert.deepEqual(tree(s.base), before);
+});
+
+test("saving a result again takes the caller's confirms as the whole list", (t) => {
+  const s = setup(t);
+  s.store().save(result(s.id), s.source, "0.1.2", ["eligibility", "deadlines"]);
+  s.store().save(result(s.id), s.source, "0.1.3", ["eligibility"]);
+  assert.deepEqual(s.store().read(s.id)!.confirmed, { "model-a": ["eligibility"] });
+  s.store().save(result(s.id), s.source, "0.1.4");
+  assert.deepEqual(s.store().read(s.id)!.confirmed, {});
+});

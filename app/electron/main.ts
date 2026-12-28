@@ -1,6 +1,6 @@
 // Main process. Serves the built renderer from a local shiori:// scheme (PDF.js needs
 // fetch, which file:// blocks) and cancels every request that is not shiori://.
-// The renderer gets twenty-three IPC functions (preload.ts); main owns the file picker, the
+// The renderer gets twenty-four IPC functions (preload.ts); main owns the file picker, the
 // sidecar and its token (D-83), the model download (D-100), the optional OCR download (D-145) and the saved documents (D-119, D-121).
 import { app, BrowserWindow, dialog, ipcMain, protocol, safeStorage, session, shell, type IpcMainInvokeEvent } from "electron";
 import * as fs from "node:fs";
@@ -530,9 +530,21 @@ function registerIpc(): void {
     void ocrDl().start(OCR_PACK.id);
   });
   // After OCR was installed: process the same document again. Only a document this session picked and that finished (failed).
-  ipcMain.handle("shiori:retry", (e, id: unknown): boolean => {
+  // With a field it asks that one model call again instead (P-052): true when the sidecar answered, false when there is no
+  // job or model for the document any more (a result opened from the Library). The renderer then reads the new result.
+  ipcMain.handle("shiori:retry", async (e, id: unknown, field?: unknown): Promise<boolean> => {
     own(e);
     const doc = docId(id);
+    if (field !== undefined) {
+      if (typeof field !== "string" || !/^[a-z_]{1,40}$/.test(field)) throw new Error("bad_field");
+      if (!jobs.has(doc) || !backend?.model) return false;
+      try {
+        await sidecar.call("POST", `/documents/${doc}/retry`, { field });
+        return true;
+      } catch {
+        return false;
+      }
+    }
     const file = picked.get(doc);
     const job = jobs.get(doc);
     if (!file || !job?.finished || !backend) return false;
@@ -567,6 +579,11 @@ function registerIpc(): void {
   ipcMain.handle("shiori:delete-all", (e) => {
     own(e);
     return storage.deleteAllDocuments();
+  });
+  // The user's confirms of a list answer or a deadline event (P-052): kept beside the result, which stays as it was.
+  ipcMain.handle("shiori:confirm", (e, id: unknown, modelId: unknown, keys: unknown) => {
+    own(e);
+    return storage.setConfirmed(id, modelId, keys);
   });
 }
 

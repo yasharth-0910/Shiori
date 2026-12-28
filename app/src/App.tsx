@@ -113,6 +113,24 @@ export function App() {
     if (askAfterFinish(infoRef.current)) void askStorage().then((i) => i && setDocs((all) => markFailed(all ?? [], fx, i)));
   }, [askStorage]);
 
+  // The user confirmed something in the open document: the Library row and the open copy carry the confirms, so the Summary,
+  // the due date and the counts use them at once (P-052). The saved answer itself is not touched.
+  const confirmedNow = useCallback((keys: string[]) => {
+    setOpen((o) => {
+      if (!o) return o;
+      const fx = { ...o.fx, confirmed: keys };
+      const d = { ...o, fx, counts: countStates(fx) };
+      setDocs((all) => withFinished(all ?? [], d));
+      return d;
+    });
+  }, []);
+  // A Retry gave a new result for the open document: it replaces the old one in the Library and on the screen (P-052).
+  const retried = useCallback((fx: Fixture) => {
+    const d = { fx, counts: countStates(fx) };
+    setDocs((all) => withFinished(all ?? [], d));
+    setOpen(d);
+  }, []);
+
   // One storage action at a time; whatever happened, the state is read again.
   const act = async (failed: string, op: (api: NonNullable<Window["shiori"]>) => Promise<boolean>) => {
     if (!window.shiori) return;
@@ -228,7 +246,7 @@ export function App() {
           />
         )}
         {docs && !setup && !adding && !open && <Library docs={docs} onOpen={setOpen} onAdd={add} canAdd={!!window.shiori} notes={notes} empty={emptyText(info)} onDelete={(id) => void deleteOne(id)} busy={busy} />}
-        {open && !setup && <Workspace fx={open.fx} counts={open.counts} exporter={exporter} />}
+        {open && !setup && <Workspace fx={open.fx} exporter={exporter} onFixture={retried} onConfirmed={confirmedNow} />}
       </main>
     </div>
   );

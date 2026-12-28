@@ -64,7 +64,7 @@ export function Library({ docs, onOpen, onAdd, canAdd, notes, empty, onDelete, b
   const rows = docs
     .map((d, i) => {
       const tr = english[resultKey(d.fx.doc_id, d.fx.model_id)] ?? null;
-      return { d, i, t: titleOf(d.fx, tr), issuer: issuerOf(d.fx, tr), due: bidDeadline(d.fx, (f) => stateOf(f, d.fx.sentences)) };
+      return { d, i, t: titleOf(d.fx, tr), issuer: issuerOf(d.fx, tr), due: bidDeadline(d.fx, (f) => stateOf(f, d.fx.sentences, new Set(d.fx.confirmed))) };
     })
     .filter((r) => [r.t.shown?.text, r.t.ja, r.issuer.shown?.text, r.issuer.ja].join(" ").toLowerCase().includes(q.trim().toLowerCase()))
     .sort((a, b) =>

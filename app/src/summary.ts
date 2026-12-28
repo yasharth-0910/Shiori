@@ -1,5 +1,5 @@
 import { collapsedLine, itemEn, valueFirst, type En, type Items } from "./fieldview.ts";
-import type { State } from "./status";
+import { eventKey, type State } from "./status.ts";
 import type { Field, Fixture, Item } from "./types";
 
 // Summary lines are fixed templates filled with a Verified field's own stored values (D-77, D-80).
@@ -101,9 +101,11 @@ export function daysLeft(iso: string, today = new Date()): number {
 }
 
 export type Due = { when: string; days: number };
-export function bidDeadline(fx: Fixture, state: (f: Field) => State, today = new Date()): Due | null {
-  const f = fx.fields.find((x) => x.field === "deadlines");
-  if (!f || state(f) !== "verified") return null;
+// A deadline the user confirmed counts too, one event at a time, when the field as a whole is not Source checked (P-052).
+export function bidDeadline(fx: Fixture, state: (f: Field) => State, today = new Date(), confirmed: ReadonlySet<string> = new Set(fx.confirmed)): Due | null {
+  const f0 = fx.fields.find((x) => x.field === "deadlines");
+  const f = f0 && withConfirmedItems(f0, state(f0), confirmed);
+  if (!f) return null;
   const dates = f.items
     .filter((i) => i.kind && BID_KINDS.includes(i.kind) && i.datetime)
     .map((i) => i.datetime as string)
@@ -114,14 +116,23 @@ export function bidDeadline(fx: Fixture, state: (f: Field) => State, today = new
   return pick ? { when: formatWhen(pick) as string, days: daysLeft(pick.slice(0, 10), today) } : null;
 }
 
-export function buildSummary(fx: Fixture, state: (f: Field) => State, tr: Items | null = null): Summary {
+// The field itself when it is Source checked; for deadlines that are not, only the events the user confirmed (null when none).
+function withConfirmedItems(f: Field, st: State, confirmed: ReadonlySet<string>): Field | null {
+  if (st === "verified") return f;
+  if (f.field !== "deadlines" || f.status !== "present") return null;
+  const items = f.items.filter((_, n) => confirmed.has(eventKey(`d${n}`)));
+  return items.length ? { ...f, items } : null;
+}
+
+export function buildSummary(fx: Fixture, state: (f: Field) => State, tr: Items | null = null, confirmed: ReadonlySet<string> = new Set(fx.confirmed)): Summary {
   const lines: Line[] = [];
   const unused: Summary["unused"] = [];
   for (const slot of SLOTS) {
-    const f = fx.fields.find((x) => x.field === slot.field);
-    if (!f) continue;
-    if (state(f) !== "verified") {
-      unused.push({ field: f.field, note: null });
+    const f0 = fx.fields.find((x) => x.field === slot.field);
+    if (!f0) continue;
+    const f = withConfirmedItems(f0, state(f0), confirmed);
+    if (!f) {
+      unused.push({ field: f0.field, note: null });
       continue;
     }
     // One entry per item for list fields; otherwise one entry from the field's own value.

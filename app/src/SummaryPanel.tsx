@@ -6,13 +6,13 @@ import { buildSummary } from "./summary";
 import { enLine } from "./translate";
 import type { Fixture } from "./types";
 
-// Lines are templates over Verified fields only; each ends with a page chip that opens the cited sentence.
-export function SummaryPanel({ fx, tr, onCite }: { fx: Fixture; tr: Items | null; onCite: (sid: string) => void }) {
-  const { lines, unused } = buildSummary(fx, (f) => stateOf(f, fx.sentences), tr);
+// Lines are templates over Source checked fields only; each ends with a page chip that opens the cited sentence.
+export function SummaryPanel({ fx, tr, onCite, confirmed }: { fx: Fixture; tr: Items | null; onCite: (sid: string) => void; confirmed: ReadonlySet<string> }) {
+  const { lines, unused } = buildSummary(fx, (f) => stateOf(f, fx.sentences, confirmed), tr);
   const byId = new Map(fx.fields.map((f) => [f.field, f]));
   return (
     <div className="list">
-      {lines.length === 0 && <p className="empty">No verified fields to summarize yet.</p>}
+      {lines.length === 0 && <p className="empty">No source-checked fields to summarize yet.</p>}
       <ul className="sumlines">
         {lines.map((l) => (
           <li key={l.key}>

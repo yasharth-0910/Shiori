@@ -63,7 +63,7 @@ function EventCard({ e, live }: { e: ProcEvent; live: string | null }) {
       <li className="ev none" data-field={e.field}>
         <div className="evhead">
           <b>{label(e.field)}</b>
-          <span className="evbadge none">No answer found</span>
+          <span className="evbadge none">{e.reason === "timeout" || e.reason === "truncated" || e.reason === "request_failed" ? "Couldn't finish" : "No answer found"}</span>
         </div>
       </li>
     );

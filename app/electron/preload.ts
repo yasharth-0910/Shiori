@@ -1,4 +1,4 @@
-// The whole bridge between the renderer and the main process: twenty-three functions (D-83, D-85, D-90, D-98, D-99, D-100, D-115, D-121, D-145).
+// The whole bridge between the renderer and the main process: twenty-four functions (D-83, D-85, D-90, D-98, D-99, D-100, D-115, D-121, D-145).
 // None takes a path (scanModels takes only the word computer or folder), a URL or a token (download takes a registry id; downloadOcr takes nothing). The renderer asks; main picks the file, talks to
 // the sidecar and answers. Sandboxed preload: only "electron" may be required here.
 import { contextBridge, ipcRenderer } from "electron";
@@ -26,5 +26,6 @@ contextBridge.exposeInMainWorld("shiori", {
   deleteAllDocuments: () => ipcRenderer.invoke("shiori:delete-all"),
   ocrStatus: () => ipcRenderer.invoke("shiori:ocr"),
   downloadOcr: () => ipcRenderer.invoke("shiori:ocr-download"),
-  retryDocument: (docId: string) => ipcRenderer.invoke("shiori:retry", docId),
+  saveConfirmed: (docId: string, modelId: string | null, keys: string[]) => ipcRenderer.invoke("shiori:confirm", docId, modelId, keys),
+  retryDocument: (docId: string, field?: string) => ipcRenderer.invoke("shiori:retry", docId, field),
 });

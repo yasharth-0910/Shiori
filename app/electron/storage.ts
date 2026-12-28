@@ -6,7 +6,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { createKeeper, type SafeStorage } from "./keeper.ts";
 import type { SaveDocuments } from "./settings.ts";
-import { createStore, type Keeper, type Result, StoreError, type Translation } from "./store.ts";
+import { CONFIRM_KEY, createStore, type Keeper, type Result, StoreError, type Translation } from "./store.ts";
 
 // What one save may carry. A result is the fields JSON plus its English; the source is the PDF that gets copied.
 export const MAX_RESULT_BYTES = 20 * 1024 * 1024;
@@ -43,7 +43,14 @@ export type Deps = {
 };
 
 // A finished result of this session, kept in memory until quit so the first Yes can save it.
-type Entry = { result: Result; sourcePath?: string; english: Record<string, Translation>; saved: boolean };
+type Entry = { result: Result; sourcePath?: string; english: Record<string, Translation>; saved: boolean; confirmed: string[] };
+
+// The confirms that still hold for a new result of the same document: a field's confirm (and its deadline events') only
+// when that field's answer is unchanged, so a Retry that rewrites a field asks to be confirmed again (P-052).
+export function keepConfirmed(before: Result, after: Result, keys: string[]): string[] {
+  const same = (id: string) => JSON.stringify(before.fields.find((f) => f.field === id)) === JSON.stringify(after.fields.find((f) => f.field === id));
+  return keys.filter((k) => same(k.split(":")[0]!));
+}
 
 const NO_KEY: Keeper = {
   wrap: () => {
@@ -157,7 +164,7 @@ export function createStorage(d: Deps) {
       return false;
     }
     try {
-      if (use((s) => s.save(e.result, e.sourcePath ?? "", d.appVersion)).state !== "ok") return false;
+      if (use((s) => s.save(e.result, e.sourcePath ?? "", d.appVersion, e.confirmed)).state !== "ok") return false;
     } catch {
       return false; // the store logged the error type; the result still opens in this session
     }
@@ -226,7 +233,9 @@ export function createStorage(d: Deps) {
       const disk = onDisk();
       const r = folderCount() ? use((s) => s.list()) : null;
       if (r?.state !== "ok") return { documents: [], ...disk };
-      const documents = r.value.documents.sort((a, b) => a.added.localeCompare(b.added)).flatMap((doc) => Object.values(doc.results).map((x) => x.result));
+      const documents = r.value.documents
+        .sort((a, b) => a.added.localeCompare(b.added))
+        .flatMap((doc) => Object.entries(doc.results).map(([model, x]) => (doc.confirmed?.[model]?.length ? { ...x.result, confirmed: doc.confirmed[model] } : x.result)));
       return { documents, ...disk };
     },
 
@@ -302,10 +311,31 @@ export function createStorage(d: Deps) {
       const response = { ...raw, pdf: `doc/${docId}.pdf` }; // the sidecar sends the file's name; the renderer gets none
       if (!info || raw.doc_id !== docId || deletions.get(docId) !== before) return { ...response, saved: false };
       const result: Result = { ...response, model_id: info.modelId, doc_type: info.docType };
-      const entry: Entry = { result, sourcePath: info.sourcePath, english: {}, saved: false };
-      session.set(`${docId} ${info.modelId ?? ""}`, entry);
+      const slot = `${docId} ${info.modelId ?? ""}`;
+      const old = session.get(slot); // a Retry reads the result again: its unchanged fields stay confirmed
+      const confirmed = old ? keepConfirmed(old.result, result, old.confirmed) : [];
+      const entry: Entry = { result, sourcePath: info.sourcePath, english: {}, saved: false, confirmed };
+      session.set(slot, entry);
       if (saving()) save(entry);
-      return { ...response, saved: entry.saved };
+      return { ...response, saved: entry.saved, ...(confirmed.length ? { confirmed } : {}) };
+    },
+
+    /** The user's confirms of one result (P-052): field ids and "deadlines:dN" events. Kept with this session's result and,
+     * while the answer is yes, saved beside the stored one. Returns whether they are on disk. The result itself is never edited. */
+    setConfirmed(docId: unknown, modelId: unknown, keys: unknown): boolean {
+      const id = checkId(docId);
+      if (modelId !== undefined && modelId !== null && !(typeof modelId === "string" && MODEL.test(modelId))) throw new Error("bad_model_id");
+      if (!Array.isArray(keys) || keys.length > 100 || !keys.every((k) => typeof k === "string" && CONFIRM_KEY.test(k))) throw new Error("bad_confirm_keys");
+      const entry = session.get(`${id} ${modelId ?? ""}`);
+      if (entry) entry.confirmed = [...new Set([...entry.confirmed, ...(keys as string[])])];
+      if (!saving()) return false;
+      if (entry && !entry.saved) return false;
+      try {
+        const r = use((s) => s.addConfirmed(id, modelId ?? null, keys as string[]));
+        return r.state === "ok" && r.value;
+      } catch {
+        return false; // the store logged the error type; the confirm still holds in this session
+      }
     },
 
     /** The job's own model goes to the sidecar; any other saved result is answered from the store. `modelId` left out

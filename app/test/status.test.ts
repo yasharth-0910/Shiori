@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { OCR_NOTE, readByOcr } from "../src/ocrinfo.ts";
-import { docTypeText, stateOf, unusualSection } from "../src/status.ts";
+import { countStates } from "../src/fields.ts";
+import { docTypeText, eventKey, isModelWritten, noteOf, STATE_TEXT, STATE_TIP, stateOf, unusualSection } from "../src/status.ts";
 
 const sentences = { p1_s5: { page: 1, text_orig: "x", section_path: [], section_titles: [], boxes: [] } };
 const field = (over: object) => ({
@@ -138,4 +139,65 @@ test("docTypeText gives plain words for the three detected types and passes an u
   assert.equal(docTypeText("bid_instructions"), "Bid instructions");
   assert.equal(docTypeText("spec"), "Specification");
   assert.equal(docTypeText("tender_page"), "tender_page");
+});
+
+// ---- P-052 ----
+
+test("P-052: the screen says Source checked; the internal state name stays verified", () => {
+  assert.equal(stateOf(field({}), sentences), "verified");
+  assert.equal(STATE_TEXT.verified, "Source checked");
+  assert.match(STATE_TIP.verified!, /inside the cited sentence/);
+  assert.match(STATE_TIP.verified!, /has not checked the meaning/);
+});
+
+test("P-052: a list item the model wrote opens as Needs review, and is Source checked only after the user confirms it", () => {
+  const f = field({ field: "eligibility", source: "model", items: [{ citations: ["p1_s5"] }] });
+  assert.equal(stateOf(f, sentences), "needs_review");
+  assert.equal(stateOf(f, sentences, new Set()), "needs_review");
+  assert.equal(stateOf(f, sentences, new Set(["deadlines"])), "needs_review"); // another field's confirm does not count
+  assert.equal(stateOf(f, sentences, new Set(["eligibility"])), "verified");
+  // a failed check still blocks it after the confirm
+  const bad = field({ source: "model", checks: [{ name: "value_in_citation", passed: false }] });
+  assert.equal(stateOf(bad, sentences, new Set(["title"])), "needs_review");
+  assert.match(noteOf(f)!, /Not confirmed yet/);
+  assert.match(noteOf(f, new Set(["eligibility"]))!, /You confirmed it/);
+});
+
+test("P-052: rules answers and scalar answers are unchanged", () => {
+  assert.equal(stateOf(field({ source: null }), sentences), "verified"); // title: a scalar field, never marked
+  assert.equal(stateOf(field({}), sentences), "verified");
+  assert.equal(noteOf(field({})), null);
+});
+
+test("P-052: a saved list answer with no source flag is model-written too, so it is Needs review until confirmed", () => {
+  for (const name of ["eligibility", "deadlines", "required_documents"]) {
+    const f = field({ field: name, items: [{ citations: ["p1_s5"] }] }); // no `source`: a result saved before the flag
+    assert.equal(isModelWritten(f), true, name);
+    assert.equal(stateOf(f, sentences), "needs_review", name);
+    assert.equal(stateOf(f, sentences, new Set([name])), "verified", name);
+    assert.match(noteOf(f)!, /Not confirmed yet/);
+  }
+  assert.equal(isModelWritten(field({ field: "title" })), false);
+  assert.equal(isModelWritten(field({ field: "eligibility", source: "model" })), true);
+});
+
+test("P-052: a timeout, a truncated answer and a failed request are Couldn't finish checking; a finished empty call is Not found", () => {
+  const gone = (absent_reason?: string) => field({ status: "absent", citations: [], checks: [], absent_reason });
+  for (const r of ["timeout", "truncated", "request_failed"]) assert.equal(stateOf(gone(r) as never, sentences), "unfinished", r);
+  for (const r of ["completed_empty", "all_rejected", undefined]) assert.equal(stateOf(gone(r) as never, sentences), "not_found", String(r));
+  assert.equal(STATE_TEXT.unfinished, "Couldn't finish checking");
+  assert.equal(noteOf(gone("truncated") as never), "The model's answer was cut off.");
+  assert.equal(noteOf(gone("all_rejected") as never), "The model answered, but every item failed the checks.");
+  assert.equal(noteOf(gone() as never), null);
+});
+
+test("P-052: a result saved before this change still opens: its list answers need a confirm, everything else is as it was", () => {
+  const old = { field: "eligibility", status: "present" as const, value_en: null, value_ja: "x", items: [{ text_ja: "x", text_en: null, citations: ["p1_s5"] }], citations: [], checks: [{ name: "schema_valid", passed: true }] };
+  assert.equal(stateOf(old, sentences), "needs_review");
+  assert.equal(stateOf({ ...old, status: "absent", items: [], checks: [] }, sentences), "not_found");
+  const fx = { doc_id: "d", pdf: "d.pdf", sentences, fields: [old, { ...old, field: "title", items: [] }] };
+  assert.deepEqual(countStates(fx), { verified: 1, needs_review: 1, unfinished: 0, not_found: 0, other_document: 0 });
+  // the confirms saved with the document (fx.confirmed) are what the counts use
+  assert.deepEqual(countStates({ ...fx, confirmed: ["eligibility"] }), { verified: 2, needs_review: 0, unfinished: 0, not_found: 0, other_document: 0 });
+  assert.equal(eventKey("d2"), "deadlines:d2");
 });

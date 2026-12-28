@@ -159,12 +159,18 @@ def test_pdf_through_every_stage_to_fields(tmp_path):
         assert set(fields) == FIXTURE_KEYS
         assert fields["pdf"] == "invented.pdf"  # base name, never the path
         assert [f["field"] for f in fields["fields"]] == list(FIELD_IDS)
-        assert all(set(f) == FIELD_KEYS for f in fields["fields"])
+        assert all(
+            set(f) - {"source", "absent_reason"} == FIELD_KEYS for f in fields["fields"]
+        )
         elig = next(f for f in fields["fields"] if f["field"] == "eligibility")
         assert elig["status"] == "present"
         item = elig["items"][0]
         assert item["polarity"] == "requirement" and item["kind"] == "suspension"
         assert "datetime" not in item  # only when the item has one
+        assert elig["source"] == "model"  # a list answer the model stage wrote (P-052)
+        assert all(
+            "source" not in f for f in fields["fields"] if f["field"] != "eligibility"
+        )
         checks = {c["name"]: c["passed"] for c in elig["checks"]}
         assert checks["schema_valid"] and checks["citations_exist"]
         assert checks["value_in_citation"] and checks["values_roundtrip"]
@@ -1111,3 +1117,154 @@ def test_health_answers_with_the_token_only():
     with Server(create_app(TOKEN)) as srv:
         assert srv.call("GET", "/health") == (200, {"ok": True})
         assert srv.call("GET", "/health", token=None)[0] == 401
+
+
+def test_absent_reason_is_kept_and_retry_asks_one_call_again(tmp_path):
+    """P-052: a failed call keeps its reason in the result; Retry runs only that call and the answer replaces it."""
+    from sidecar.server import note_reason
+
+    pdf = make_pdf(tmp_path / "invented.pdf")
+
+    def timed_out(doc_type, sentences):
+        note_reason("deadlines", "timeout")
+        note_reason("required_documents", "completed_empty")
+        return fake_lists(doc_type, sentences)
+
+    calls: list[str] = []
+
+    def redo(field, doc_type, sentences, have):
+        calls.append(field)
+        s = next(s for s in sentences if "令和８年10月15日" in s.text_orig)
+        item = {
+            "kind": "bid_in_person",
+            "datetime": "2026-10-15T13:30:00+09:00",
+            "relative_text": None,
+            "citations": [s.id],
+        }
+        x = Extracted(
+            field="deadlines",
+            value_ja=s.text_orig,
+            normalized={"items": [item]},
+            citations=[s.id],
+        )
+        return [field], {"deadlines": x}, {}
+
+    def field(fields, name):
+        return next(f for f in fields["fields"] if f["field"] == name)
+
+    with Server(create_app(TOKEN, timed_out, redo=redo)) as srv:
+        doc_id = srv.call("POST", "/documents", {"path": str(pdf)})[1]["doc_id"]
+        wait_for(srv, doc_id, "done")
+        got = srv.call("GET", f"/documents/{doc_id}/fields")[1]
+        assert (
+            field(got, "deadlines")["status"] == "absent"
+            and field(got, "deadlines")["absent_reason"] == "timeout"
+        )
+        assert field(got, "required_documents")["absent_reason"] == "completed_empty"
+        assert "absent_reason" not in field(got, "title")  # no call, no reason
+        # a call that finished is not retried; an unknown reason is not either
+        assert (
+            srv.call(
+                "POST", f"/documents/{doc_id}/retry", {"field": "required_documents"}
+            )[0]
+            == 400
+        )
+        assert calls == []
+        code, new = srv.call(
+            "POST", f"/documents/{doc_id}/retry", {"field": "deadlines"}
+        )
+        assert code == 200 and calls == ["deadlines"]
+        d = field(new, "deadlines")
+        assert (
+            d["status"] == "present"
+            and d["source"] == "model"
+            and "absent_reason" not in d
+        )
+        assert (
+            field(new, "eligibility")["status"] == "present"
+        )  # the other answers stay
+        assert (
+            srv.call("GET", f"/documents/{doc_id}/fields")[1] == new
+        )  # /fields shows the new result too
+        assert (
+            srv.call("POST", f"/documents/{doc_id}/retry", {"field": "deadlines"})[0]
+            == 400
+        )  # nothing left to retry
+
+
+def test_retry_without_a_model_is_503(tmp_path):
+    pdf = make_pdf(tmp_path / "invented.pdf")
+    with Server(create_app(TOKEN)) as srv:
+        doc_id = srv.call("POST", "/documents", {"path": str(pdf)})[1]["doc_id"]
+        wait_for(srv, doc_id, "done")
+        assert (
+            srv.call("POST", f"/documents/{doc_id}/retry", {"field": "deadlines"})[0]
+            == 503
+        )
+
+
+class FakeClient:
+    """A llama client whose requests all fail the same way (or answer the same text)."""
+
+    def __init__(self, error: Exception | None = None, text: str = "{}"):
+        self.error, self.text, self.asked = error, text, []
+
+    def complete(self, system, user, schema, max_out, extra=None):
+        self.asked.append(
+            user.split("Field: ", 1)[1].split("\n", 1)[0]
+            if "Field: " in user
+            else "scalars"
+        )
+        if self.error:
+            raise self.error
+        return self.text
+
+
+def test_a_timeout_and_a_cut_answer_reach_the_result_as_the_reason_not_as_not_found(
+    tmp_path,
+):
+    """P-052 end to end: llm._ask -> extract_with_progress -> job.reasons -> /fields; then Retry asks one call."""
+    from shiori_core.extract import llm
+
+    from sidecar.__main__ import extract_with_progress, redo_one
+
+    pdf = make_pdf(tmp_path / "invented.pdf")
+    for error, reason in (
+        (TimeoutError(), "timeout"),
+        (llm.Truncated("cap"), "truncated"),
+        (OSError("down"), "request_failed"),
+    ):
+        client = FakeClient(error)
+        app = create_app(
+            TOKEN,
+            lambda dt, ss, c=client: extract_with_progress(c, dt, ss),  # type: ignore[arg-type]
+        )
+        with Server(app) as srv:
+            doc_id = srv.call("POST", "/documents", {"path": str(pdf)})[1]["doc_id"]
+            wait_for(srv, doc_id, "done")
+            fields = srv.call("GET", f"/documents/{doc_id}/fields")[1]["fields"]
+            got = {f["field"]: f for f in fields}
+            assert (
+                got["eligibility"]["status"] == "absent"
+                and got["eligibility"]["absent_reason"] == reason
+            )
+            assert "source" not in got["eligibility"]
+    # a call that finished with an empty list is a different reason
+    client = FakeClient(text='{"items": []}')
+    app = create_app(TOKEN, lambda dt, ss: extract_with_progress(client, dt, ss))  # type: ignore[arg-type]
+    with Server(app) as srv:
+        doc_id = srv.call("POST", "/documents", {"path": str(pdf)})[1]["doc_id"]
+        wait_for(srv, doc_id, "done")
+        fields = srv.call("GET", f"/documents/{doc_id}/fields")[1]["fields"]
+        assert (
+            next(f for f in fields if f["field"] == "eligibility")["absent_reason"]
+            == "completed_empty"
+        )
+    # Retry of one field asks that one call only
+    one = FakeClient(TimeoutError())
+    ss = [s for s in app.state.worker.jobs[doc_id].ja.values()]
+    covered, got, why = redo_one(one, "eligibility", "notice", ss, set())  # type: ignore[arg-type]
+    assert (
+        covered == ["eligibility"] and got == {} and why == {"eligibility": "timeout"}
+    )
+    assert set(one.asked) == {"eligibility"}

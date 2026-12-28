@@ -23,7 +23,10 @@ export type Field = {
   items: Item[];
   citations: string[];
   checks: Check[];
+  absent_reason?: AbsentReason | null; // why an absent field has no answer, when the model call said (P-052); absent in older results
+  source?: "model" | null; // "model": a list answer the local model wrote (P-052); absent on rules answers and in older results
 };
+export type AbsentReason = "timeout" | "truncated" | "request_failed" | "all_rejected" | "completed_empty";
 export type Fixture = {
   doc_id: string;
   pdf: string;
@@ -35,4 +38,5 @@ export type Fixture = {
   doc_type?: string; // what the sidecar read from the first page (D-92); not part of the stored fields JSON
   fields: Field[];
   sentences: Record<string, Sentence>;
+  confirmed?: string[]; // the user's confirms kept beside the stored answer (P-052): field ids and "deadlines:dN" events; absent when none
 };

@@ -24,7 +24,7 @@ export type Translated =
 export type ProcEvent =
   | { n: number; kind: "reading"; field: string; count: number; sentences: { page: number; section: string; text: string }[] }
   | { n: number; kind: "answer"; field: string; value_ja: string; page: number | null; exact: boolean | null }
-  | { n: number; kind: "none"; field: string };
+  | { n: number; kind: "none"; field: string; reason?: string | null }; // reason: why the call gave nothing (P-052)
 
 // Everything past `error` is what the sidecar measured or counted; absent while the model loads.
 export type Status = {
@@ -57,7 +57,7 @@ export type StorageInfo = {
 // Mirrors SavedList in electron/storage.ts. `folders` and `files` need no key.
 export type SavedList = { documents: Fixture[]; folders: number; files: boolean };
 
-// The twenty-three functions preload.ts exposes. Nothing else crosses the bridge.
+// The twenty-four functions preload.ts exposes. Nothing else crosses the bridge.
 declare global {
   interface Window {
     shiori?: {
@@ -96,9 +96,14 @@ declare global {
       deleteAllDocuments(): Promise<boolean>;
       // OCR for scanned PDFs, an optional download (D-145). ocrStatus is polled like downloadStatus. downloadOcr takes nothing:
       // there is one pinned pack. retryDocument processes a document again after OCR was installed; false when it cannot.
+      // With `field` it asks the model call of that one field again (P-052) and returns true when the sidecar answered
+      // (the new result is then read with getFields); false when this session no longer has the document.
       ocrStatus(): Promise<OcrInfo>;
       downloadOcr(): Promise<void>;
-      retryDocument(docId: string): Promise<boolean>;
+      // The user's confirms of one result (P-052): field ids and "deadlines:dN" events. Saved beside the stored answer, which is
+      // not edited; true when they are on disk (saving is on and the document is saved).
+      saveConfirmed(docId: string, modelId: string | null, keys: string[]): Promise<boolean>;
+      retryDocument(docId: string, field?: string): Promise<boolean>;
     };
   }
 }

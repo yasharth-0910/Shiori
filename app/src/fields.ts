@@ -32,11 +32,11 @@ const META: Record<string, [label: string, group: string]> = {
 export const labelOf = (f: Field): string => META[f.field]?.[0] ?? f.field.replace(/_/g, " ");
 export const groupOf = (f: Field): string => META[f.field]?.[1] ?? "Other";
 
-export const STATES: State[] = ["verified", "needs_review", "not_found", "other_document"];
+export const STATES: State[] = ["verified", "needs_review", "unfinished", "not_found", "other_document"];
 
-export function countStates(fx: Fixture): Record<State, number> {
-  const out: Record<State, number> = { verified: 0, needs_review: 0, not_found: 0, other_document: 0 };
-  for (const f of fx.fields) if (!notApplicable(f, fx.doc_type)) out[stateOf(f, fx.sentences)]++;
+export function countStates(fx: Fixture, confirmed: ReadonlySet<string> = new Set(fx.confirmed)): Record<State, number> {
+  const out: Record<State, number> = { verified: 0, needs_review: 0, unfinished: 0, not_found: 0, other_document: 0 };
+  for (const f of fx.fields) if (!notApplicable(f, fx.doc_type)) out[stateOf(f, fx.sentences, confirmed)]++;
   return out;
 }
 

@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { issuerOf, titleOf } from "../src/fields.ts";
 import { stateOf } from "../src/status.ts";
 import { bidDeadline, buildSummary, daysLeft, formatWhen } from "../src/summary.ts";
+const ALL = new Set(["eligibility", "deadlines", "required_documents"]); // the three list fields are model-written, so these tests confirm them (P-052)
 
 const sentence = (page: number) => ({ page, text_orig: "x", section_path: [], section_titles: [], boxes: [] });
 const sentences = { p1_s1: sentence(1), p4_s2: sentence(4), p5_s3: sentence(5) };
@@ -14,7 +15,7 @@ const field = (name: string, over: object = {}) => ({
 });
 const run = (fields: ReturnType<typeof field>[]) => {
   const fx = { doc_id: "d", pdf: "d.pdf", fields, sentences };
-  return buildSummary(fx, (f) => stateOf(f, sentences));
+  return buildSummary(fx, (f) => stateOf(f, sentences, ALL));
 };
 const texts = (r: ReturnType<typeof run>) => r.lines.map((l) => l.text);
 
@@ -83,7 +84,7 @@ test("daysLeft with a fixed today", () => {
 test("bidDeadline: earliest upcoming bid kind, Verified only, past-only gives the latest as closed", () => {
   const today = new Date(2026, 9, 10);
   const mk = (items: ReturnType<typeof dl>[], over: object = {}) => ({ doc_id: "d", pdf: "d.pdf", sentences, fields: [field("deadlines", { items, ...over })] });
-  const state = (fx: ReturnType<typeof mk>) => (f: Parameters<typeof stateOf>[0]) => stateOf(f, fx.sentences);
+  const state = (fx: ReturnType<typeof mk>) => (f: Parameters<typeof stateOf>[0]) => stateOf(f, fx.sentences, ALL);
   const items = [
     dl("question", "2026-10-11T10:00:00+09:00"), // not a bid kind
     dl("electronic", "2026-10-02T17:00:00+09:00"), // past
@@ -163,7 +164,7 @@ test("sidecar scalar, value_en null: Japanese value, official issuer name, or th
 test("a scalar line cites the sentence that holds the Japanese value", () => {
   const s = { ...sentences, p5_s3: { ...sentence(5), text_orig: "和歌山県知事" } };
   const fx = { doc_id: "d", pdf: "d.pdf", sentences: s, fields: [live("issuer_org", { value_ja: "和歌山県", citations: ["p1_s1", "p5_s3"] })] };
-  assert.equal(buildSummary(fx, (f) => stateOf(f, s)).lines[0]?.sid, "p5_s3");
+  assert.equal(buildSummary(fx, (f) => stateOf(f, s, ALL)).lines[0]?.sid, "p5_s3");
 });
 
 test("sidecar eligibility, text_en null: the Japanese sentence in the polarity template", () => {
@@ -211,7 +212,7 @@ test("titleOf and issuerOf: English, Japanese only, nothing", () => {
 test("eligibility line: Japanese until every cited sentence has English, then the labelled translation", () => {
   const item = { text_ja: "架空の条件。", text_en: null, citations: ["p1_s1", "p4_s2"], polarity: "requirement" };
   const fx = { doc_id: "d", pdf: "d.pdf", sentences, fields: [live("eligibility", { items: [item] })] };
-  const line = (tr: Record<string, { en: string; numbers_match: boolean }> | null) => buildSummary(fx, (f) => stateOf(f, sentences), tr).lines[0]!;
+  const line = (tr: Record<string, { en: string; numbers_match: boolean }> | null) => buildSummary(fx, (f) => stateOf(f, sentences, ALL), tr).lines[0]!;
   const one = { p1_s1: { en: "Be registered.", numbers_match: true } };
   for (const l of [line(null), line(one)]) assert.deepEqual([l.text, l.ja, l.mt], ["Must: 架空の条件.", true, false]);
   const done = line({ ...one, p4_s2: { en: "Minors need consent.", numbers_match: false } });
@@ -222,20 +223,40 @@ test("eligibility line: Japanese until every cited sentence has English, then th
 test("a record saved before this change still renders", () => {
   const old = { doc_id: "d", pdf: "d.pdf", sentences, fields: [field("title", { value_ja: "架空の件名" }), field("issuer_org", { value_ja: "架空市" })] };
   assert.equal(titleOf(old).shown?.text, "架空の件名");
-  assert.deepEqual(buildSummary(old, (f) => stateOf(f, sentences)).lines.map((l) => l.text), ["Issued by 架空市.", "The RFP is for: 架空の件名."]);
+  assert.deepEqual(buildSummary(old, (f) => stateOf(f, sentences, ALL)).lines.map((l) => l.text), ["Issued by 架空市.", "The RFP is for: 架空の件名."]);
 });
 
 test("title line takes the translated value once it arrives", () => {
   const fx = { doc_id: "d", pdf: "d.pdf", sentences, fields: [live("title", { value_ja: "架空の件名" })] };
-  const got = buildSummary(fx, (f) => stateOf(f, sentences), { "value:title": { en: "Invented title", numbers_match: true } }).lines[0]!;
+  const got = buildSummary(fx, (f) => stateOf(f, sentences, ALL), { "value:title": { en: "Invented title", numbers_match: true } }).lines[0]!;
   assert.deepEqual([got.text, got.mt], ["The RFP is for: Invented title.", true]);
 });
 
 test("real fixture: only Verified fields feed lines", { skip: !existsSync("public/fixture.json") }, () => {
   const fx = JSON.parse(readFileSync("public/fixture.json", "utf8"));
-  const r = buildSummary(fx, (f) => stateOf(f, fx.sentences));
+  const r = buildSummary(fx, (f) => stateOf(f, fx.sentences, ALL));
   for (const l of r.lines) {
     const f = fx.fields.find((x: { field: string }) => x.field === l.key.split(":")[0]);
-    assert.equal(stateOf(f, fx.sentences), "verified");
+    assert.equal(stateOf(f, fx.sentences, ALL), "verified");
   }
+});
+
+// ---- P-052: confirms kept with the document ----
+
+test("P-052: the Summary and the due date use only what the user confirmed, from fx.confirmed", () => {
+  const today = new Date(2026, 9, 10);
+  const items = [dl("electronic", "2026-10-02T17:00:00+09:00"), dl("mail_arrival", "2026-10-20T11:00:00+09:00"), dl("bid_in_person", "2026-10-16T17:00:00+09:00")];
+  const base = { doc_id: "d", pdf: "d.pdf", sentences, fields: [field("deadlines", { items }), field("issuer_org", { value_en: "Wakayama Prefecture" })] };
+  const st = (fx: typeof base & { confirmed?: string[] }) => (f: Parameters<typeof stateOf>[0]) => stateOf(f, sentences, new Set(fx.confirmed));
+  // nothing confirmed: no due date, no deadline line; the rules answer (issuer) is unaffected
+  assert.equal(bidDeadline(base, st(base), today), null);
+  assert.deepEqual(buildSummary(base, st(base)).lines.map((l) => l.key.split(":")[0]), ["issuer_org"]);
+  // the whole field confirmed (saved with the document)
+  const whole = { ...base, confirmed: ["deadlines"] };
+  assert.deepEqual(bidDeadline(whole, st(whole), today), { when: "16 Oct 2026, 17:00", days: 6 });
+  assert.ok(buildSummary(whole, st(whole)).lines.some((l) => l.key.startsWith("deadlines")));
+  // one event confirmed: only that event counts, the earlier unconfirmed ones do not
+  const one = { ...base, confirmed: ["deadlines:d1"] };
+  assert.deepEqual(bidDeadline(one, st(one), today), { when: "20 Oct 2026, 11:00", days: 10 });
+  assert.equal(buildSummary(one, st(one)).lines.filter((l) => l.key.startsWith("deadlines")).length, 1);
 });

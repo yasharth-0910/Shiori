@@ -11,6 +11,8 @@ export type CsvDeps = {
   label: (f: Field) => string;
   scalar: (f: Field) => { text: string; mt: boolean; ja?: boolean } | null; // scalarAnswer(f, translations)
   itemLine: (i: Item) => string | null; // deadlineLine
+  note?: (f: Field) => string | null; // why a field has no answer, or that the model wrote it (status.noteOf)
+  events?: DeadlineRow[]; // deadlineRows: with them the deadlines field gets one CSV row per event, each with its own state
 };
 
 const NL = "\r\n";
@@ -23,16 +25,24 @@ export function csvCell(v: string): string {
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
-export const CSV_HEADER = ["Field", "English value", "Original Japanese value", "State", "Page", "Source sentence ID", "Source sentence (Japanese)"];
+export const CSV_HEADER = ["Field", "English value", "Original Japanese value", "State", "Page", "Source sentence ID", "Source sentence (Japanese)", "Note"];
 
 const uniq = <T>(xs: T[]): T[] => [...new Set(xs)];
 
 // One row per field. A list field joins its items, one per line; sentence ids and sentences line up one per line.
+// With `events`, the deadlines field is one row per event instead, each with its own state (P-052).
 export function fieldsCsv(fx: Fixture, d: CsvDeps): string {
-  const rows = fx.fields.map((f) => {
-    const ids = uniq([...f.citations, ...f.items.flatMap((i) => i.citations)]);
+  const cells = (f: Field, ids: string[], en: string, ja: string, state: State, note: string | null) => {
     const found = ids.filter((id) => id in fx.sentences);
     const pages = uniq(found.map((id) => fx.sentences[id]!.page).filter((p) => p > 0)).sort((a, b) => a - b);
+    return [d.label(f), en, ja, d.stateText[state], pages.join("; "), ids.join("\n"), found.map((id) => fx.sentences[id]!.text_orig).join("\n"), note ?? ""];
+  };
+  const rows = fx.fields.flatMap((f) => {
+    const note = d.note?.(f) ?? null;
+    if (f.field === "deadlines" && d.events && f.items.length) {
+      return f.items.map((i, n) => cells(f, uniq(i.citations), d.itemLine(i) ?? i.text_en ?? "", i.text_ja ?? "", d.events!.find((e) => e.key === `d${n}`)?.state ?? d.state(f), d.events!.find((e) => e.key === `d${n}`)?.confirmed ? "Written by the local model. You confirmed this event." : note));
+    }
+    const ids = uniq([...f.citations, ...f.items.flatMap((i) => i.citations)]);
     let en = "";
     let ja = f.value_ja ?? "";
     if (f.items.length) {
@@ -42,10 +52,7 @@ export function fieldsCsv(fx: Fixture, d: CsvDeps): string {
       const a = d.scalar(f);
       if (a && !a.ja) en = a.mt ? `${a.text} [machine translation]` : a.text;
     }
-    return [
-      d.label(f), en, ja, d.stateText[d.state(f)], pages.join("; "), ids.join("\n"),
-      found.map((id) => fx.sentences[id]!.text_orig).join("\n"),
-    ];
+    return [cells(f, ids, en, ja, d.state(f), note)];
   });
   return BOM + [CSV_HEADER, ...rows].map((r) => r.map(csvCell).join(",")).join(NL) + NL;
 }
@@ -89,12 +96,13 @@ function when(iso: string): string | null {
 }
 
 // One event per row that has a stored date; rows without one are left out. rows come from deadlineRows.
+// A Needs review row is left out unless the user confirmed that event (row.confirmed, P-052).
 export function deadlinesIcs(fx: Fixture, rows: DeadlineRow[], title: string, now: Date): { text: string; count: number } {
   const seen = new Map<string, number>();
   const events: string[] = [];
   for (const r of rows) {
     const start = r.iso ? when(r.iso) : null;
-    if (!start) continue;
+    if (!start || (r.state === "needs_review" && !r.confirmed)) continue;
     // Stable across exports: document hash + sentence id (+ a counter when one sentence holds several items).
     const base = `${fx.doc_id.slice(0, 16)}-${r.sid ?? "nosid"}`;
     const k = seen.get(base) ?? 0;
@@ -106,7 +114,7 @@ export function deadlinesIcs(fx: Fixture, rows: DeadlineRow[], title: string, no
         `UID:${base}-${k}@shiori.local`,
         `DTSTAMP:${stamp(now)}`,
         start,
-        `SUMMARY:${esc(`${r.state === "needs_review" ? "[CHECK] " : ""}${r.kind}: ${title}`)}`,
+        `SUMMARY:${esc(`${r.kind}: ${title}`)}`,
         `DESCRIPTION:${esc(desc)}`,
         "END:VEVENT",
       ].join("\r\n"),

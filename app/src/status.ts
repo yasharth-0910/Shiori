@@ -1,13 +1,43 @@
 import { readByOcr } from "./ocrinfo.ts";
-import type { Field, Fixture } from "./types";
+import type { AbsentReason, Field, Fixture } from "./types";
 
-export type State = "verified" | "needs_review" | "not_found" | "other_document";
+// "verified" is the internal name. The screen says "Source checked" (P-052): the answer is inside the cited sentence,
+// which code checked. "unfinished": the model call for this field did not finish (P-052); not the same as not found.
+export type State = "verified" | "needs_review" | "unfinished" | "not_found" | "other_document";
 export const STATE_TEXT: Record<State, string> = {
-  verified: "Verified",
+  verified: "Source checked",
   needs_review: "Needs review",
+  unfinished: "Couldn't finish checking",
   not_found: "Not found",
   other_document: "See other document",
 };
+export const STATE_TIP: Partial<Record<State, string>> = {
+  verified: "The answer is inside the cited sentence. A person has not checked the meaning.",
+  unfinished: "The model did not finish this one (it timed out, was cut off or failed). That is not the same as the document not saying it.",
+};
+
+// The three list fields are only ever written by the model, so a list answer with no `source` flag (a result saved before the
+// flag existed) is model-written too (P-052). Scalar fields are never marked: the rules or the checked scalar call wrote them.
+const LISTS = new Set(["eligibility", "deadlines", "required_documents"]);
+export const isModelWritten = (f: Field): boolean => f.source === "model" || (f.source == null && LISTS.has(f.field));
+// The confirm key of one deadline event, as DeadlineRow.key.
+export const eventKey = (rowKey: string): string => `deadlines:${rowKey}`;
+
+// Calls that did not finish; the other reasons (all_rejected, completed_empty) are a finished call with nothing usable.
+const UNFINISHED = new Set<string>(["timeout", "truncated", "request_failed"]);
+export const REASON_TEXT: Record<AbsentReason, string> = {
+  timeout: "The model ran out of time.",
+  truncated: "The model's answer was cut off.",
+  request_failed: "The request to the model failed.",
+  all_rejected: "The model answered, but every item failed the checks.",
+  completed_empty: "The model finished and found nothing.",
+};
+// Why a field has no answer, or that the model wrote it and nobody confirmed it. Shown on the card and in the CSV.
+export function noteOf(f: Field, confirmed?: ReadonlySet<string>): string | null {
+  if (f.status === "absent") return f.absent_reason ? (REASON_TEXT[f.absent_reason] ?? null) : null;
+  if (!isModelWritten(f)) return null;
+  return confirmed?.has(f.field) ? "Written by the local model. You confirmed it." : "Written by the local model. Not confirmed yet.";
+}
 
 // The document type the sidecar read from the first page (D-92), in plain words for the small chip in the Workspace.
 const DOC_TYPE_TEXT: Record<string, string> = { notice: "Notice", bid_instructions: "Bid instructions", spec: "Specification" };
@@ -26,12 +56,14 @@ const REVIEW = new Set(["heading_cue", "two_offices"]);
 // With no hard check stored nothing vouches for the field.
 // An answer that cites a sentence read by OCR is never verified (D-146): the checks prove the value is in the
 // sentence, not that OCR read the sentence right. The reason is the OCR note the field already shows (OCR_NOTE).
-export function stateOf(f: Field, sentences: Fixture["sentences"]): State {
-  if (f.status === "absent") return "not_found";
+// A list answer the model wrote (isModelWritten) is never "verified" until the user confirms it (P-052): `confirmed` holds
+// the field ids the user confirmed. Rules answers and results saved before this existed have no source and are unchanged.
+export function stateOf(f: Field, sentences: Fixture["sentences"], confirmed?: ReadonlySet<string>): State {
+  if (f.status === "absent") return f.absent_reason && UNFINISHED.has(f.absent_reason) ? "unfinished" : "not_found";
   if (f.status === "see_other_document") return "other_document";
   const ids = [...f.citations, ...f.items.flatMap((i) => i.citations)];
   const hard = f.checks.filter((c) => HARD.has(c.name));
-  const ok = hard.length > 0 && hard.every((c) => c.passed) && ids.every((id) => id in sentences) && !f.checks.some((c) => REVIEW.has(c.name) && !c.passed) && !readByOcr(f, sentences);
+  const ok = hard.length > 0 && hard.every((c) => c.passed) && ids.every((id) => id in sentences) && !f.checks.some((c) => REVIEW.has(c.name) && !c.passed) && !readByOcr(f, sentences) && (!isModelWritten(f) || !!confirmed?.has(f.field));
   return ok ? "verified" : "needs_review";
 }
 

@@ -702,3 +702,67 @@ test("a delete all that stops, with what is left unreadable, forgets nothing", a
   await assert.rejects(s.deleteAllDocuments(), code("delete_failed"));
   assert.deepEqual(c.forgot, []);
 });
+
+// ---- P-052: confirms stay with the document ----
+
+const two = (c: Computer, content: string) => {
+  const d = c.pick(content);
+  d.response.fields = [{ field: "eligibility", value_ja: "架空の資格" }, { field: "deadlines", value_ja: "架空の期限" }];
+  return d;
+};
+
+test("P-052: a confirm made before the first yes is saved with the document and is there after a restart; the answer is unchanged", async (t) => {
+  const c = computer(t);
+  const s = c.start();
+  const d = two(c, "%PDF confirm one");
+  await finish(s, d);
+  assert.equal(s.setConfirmed(d.id, MODEL, ["eligibility", "deadlines:d0"]), false); // saving is not on yet
+  assert.deepEqual(s.setKeepDocuments(true), { saved: 1, failed: 0 });
+  const again = c.start();
+  const [row] = again.listDocuments().documents;
+  assert.deepEqual(row!.confirmed, ["eligibility", "deadlines:d0"]);
+  assert.deepEqual(row!.fields, d.response.fields); // the stored answer is what the sidecar sent
+});
+
+test("P-052: a confirm made while saving is on is written beside the stored answer, also for a document opened from the Library", async (t) => {
+  const c = computer(t);
+  c.answer = "yes";
+  const s = c.start();
+  const d = two(c, "%PDF confirm two");
+  await finish(s, d);
+  assert.equal(s.setConfirmed(d.id, MODEL, ["eligibility"]), true);
+  const later = c.start(); // a new session: no session entry, the document is only in the Library
+  later.open();
+  assert.equal(later.setConfirmed(d.id, MODEL, ["deadlines:d1"]), true);
+  assert.deepEqual(later.listDocuments().documents[0]!.confirmed, ["eligibility", "deadlines:d1"]);
+  // a model or document that is not saved is not created
+  assert.equal(later.setConfirmed("0".repeat(64), MODEL, ["eligibility"]), false);
+  assert.equal(later.setConfirmed(d.id, "model-b", ["eligibility"]), false);
+});
+
+test("P-052: a Retry reads the result again: confirms of unchanged fields stay, a rewritten field asks again", async (t) => {
+  const c = computer(t);
+  c.answer = "yes";
+  const s = c.start();
+  const d = two(c, "%PDF confirm three");
+  const first = await finish(s, d);
+  assert.equal(first.confirmed, undefined);
+  s.setConfirmed(d.id, MODEL, ["eligibility", "deadlines", "deadlines:d0"]);
+  d.response = { ...d.response, fields: [d.response.fields[0]!, { field: "deadlines", value_ja: "架空の別の期限" }] }; // the retry rewrote deadlines
+  const again = await finish(s, d);
+  assert.deepEqual(again.confirmed, ["eligibility"]);
+  const [row] = c.start().listDocuments().documents;
+  assert.deepEqual(row!.confirmed, ["eligibility"]);
+});
+
+test("P-052: bad confirm arguments are rejected", async (t) => {
+  const c = computer(t);
+  c.answer = "yes";
+  const s = c.start();
+  const d = two(c, "%PDF confirm four");
+  await finish(s, d);
+  for (const bad of [Array(101).fill("a"), ["../x"], ["a b"], [["x"]], ["deadlines:d1234"], [7]]) assert.throws(() => s.setConfirmed(d.id, MODEL, bad), /bad_confirm_keys/);
+  assert.throws(() => s.setConfirmed(d.id, MODEL, "eligibility"), /bad_confirm_keys/);
+  assert.throws(() => s.setConfirmed("nope", MODEL, ["eligibility"]), /bad_doc_id/);
+  assert.throws(() => s.setConfirmed(d.id, "../m", ["eligibility"]), /bad_model_id/);
+});

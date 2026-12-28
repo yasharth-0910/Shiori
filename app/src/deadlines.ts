@@ -1,4 +1,4 @@
-import type { State } from "./status";
+import { eventKey, type State } from "./status.ts";
 import type { Field, Fixture } from "./types";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -17,6 +17,9 @@ export const KIND_LABEL: Record<string, string> = {
   other: "Other",
 };
 export const kindLabel = (k: string | null | undefined): string => KIND_LABEL[k ?? "other"] ?? KIND_LABEL.other!;
+// How a bid is handed in, for the kinds that are a bid (the confirm dialog shows it, P-052); other kinds are not a submission.
+const MODE_LABEL: Record<string, string> = { bid_in_person: "In person", mail_arrival: "By mail", electronic: "Electronic" };
+export const modeLabel = (k: string | null | undefined): string => MODE_LABEL[k ?? ""] ?? "Not a bid";
 
 // The stored value (Japan time, "+09:00") as date and time in an IANA zone. A date-only value has no time to convert: null.
 // Intl does the zone and daylight-saving rules; the stored string is parsed by hand so the machine zone cannot touch it.
@@ -50,8 +53,14 @@ export type DeadlineRow = {
   ja: string | null; // the date text as written in the cited sentence
   sid: string | null; // the cited sentence the click opens; null when none is in the export
   page: number | null;
-  state: State; // the deadlines field's pill, the same one the Fields view shows
+  state: State; // this event's state (P-052). The checks are stored per field, so it is the deadlines field's state; the user's confirm is per event (the export dialog)
+  confirmed: boolean; // the user confirmed this event (kept with the document, P-052)
+  mode: string; // modeLabel of the kind
+  source: string | null; // the full cited sentence the click opens, for the confirm dialog
 };
+
+// The events the .ics may only hold after the user confirms each one: dated, still Needs review and not confirmed yet (P-052).
+export const needsConfirm = (rows: DeadlineRow[]): DeadlineRow[] => rows.filter((r) => r.iso && r.state === "needs_review" && !r.confirmed);
 
 // Date text as written: 令和6年10月16日(水) 午後5時00分, 2026年10月16日 17時, with full-width digits too.
 const JA_DATE = /(?:令和|平成|昭和)?[0-9０-９元]+年[0-9０-９]+月[0-9０-９]+日(?:[（(][^）)]{1,3}[）)])?(?:\s*(?:午前|午後)?\s*[0-9０-９]+時(?:\s*[0-9０-９]+分)?)?/g;
@@ -73,7 +82,7 @@ export function jaDateText(texts: string[], iso: string | null): string | null {
 
 // order is valueFirst from fieldview.ts, passed in for the same reason.
 export type Order = (ids: string[], valueJa: string | null, sentences: Fixture["sentences"]) => string[];
-export function deadlineRows(fx: Fixture, state: (f: Field) => State, formatWhen: (iso: string) => string | null, order: Order): DeadlineRow[] {
+export function deadlineRows(fx: Fixture, state: (f: Field) => State, formatWhen: (iso: string) => string | null, order: Order, confirmed: ReadonlySet<string> = new Set(fx.confirmed)): DeadlineRow[] {
   const f = fx.fields.find((x) => x.field === "deadlines");
   if (!f || f.status === "absent") return [];
   const st = state(f);
@@ -93,6 +102,9 @@ export function deadlineRows(fx: Fixture, state: (f: Field) => State, formatWhen
       sid,
       page: sid ? (fx.sentences[sid]?.page || null) : null, // HTML sentences have page 0: no page
       state: st,
+      confirmed: confirmed.has(eventKey(`d${n}`)),
+      mode: modeLabel(i.kind),
+      source: sid ? (fx.sentences[sid]?.text_orig ?? null) : null,
     };
   });
   // By date; items with no stored date go last. Array.sort is stable, so ties keep the extractor's order.
