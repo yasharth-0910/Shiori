@@ -1,0 +1,1010 @@
+[
+ {
+  "doc_id": "314ec6bda52de6a667b5ab0b74ab579fe12d372509f649d45036524c0e2b5d35",
+  "organization": "奈良市",
+  "type": "notice",
+  "group": "check",
+  "license_class": "restricted",
+  "run": 1
+ },
+ {
+  "doc_id": "fd2cdc4954a07e31ef053ffb4c9d6f8c98c813c21cf27a65a6122f9e99fd488b",
+  "organization": "奈良市",
+  "type": "bid_instructions",
+  "group": "check",
+  "license_class": "restricted",
+  "run": 1
+ },
+ {
+  "doc_id": "0d2192b667e42f033df388e713560c89686d1a84cba1fe30fe8b1c664a0ea077",
+  "organization": "奈良市",
+  "type": "spec",
+  "group": "check",
+  "license_class": "restricted",
+  "run": 1
+ },
+ {
+  "doc_id": "d610caefd88c79249ab202b2e38d61e11e7ec130ee530d9ee811e329e8e7b468",
+  "organization": "こども家庭庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 1
+ },
+ {
+  "doc_id": "2baf60234d670bba7b8ce478ffea622ca6440fe16ec25a8a780621c9d3d5cd93",
+  "organization": "デジタル庁",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "open",
+  "run": 1
+ },
+ {
+  "doc_id": "10be3ae3df341944e162faafa85ace8105d4beb7c887f3e4c6f0e64c3a9d8019",
+  "organization": "デジタル庁",
+  "type": "spec",
+  "group": "main",
+  "license_class": "open",
+  "run": 1
+ },
+ {
+  "doc_id": "1b38eb87c6f0f9aa04d33c74710fe25baf8f18c06b9d2190afaf5711fef5f196",
+  "organization": "サイバー通信情報監理委員会",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 1
+ },
+ {
+  "doc_id": "0db0e8c011776cd56507fefd2f2b60d3ec53be6e6e18890fac5439f1aac98224",
+  "organization": "八王子市",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 1
+ },
+ {
+  "doc_id": "12e3ac14da00d04928b0148cc3d9d9d3fa60a80fb66e8a791dacf0106f4e1481",
+  "organization": "八王子市",
+  "type": "spec",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 1
+ },
+ {
+  "doc_id": "09b6b67b1d7dc6405e0dd7d9130fd51f0451c9d9b828c5311d9b388ed8b58ca4",
+  "organization": "デジタル庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 1
+ },
+ {
+  "doc_id": "0107de41d200a93fbde6996b58e4f6c416b6213fc305475eeb1fced9eb4d061f",
+  "organization": "環境省",
+  "type": "notice",
+  "group": "check",
+  "license_class": "open",
+  "run": 2
+ },
+ {
+  "doc_id": "98485b733ac0f75e924fe4cbda73528c4184f0ddd2b4626d3e96d64bab9e9ccc",
+  "organization": "川口市",
+  "type": "bid_instructions",
+  "group": "check",
+  "license_class": "unknown",
+  "run": 2
+ },
+ {
+  "doc_id": "d360751d6e655ed1919d3a57d5e0415eaa428bb8b5e439f35882a76a8c6aa453",
+  "organization": "川口市",
+  "type": "spec",
+  "group": "check",
+  "license_class": "unknown",
+  "run": 2
+ },
+ {
+  "doc_id": "63a52ed6024cf10cba9573e6bcdbb95f4eec00fb549bc6041a923a603ac9ac34",
+  "organization": "郡山市",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "unknown",
+  "run": 2
+ },
+ {
+  "doc_id": "1d5b1d3cf90b054a209d4c738332950d11bff2b4c5015a33327fb38db88bb8ad",
+  "organization": "郡山市",
+  "type": "spec",
+  "group": "main",
+  "license_class": "unknown",
+  "run": 2
+ },
+ {
+  "doc_id": "40e49be4fc5644a65e07340d0c00eefc8165044ad78b9c3f5c219b110720e2b7",
+  "organization": "人事院",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 2
+ },
+ {
+  "doc_id": "4a654d8861b5c7c1d139c55c0e745f073ca32448244e1a0be2e74e07a7fac1b6",
+  "organization": "デジタル庁",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "open",
+  "run": 2
+ },
+ {
+  "doc_id": "22e6f85ecdaf637b21232eaecf51cb3383243d7c8010e56662b10b1ba4063f1c",
+  "organization": "デジタル庁",
+  "type": "spec",
+  "group": "main",
+  "license_class": "open",
+  "run": 2
+ },
+ {
+  "doc_id": "39f7eac8f9c76fa6d9beaf98260f05fb686f655f0bb3c2608a9ffbdec2e5735c",
+  "organization": "八王子市",
+  "type": "notice",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 2
+ },
+ {
+  "doc_id": "1dc8e791328b9badcff016d38dac21de34eb60ce497f06358249da1fc918d310",
+  "organization": "八王子市",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 2
+ },
+ {
+  "doc_id": "43e3356bb5791c160852aa827afe1cfbc5953e711fddc1cda3a7a9fa901cdaa5",
+  "organization": "奈良市",
+  "type": "notice",
+  "group": "check",
+  "license_class": "restricted",
+  "run": 3
+ },
+ {
+  "doc_id": "ab5e74f19ac1513ce3df1e38a65c656e7111ab5b65152fa4982ae74358446d3f",
+  "organization": "横須賀市",
+  "type": "bid_instructions",
+  "group": "check",
+  "license_class": "restricted",
+  "run": 3
+ },
+ {
+  "doc_id": "d97dc236d8fcabebf1386f0d16a98339c2820fcb008fbc9c64a4fc86de6b84f1",
+  "organization": "横須賀市",
+  "type": "spec",
+  "group": "check",
+  "license_class": "restricted",
+  "run": 3
+ },
+ {
+  "doc_id": "1b0397f3428ec17d417aa5a1d34394a410a4b8b5d09a8516b239701b03aa1123",
+  "organization": "八王子市",
+  "type": "spec",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 3
+ },
+ {
+  "doc_id": "6c1702bcee59ed32aaa563e82bc3cceba65b617186c1790a076bd750a571d70b",
+  "organization": "公正取引委員会",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 3
+ },
+ {
+  "doc_id": "af51a0ac62b31827b0b06bef91d5f2d056a710df81f607f340896e2fefa3fa7c",
+  "organization": "郡山市",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "unknown",
+  "run": 3
+ },
+ {
+  "doc_id": "6bed5f0434e756391cd8bbe8429cbc1ac1c6320bddeafcc016ee8d40e2b7bc00",
+  "organization": "郡山市",
+  "type": "spec",
+  "group": "main",
+  "license_class": "unknown",
+  "run": 3
+ },
+ {
+  "doc_id": "f88c8dbea2c187aef579dccfe73d0376c3f7c93c0c66c3d51c74fc1527ee8eb3",
+  "organization": "復興庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 3
+ },
+ {
+  "doc_id": "74aed2a543b8a0af2e09f02b9887244c8c1d1f67f7bdca8f31af2ff68e812873",
+  "organization": "デジタル庁",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "open",
+  "run": 3
+ },
+ {
+  "doc_id": "45f0a917bbe4ef96dc42d42ae46ebe70ac2e865a047edb9c514f6dee6b16fe40",
+  "organization": "デジタル庁",
+  "type": "spec",
+  "group": "main",
+  "license_class": "open",
+  "run": 3
+ },
+ {
+  "doc_id": "2a39b2d18d0605eb635a89a5aa509d81c3e5223673b3682d36bf6f1bc392e6f9",
+  "organization": "環境省",
+  "type": "notice",
+  "group": "check",
+  "license_class": "open",
+  "run": 4
+ },
+ {
+  "doc_id": "1185ff98dc96b679867f76c27320951d17d677ebea530a7732412379a2ce7d41",
+  "organization": "奈良市",
+  "type": "spec",
+  "group": "check",
+  "license_class": "restricted",
+  "run": 4
+ },
+ {
+  "doc_id": "94521ecfd7f468991447db5f31bfa86a2129f3b0f366317e09b5085db2d71b89",
+  "organization": "奈良市",
+  "type": "notice",
+  "group": "check",
+  "license_class": "restricted",
+  "run": 4
+ },
+ {
+  "doc_id": "79db780ebd014d56180856491f15c891e98346dcc15c828142a6fdc6461f6237",
+  "organization": "消費者庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 4
+ },
+ {
+  "doc_id": "6df340ac7a354265283b2cb70d049aabcd62be71f3c5021e7e559412c05fb8e8",
+  "organization": "八王子市",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 4
+ },
+ {
+  "doc_id": "2fd6e78787c90cd5a5ae40f46393f70176b99d59c4f3f96166a220557e5b8800",
+  "organization": "八王子市",
+  "type": "spec",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 4
+ },
+ {
+  "doc_id": "6444d13cb7ba17fd482b06cbc8f8fec2e2b31fe71ee041f45aa2584eb57c3ad3",
+  "organization": "財務省",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 4
+ },
+ {
+  "doc_id": "c665449cfd8edcfb2bc552ed9ba759291e612e8dbfedf36a656e08b24d5c60c4",
+  "organization": "郡山市",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "unknown",
+  "run": 4
+ },
+ {
+  "doc_id": "6df62fa368fb2a5700a18d6f3c6aa24cce74680dd18fee6eebe2dffe8bbbf56a",
+  "organization": "郡山市",
+  "type": "spec",
+  "group": "main",
+  "license_class": "unknown",
+  "run": 4
+ },
+ {
+  "doc_id": "0f87cfc3ee1283b077e701126a266f1d57c973c9f36acf15b29fb5fc3f01a2f6",
+  "organization": "郡山市",
+  "type": "notice",
+  "group": "main",
+  "license_class": "unknown",
+  "run": 4
+ },
+ {
+  "doc_id": "9744e5f8410e0369705a1fd5bdbf6e718a7fa5e28d43249eca5036a2acb926ad",
+  "organization": "奈良市",
+  "type": "spec",
+  "group": "check",
+  "license_class": "restricted",
+  "run": 5
+ },
+ {
+  "doc_id": "53fa87f643111d6c804e1788f996e86f7fd6977da42d1f45a25e6a528fc8fcd9",
+  "organization": "環境省",
+  "type": "notice",
+  "group": "check",
+  "license_class": "open",
+  "run": 5
+ },
+ {
+  "doc_id": "d456023673e73b057f60c495125decd1a565150579924c0dbbe8212caa0644e0",
+  "organization": "奈良市",
+  "type": "spec",
+  "group": "check",
+  "license_class": "restricted",
+  "run": 5
+ },
+ {
+  "doc_id": "b04d58bd9f93a5529186b8f4ff84a60e9f63b692b1a83e117538422195193ee1",
+  "organization": "デジタル庁",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "open",
+  "run": 5
+ },
+ {
+  "doc_id": "6af28f8826d91f65dee9cc3789f08b302fee7b41f6fb3e6d1020023f151b7586",
+  "organization": "デジタル庁",
+  "type": "spec",
+  "group": "main",
+  "license_class": "open",
+  "run": 5
+ },
+ {
+  "doc_id": "19370d91371fcf7179e656b91634103a785ca3c7c7024e05d9d5b904e905c1e6",
+  "organization": "デジタル庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 5
+ },
+ {
+  "doc_id": "70ddd714b85f0cf9806e1906cbd268c07853e19f53a59c3e75be115995330b50",
+  "organization": "八王子市",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 5
+ },
+ {
+  "doc_id": "3df71c9c5f8a620a0becdf8494e9eb4f12f009c4ed3676280a830e356527a2af",
+  "organization": "八王子市",
+  "type": "spec",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 5
+ },
+ {
+  "doc_id": "7a5c335aaed640e7643f61e178c01f22a946b0e15e68b6a540ac8d5fffac7c5b",
+  "organization": "人事院",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 5
+ },
+ {
+  "doc_id": "c8448fb9a3284bfc4ded68b0f6d916e7c120c6ee6d81a9dcdeb3daddb1442d1a",
+  "organization": "デジタル庁",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "open",
+  "run": 5
+ },
+ {
+  "doc_id": "cc3c1c34c03f18c18576a51e46f7ee40210f76655738298e1df77da578b82036",
+  "organization": "奈良市",
+  "type": "notice",
+  "group": "check",
+  "license_class": "restricted",
+  "run": 6
+ },
+ {
+  "doc_id": "faef6e6a09d935a2162d0ec42e31d8a14b9ceeba92f8ddbec19b87474f8cfbde",
+  "organization": "奈良市",
+  "type": "spec",
+  "group": "check",
+  "license_class": "restricted",
+  "run": 6
+ },
+ {
+  "doc_id": "92d544a7cbe7f179585fb8319d68901bd9ab77d31bb93d0a0df7934cb3375077",
+  "organization": "環境省",
+  "type": "notice",
+  "group": "check",
+  "license_class": "open",
+  "run": 6
+ },
+ {
+  "doc_id": "a6d28ef48c1f0f9bd286c0009067ca86b00be7f4e9bdccddbd365dcd9223f105",
+  "organization": "郡山市",
+  "type": "spec",
+  "group": "main",
+  "license_class": "unknown",
+  "run": 6
+ },
+ {
+  "doc_id": "a75ddcc058da28660818bc62bb8b3bbd923da94ccd808fa3b1ebf7942e2da531",
+  "organization": "八王子市",
+  "type": "notice",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 6
+ },
+ {
+  "doc_id": "7677f1e5d5e006ecc1208a0ee8737adb27048429409ca95436f90b8637426432",
+  "organization": "八王子市",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 6
+ },
+ {
+  "doc_id": "756d17c840065acfd806390bdc4af550fc586b1aa3244d85efb1e9d7af15ea6e",
+  "organization": "デジタル庁",
+  "type": "spec",
+  "group": "main",
+  "license_class": "open",
+  "run": 6
+ },
+ {
+  "doc_id": "805667f31c6de40609a184661c69fb66b242482ba0f7149884a2f12052cc8101",
+  "organization": "消費者庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 6
+ },
+ {
+  "doc_id": "cca048bcb26bbd8e1777348bde68856bc2436391217c78c7f47eb76de5a87b95",
+  "organization": "デジタル庁",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "open",
+  "run": 6
+ },
+ {
+  "doc_id": "ac58cfb92021e329e75d6d04c5a38813533b6d92f2fd50867766c248557ff132",
+  "organization": "八王子市",
+  "type": "spec",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 6
+ },
+ {
+  "doc_id": "d2d48af75915ecdd0e60f265c8f876ed879e2ccacb1756d829ad5057a63f3b1a",
+  "organization": "奈良市",
+  "type": "notice",
+  "group": "check",
+  "license_class": "restricted",
+  "run": 7
+ },
+ {
+  "doc_id": "9cb7e0fbbd1689ff69f6fbcfa9654f57fad5335a56975fe476b4e075daf9c681",
+  "organization": "環境省",
+  "type": "notice",
+  "group": "check",
+  "license_class": "open",
+  "run": 7
+ },
+ {
+  "doc_id": "b7ecf43ad70d7611ab61f57fbea6eb6f338c940e1d35ce5e712fb4b796273442",
+  "organization": "環境省",
+  "type": "notice",
+  "group": "check",
+  "license_class": "open",
+  "run": 7
+ },
+ {
+  "doc_id": "756e47b392f0803d73615bcdb45c7ae13f99a54492a756342e450a1fc1d132d7",
+  "organization": "財務省",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 7
+ },
+ {
+  "doc_id": "76f425cd4b9c0bba6a74029bf000849fc0e8e8afe46ca5350bd225f7ac84e30d",
+  "organization": "八王子市",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 7
+ },
+ {
+  "doc_id": "c9b8a0318ab9dd970e9f00d0f476cf0b2f7d52c730d609af937233e71b5c101b",
+  "organization": "郡山市",
+  "type": "spec",
+  "group": "main",
+  "license_class": "unknown",
+  "run": 7
+ },
+ {
+  "doc_id": "356ac12b00801fda22cc9eb343cc020eb5119d509b43aafaaada0ad5491ce035",
+  "organization": "郡山市",
+  "type": "notice",
+  "group": "main",
+  "license_class": "unknown",
+  "run": 7
+ },
+ {
+  "doc_id": "d4be540887cfd4c747781759ef5d52e50c36cfca94c29bfb77cccf4d76f49967",
+  "organization": "デジタル庁",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "open",
+  "run": 7
+ },
+ {
+  "doc_id": "8a00ce8d8cae92badba7dbc56c9f55b7ddad4bee775d28fbd9e8b3a5b5eb85e1",
+  "organization": "デジタル庁",
+  "type": "spec",
+  "group": "main",
+  "license_class": "open",
+  "run": 7
+ },
+ {
+  "doc_id": "3ae7ba273a27dfa0142269709c88e0b766911e692c66165ad059994e7305b3f7",
+  "organization": "デジタル庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 7
+ },
+ {
+  "doc_id": "d854437c86a180e8402e9c00a6e7b558d88ad2aa19e8ee0bc110ce1a1f07b2ac",
+  "organization": "環境省",
+  "type": "notice",
+  "group": "check",
+  "license_class": "open",
+  "run": 8
+ },
+ {
+  "doc_id": "e2bdde37bd88474593e1c11b078c352a979b2069941a8092d9fafa9f9a64440a",
+  "organization": "環境省",
+  "type": "notice",
+  "group": "check",
+  "license_class": "open",
+  "run": 8
+ },
+ {
+  "doc_id": "9ed82116215c7f5d9c9ca69eb07dbea004796f20fabf10e98f79e14aec7a02f5",
+  "organization": "八王子市",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 8
+ },
+ {
+  "doc_id": "d313a5093ec965c7d109d167031bb2fd32f9243000b028cf85a3c78ddb57842a",
+  "organization": "デジタル庁",
+  "type": "spec",
+  "group": "main",
+  "license_class": "open",
+  "run": 8
+ },
+ {
+  "doc_id": "b0ec321dd40646ce3447157fc5cfb227d9e35f2338e17180392cb437750c1b34",
+  "organization": "八王子市",
+  "type": "notice",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 8
+ },
+ {
+  "doc_id": "d69caea0a2c2a98c8da8a384a67c9ce63b81f89d53de00b3f40e0b46ce6f28c3",
+  "organization": "デジタル庁",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "open",
+  "run": 8
+ },
+ {
+  "doc_id": "e74184761fa329e4c4ec9937fe22583c61ff626be65b582571cb2630b6170f16",
+  "organization": "デジタル庁",
+  "type": "spec",
+  "group": "main",
+  "license_class": "open",
+  "run": 8
+ },
+ {
+  "doc_id": "8c37e49587b299df8386e0a014b5d3dc040b81f6518dfc3fb211315292adff1b",
+  "organization": "財務省",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 8
+ },
+ {
+  "doc_id": "b7fbcfe49246d70883043a5b7a790af4a9cbafcb0b4357ed65b8a3e0e6dcbbe5",
+  "organization": "八王子市",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 8
+ },
+ {
+  "doc_id": "6b1d5a3ce93b7859f606c30049707af6e190abfaeb6c7f5b060f9d5930b20a0f",
+  "organization": "郡山市",
+  "type": "notice",
+  "group": "main",
+  "license_class": "unknown",
+  "run": 8
+ },
+ {
+  "doc_id": "c170ca96e33a987d3712b4a10a8ac9532f207cd78a3b0b0851f799989b552292",
+  "organization": "八王子市",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 9
+ },
+ {
+  "doc_id": "6e073c8a3189c6d2b7a6a287038604ca15e01cc8cf0efeefaba7fbaba8c8291d",
+  "organization": "デジタル庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 9
+ },
+ {
+  "doc_id": "cfddd49a1431744d16449fbbd3720566879fa36e73d4f4e6b31af44d88581c46",
+  "organization": "八王子市",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 9
+ },
+ {
+  "doc_id": "c74468a390917e5497be39af6cd397fd89f190cdcc386c49049d2298d7f3658c",
+  "organization": "八王子市",
+  "type": "notice",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 9
+ },
+ {
+  "doc_id": "ed1aebdc6e360dc7340e10b4814a2e75cafaa0335b50b08c5cb0685641bcd87d",
+  "organization": "八王子市",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 9
+ },
+ {
+  "doc_id": "9564721452794cc6623b17df8878d7ac5d78cbc3e37a5e7a6827cb92b79820d5",
+  "organization": "財務省",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 9
+ },
+ {
+  "doc_id": "f468eedacb624721399cfe2c5b9b90631bad357e4564425f1353302606b9bcf8",
+  "organization": "八王子市",
+  "type": "bid_instructions",
+  "group": "main",
+  "license_class": "restricted",
+  "run": 9
+ },
+ {
+  "doc_id": "7887110af44b33aebbc9b77a1343659369f26ba042de3c2dbc152abd7dffff91",
+  "organization": "郡山市",
+  "type": "notice",
+  "group": "main",
+  "license_class": "unknown",
+  "run": 9
+ },
+ {
+  "doc_id": "7227951d2d9e3e790273cedd701863cd0d8863aa21ccf10c632723eaf657f82b",
+  "organization": "デジタル庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 9
+ },
+ {
+  "doc_id": "e3a0688227fa26c524228d3e54aab29276b8f6ae6048d0bff596e99cdb6d6bbb",
+  "organization": "財務省",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 9
+ },
+ {
+  "doc_id": "88d80c6c71c641d73d181046b550aac3c7763068a197892516d9816ddf3d87a2",
+  "organization": "郡山市",
+  "type": "notice",
+  "group": "main",
+  "license_class": "unknown",
+  "run": 10
+ },
+ {
+  "doc_id": "723404556e75d371a8425f3e85ce8e2b143f9b4b01cae554aa0245b7f5d5dfe8",
+  "organization": "デジタル庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 10
+ },
+ {
+  "doc_id": "efff93968fbfa6a6a7ee59d543a39c5886886f235e9bb47196ac0e4549c364c7",
+  "organization": "財務省",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 10
+ },
+ {
+  "doc_id": "a1ba0660df4bbadf4712bdeaad06afcc12a739a5cabacfbe07f9a5b4f420128f",
+  "organization": "郡山市",
+  "type": "notice",
+  "group": "main",
+  "license_class": "unknown",
+  "run": 10
+ },
+ {
+  "doc_id": "78cbeb8224be401aa9d63e8c83ef96777d9bb81da682fee6f29cfdb701de870a",
+  "organization": "デジタル庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 10
+ },
+ {
+  "doc_id": "f6682b29774c76e41bf6334c5bfdb5f3136b64467aaff991f9858714f8439961",
+  "organization": "財務省",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 10
+ },
+ {
+  "doc_id": "b3f691417f7e514f5152584df1e08f0109e7c40bbeb48669a64f1b3d87b505bf",
+  "organization": "郡山市",
+  "type": "notice",
+  "group": "main",
+  "license_class": "unknown",
+  "run": 10
+ },
+ {
+  "doc_id": "7bddb4285833e32bacae82ba29cf638ee3d91170f48c1b7e2d3e0eb908975cbc",
+  "organization": "デジタル庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 10
+ },
+ {
+  "doc_id": "f6d46ea3aaa9182c508c5a37c45b25ed7e97152582175c80032c524585c36495",
+  "organization": "財務省",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 10
+ },
+ {
+  "doc_id": "c81453515282741fbdf0d7f1e8221010db7a4ceeee6b6f8b93a4306695c719a5",
+  "organization": "郡山市",
+  "type": "notice",
+  "group": "main",
+  "license_class": "unknown",
+  "run": 10
+ },
+ {
+  "doc_id": "7cd8b37f61c9dd146b57043156a925dbbb3ae3f7223d90810e7d9abf0e28a665",
+  "organization": "デジタル庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 11
+ },
+ {
+  "doc_id": "f5f4ea6cb83bc773c595fe5bbc53cc5d0525d2d79d48e71bdf093d1cb8975bd7",
+  "organization": "郡山市",
+  "type": "notice",
+  "group": "main",
+  "license_class": "unknown",
+  "run": 11
+ },
+ {
+  "doc_id": "7d2347ae583f0c56dfc807078bf64b6d308a88607c6ade3a3c87c2880301ef94",
+  "organization": "デジタル庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 11
+ },
+ {
+  "doc_id": "937425e413cf2a421c086a3ffc3ed03359708803cbd31cefdb598b5c02a23a20",
+  "organization": "デジタル庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 11
+ },
+ {
+  "doc_id": "9577b796f78d45aaf59c0248ec5902e614e61da9f9828b5ede882fd82e71cdd0",
+  "organization": "デジタル庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 11
+ },
+ {
+  "doc_id": "bf7e14e1e736af21931e1219dcf9173ab74baf0a56738bba8f2f3ce80502f466",
+  "organization": "デジタル庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 11
+ },
+ {
+  "doc_id": "c3113881c5aa8f9326fa854f606683f936b114706324fea83572b3d664434898",
+  "organization": "デジタル庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 11
+ },
+ {
+  "doc_id": "c9dfe066f99327bfb945539e1abc1d3257d6d803c68127f06339ec5a4cf8a7e7",
+  "organization": "デジタル庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 11
+ },
+ {
+  "doc_id": "cd66d317e7bf6c23721ccf6a479c57907e7fe939d1d160db03af4db19d3730bb",
+  "organization": "デジタル庁",
+  "type": "notice",
+  "group": "main",
+  "license_class": "open",
+  "run": 11
+ },
+ {
+  "doc_id": "28e4e61233d5131346ad61ce09d026d0c15eeb0d75bc0fabfecdf5e6d05d60b7",
+  "organization": "個人情報保護委員会",
+  "type": "notice",
+  "group": "buffer",
+  "license_class": "open",
+  "run": 11
+ },
+ {
+  "doc_id": "7c76af66d35dec3e4a82f4a7ef985809119e2d6230641c9a57dd99fc68e4a5e6",
+  "organization": "富山市",
+  "type": "bid_instructions",
+  "group": "buffer",
+  "license_class": "unknown",
+  "run": 12
+ },
+ {
+  "doc_id": "41b53faa95c314cf8a41f93da608892d9bb08c3f2561392a6ccc6f4cf1d23748",
+  "organization": "国土交通省",
+  "type": "notice",
+  "group": "buffer",
+  "license_class": "open",
+  "run": 12
+ },
+ {
+  "doc_id": "5c428ce7d99de2199f39e93f8692439dd8cf086bee360f014e309100cfb0365e",
+  "organization": "衆議院",
+  "type": "notice",
+  "group": "buffer",
+  "license_class": "open",
+  "run": 12
+ },
+ {
+  "doc_id": "6c7ed844e973d8e367834d286c3c51879b7b07615a12713f43afd6dac08c9537",
+  "organization": "金沢市",
+  "type": "notice",
+  "group": "buffer",
+  "license_class": "restricted",
+  "run": 12
+ },
+ {
+  "doc_id": "43f4ff4d2fa993dc5a0aae60d0b7d1670bec4e6f6e561cbeb1105fe752e792cf",
+  "organization": "個人情報保護委員会",
+  "type": "notice",
+  "group": "buffer",
+  "license_class": "open",
+  "run": 12
+ },
+ {
+  "doc_id": "4a61127fc8b652c63a09ca58a865465c4cc5c254ae55c755156de9c242452468",
+  "organization": "国土交通省",
+  "type": "notice",
+  "group": "buffer",
+  "license_class": "open",
+  "run": 12
+ },
+ {
+  "doc_id": "836c1996d0cb8661adfc94267126767144c6fcd63176d676f83b3fbce491f7b3",
+  "organization": "衆議院",
+  "type": "notice",
+  "group": "buffer",
+  "license_class": "open",
+  "run": 12
+ },
+ {
+  "doc_id": "d43dd5c2172babbdc20b5f799a48d5c8663b8a4ece1bdcaf4c9ce044b119dcca",
+  "organization": "金沢市",
+  "type": "notice",
+  "group": "buffer",
+  "license_class": "restricted",
+  "run": 12
+ },
+ {
+  "doc_id": "568ec732332ac6f005148c7c4223bc5c39d8923d4ea54359f708404caa7011bf",
+  "organization": "個人情報保護委員会",
+  "type": "notice",
+  "group": "buffer",
+  "license_class": "open",
+  "run": 12
+ },
+ {
+  "doc_id": "4e1b3dd4fcfdf522cdbddd343286d9cd303e08e3d7bb311930e10bc7caed7858",
+  "organization": "国土交通省",
+  "type": "notice",
+  "group": "buffer",
+  "license_class": "open",
+  "run": 12
+ },
+ {
+  "doc_id": "ec4355a2190d979243ef21d227a8cd35330c46cf7ec6fe81876993cacebb61ee",
+  "organization": "個人情報保護委員会",
+  "type": "notice",
+  "group": "buffer",
+  "license_class": "open",
+  "run": 13
+ },
+ {
+  "doc_id": "6f9dfa9369ed3aa9454fa74bbd9fee381a708cae67c10ad6a3ac83e92b9d2ac6",
+  "organization": "国土交通省",
+  "type": "notice",
+  "group": "buffer",
+  "license_class": "open",
+  "run": 13
+ },
+ {
+  "doc_id": "815f8e0519965ed56fde62c0184c8707c74405f5d8fdec7b9459b279bf1fe052",
+  "organization": "国土交通省",
+  "type": "notice",
+  "group": "buffer",
+  "license_class": "open",
+  "run": 13
+ },
+ {
+  "doc_id": "b7283266517f927c22ee72d24ee3c99c412a1b3c530ff5abb93f2c3d56d91d75",
+  "organization": "国土交通省",
+  "type": "notice",
+  "group": "buffer",
+  "license_class": "open",
+  "run": 13
+ },
+ {
+  "doc_id": "e9196a6d57be29041306ff21e16d560b7d61d6fca72d56919a9e2d4f7312be4a",
+  "organization": "国土交通省",
+  "type": "notice",
+  "group": "buffer",
+  "license_class": "open",
+  "run": 13
+ },
+ {
+  "doc_id": "fa3c1d8294a343503494530722e76f69fb50614a90c927a5b6036097efb65902",
+  "organization": "国土交通省",
+  "type": "notice",
+  "group": "buffer",
+  "license_class": "open",
+  "run": 13
+ }
+]

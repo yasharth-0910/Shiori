@@ -46,6 +46,20 @@ cited sentences naming that mode were all trimmed out). Counts are printed by ha
 before it is dropped, and of the records of one call with an identical answer whose prompts have a
 character 5-gram Jaccard of 0.90 or more only the one with the lowest doc id stays (P-045).
 
+--labels-dir DIR (P-048A, D-151): build the records from the label files in DIR (`<doc id>.jsonl`, written
+by Codex per ~/Coding/Etc/shiori-teacher/README.md) instead of the train labels. Every filter stays on.
+The documents are the file names; each must be open licence and in group main or buffer of
+key_plan.json (never check, never restricted or unknown). Needs --out, so main_chatml.jsonl is never
+overwritten; the window-miss list goes next to it. The files are validated with
+`eval.validate_labels` minus the path rule.
+
+--format doc (P-048A, D-151): one record per document, for models that are not tied to the app's prompts:
+user = the document type and every Japanese sentence as `id | section | text` (what `eval.silver show`
+prints), assistant = {"fields": {field: {status, value_ja, value_en, normalized, citations}}} for every
+field of the label file, no provenance. The system text is `DOC_SYSTEM` here, fixed, and does not read
+llm.py or eval.silver.prompt, so a later change to either leaves these records as they are. No window cut, no
+token filter (a model with a short context chunks them itself); the token estimate is printed.
+
 --format sv4: one record per document, what the local labeler gets in a normal call (sv4, D-54): the
 system prompt of `eval.silver.prompt.system_prompt` for the fields that apply to the
 document's type, and the user prompt `Document type: ... Sentences (id | section | text)`
@@ -93,6 +107,7 @@ PLAN = Path("data/eval/train/key_plan.json")
 LABEL_DIRS = (Path("data/eval/train/labels"), Path("data/eval_private/train/labels"))
 OUT = Path("data/eval_private/train/main_chatml.jsonl")
 MISSES = Path("data/eval_private/train/window_misses.md")
+PATH_RULE = True  # False with --labels-dir: the files are not under data/eval/ (D-151)
 APP_CTX = 16384  # app/electron/llama.ts CTX
 DEV_SWITCHES = (
     llm.LEAN,
@@ -532,7 +547,7 @@ def runtime_main(a, main_ids: list[str], rows: dict, splits: dict) -> int:
         assert splits.get(row.issuer_org) == "train", (
             f"{doc_id[:8]} is not a train document"
         )
-        if errs := validate_file(path, rows, splits):
+        if errs := validate_file(path, rows, splits, path_rule=PATH_RULE):
             skipped.append(f"{doc_id[:8]}: label file does not validate ({len(errs)})")
             continue
         docs += 1
@@ -587,9 +602,68 @@ def runtime_main(a, main_ids: list[str], rows: dict, splits: dict) -> int:
     return 0
 
 
+# --- document format (P-048A, D-151) ---------------------------------------------------------------
+
+DOC_SYSTEM = (
+    "You read one Japanese public tender document, given as numbered sentences (id | section | text). "
+    'Answer with one JSON object {"fields": {<field>: {"status", "value_ja", "value_en", "normalized", "citations"}}} '
+    "with an entry for every field of the schema. status is present, absent or see_other_document. "
+    "value_ja is copied exactly from the cited sentences, citations are sentence ids, absent fields have no citations."
+)
+
+
+def sentence_line(s) -> str:
+    """One sentence as `eval.silver show` prints it (copied, so a change to the labeler prompt cannot move it)."""
+    return (
+        f"{s.id} | {'/'.join(s.section_path) or '-'} | {' '.join(s.text_orig.split())}"
+    )
+
+
+def doc_record(row, lines: list[dict], ja: list, skip_unsure: bool) -> dict:
+    by_field = {x["field"]: x for x in lines}
+    fields = {
+        f: {
+            k: x[k]
+            for k in ("status", "value_ja", "value_en", "normalized", "citations")
+        }
+        for f, x in by_field.items()
+        if not (skip_unsure and is_unsure(x))
+    }
+    user = f"Document type: {row.doc_type}\n\nSentences (id | section | text):\n" + "\n".join(sentence_line(s) for s in ja)  # fmt: skip
+    return {"messages": [
+        {"role": "system", "content": DOC_SYSTEM},
+        {"role": "user", "content": user},
+        {"role": "assistant", "content": json.dumps({"fields": fields}, ensure_ascii=False)},
+    ], "meta": {"doc": row.doc_id[:8], "call": "doc", "empty": False}}  # fmt: skip
+
+
+def doc_main(a, ids: list[str], rows: dict, splits: dict) -> int:
+    records, skipped = [], []
+    for doc_id in ids:
+        found = read_label(doc_id)
+        if found is None:
+            skipped.append(f"{doc_id[:8]}: no label file")
+            continue
+        path, lines = found
+        if errs := validate_file(path, rows, splits, path_rule=PATH_RULE):
+            skipped.append(f"{doc_id[:8]}: label file does not validate ({len(errs)})")
+            continue
+        ja = [s for s in load_sentences(rows[doc_id]) if s.language == "ja"]
+        records.append(doc_record(rows[doc_id], lines, ja, a.skip_unsure))
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records))
+    toks = sorted(sum(est_tokens(m["content"]) for m in r["messages"]) for r in records)
+    print(f"documents: {len(ids)}, records written: {len(records)} -> {OUT}")
+    if toks:
+        print(f"tokens per record (est_tokens, deliberately high): min {toks[0]}, median {statistics.median(toks):.0f}, max {toks[-1]}; over {APP_CTX}: {sum(t > APP_CTX for t in toks)}")  # fmt: skip
+    for x in skipped:
+        print("skipped", x)
+    return 0
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--format", choices=("runtime", "sv4"), default="runtime")
+    ap.add_argument("--format", choices=("runtime", "sv4", "doc"), default="runtime")
     ap.add_argument("--skip-unsure", action="store_true")
     ap.add_argument("--augment-scalar-subsets", type=int, default=1)
     ap.add_argument("--dedupe", action=argparse.BooleanOptionalAction, default=True)
@@ -597,13 +671,34 @@ def main(argv: list[str]) -> int:
         "--drop-hazards", action=argparse.BooleanOptionalAction, default=True
     )
     ap.add_argument("--max-tokens", type=int, default=LOCAL_CTX - CTX_MARGIN)
+    ap.add_argument("--labels-dir", help="build from the label files in this folder (Codex labels, D-151); needs --out")  # fmt: skip
+    ap.add_argument(
+        "--out", help="output file (default data/eval_private/train/main_chatml.jsonl)"
+    )
     a = ap.parse_args(argv)
+    global LABEL_DIRS, OUT, MISSES, PATH_RULE
     plan = json.loads(PLAN.read_text())
     rows = {r.doc_id: r for r in read_rows()}
     splits = json.loads(SPLITS_PATH.read_text())
     main_ids = [p["doc_id"] for p in plan if p["group"] == "main"]
-    other_ids = {p["doc_id"] for p in plan if p["group"] != "main"}
-    assert not other_ids & set(main_ids), "check/buffer id in the main list"
+    if a.out:
+        OUT = Path(a.out)
+    if a.labels_dir:
+        if not a.out:
+            print("--labels-dir needs --out (main_chatml.jsonl is not overwritten)")
+            return 2
+        d = Path(a.labels_dir)
+        by_plan = {p["doc_id"]: p for p in plan}
+        main_ids = sorted(f.stem for f in d.glob("*.jsonl"))
+        if bad := [i[:8] for i in main_ids if i not in by_plan or by_plan[i]["group"] not in ("main", "buffer") or by_plan[i]["license_class"] != "open" or rows[i].license_class != "open"]:  # fmt: skip
+            print(f"refusing: not an open main or buffer document: {', '.join(bad)}")
+            return 1
+        LABEL_DIRS, PATH_RULE = (d,), False
+        MISSES = OUT.with_name(OUT.stem + "_window_misses.md")
+    other_ids = {p["doc_id"] for p in plan if p["group"] == "check"}
+    assert not other_ids & set(main_ids), "check id in the list"
+    if a.format == "doc":
+        return doc_main(a, main_ids, rows, splits)
     if a.format == "runtime":
         return runtime_main(a, main_ids, rows, splits)
     records: list[dict] = []
@@ -615,7 +710,7 @@ def main(argv: list[str]) -> int:
             waiting += 1
             continue
         path, lines = found
-        if errs := validate_file(path, rows, splits):
+        if errs := validate_file(path, rows, splits, path_rule=PATH_RULE):
             skipped.append(f"{doc_id[:8]}: label file does not validate ({len(errs)})")
             continue
         rec, need, why = record_of(rows[doc_id], lines, a.skip_unsure)

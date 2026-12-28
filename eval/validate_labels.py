@@ -1,6 +1,9 @@
 """Validate label files against the schema and the documents they describe.
 
     uv run python -m eval.validate_labels [label.jsonl ...]
+    uv run python -m eval.validate_labels --labels-dir DIR
+
+--labels-dir (D-151) checks every DIR/*.jsonl without the path rule.
 
 With no arguments it checks every file under data/eval/ and data/eval_private/.
 Exit code 1 when anything is wrong. Per file it checks:
@@ -109,12 +112,15 @@ def check_path(path: Path, row: ManifestRow, splits: dict[str, str]) -> list[str
 
 
 def validate_file(
-    path: Path, rows: dict[str, ManifestRow], splits: dict[str, str]
+    path: Path,
+    rows: dict[str, ManifestRow],
+    splits: dict[str, str],
+    path_rule: bool = True,
 ) -> list[str]:
     row = rows.get(path.stem)
     if row is None:
         return [f"{path.stem} is not in the manifest"]
-    errs = check_path(path, row, splits)
+    errs = check_path(path, row, splits) if path_rule else []
     try:
         raw = [json.loads(x) for x in path.read_text().splitlines() if x.strip()]
     except json.JSONDecodeError as e:
@@ -125,12 +131,24 @@ def validate_file(
 def main(argv: list[str]) -> int:
     rows = {r.doc_id: r for r in read_rows()}
     splits = json.loads(SPLITS_PATH.read_text())
-    paths = [Path(a) for a in argv] or sorted(
-        p for d in (EVAL_DIR, PRIVATE_DIR) for p in d.glob("*/labels/*.jsonl")
-    )
+    args = list(argv)
+    labels_dir = None
+    if (
+        "--labels-dir" in args
+    ):  # D-151: a folder outside data/, so the path rule is skipped for it only
+        k = args.index("--labels-dir")
+        labels_dir = Path(args[k + 1])
+        del args[k : k + 2]
+    paths = [Path(a) for a in args]
+    in_dir = sorted(labels_dir.glob("*.jsonl")) if labels_dir is not None else []
+    paths += in_dir
+    if labels_dir is None and not paths:
+        paths = sorted(
+            p for d in (EVAL_DIR, PRIVATE_DIR) for p in d.glob("*/labels/*.jsonl")
+        )
     bad = 0
     for p in paths:
-        errs = validate_file(p, rows, splits)
+        errs = validate_file(p, rows, splits, path_rule=p not in in_dir)
         bad += bool(errs)
         for e in errs:
             print(f"{p}: {e}")
