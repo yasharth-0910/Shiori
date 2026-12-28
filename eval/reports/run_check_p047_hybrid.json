@@ -1,0 +1,84 @@
+{
+ "name": "check_p047_hybrid",
+ "split": "train/check",
+ "extractor": "hybrid",
+ "date": "2026-12-28T07:11:20+00:00",
+ "git_commit": "ee94928404031e1a3153d6d0bbfdfe41b7c70637",
+ "extractor_version": "0.3.0",
+ "schema_version": "1.1.0",
+ "overall": {
+  "verified_accuracy": [
+   272,
+   404
+  ],
+  "value_accuracy": [
+   272,
+   404
+  ],
+  "citation_exists": [
+   202,
+   202
+  ],
+  "value_in_citation": [
+   202,
+   202
+  ],
+  "not_found": [
+   180,
+   404
+  ],
+  "hallucination": [
+   0,
+   202
+  ],
+  "wrong_shown": [
+   42,
+   404
+  ],
+  "over_abstention": [
+   78,
+   286
+  ]
+ },
+ "tier1": {
+  "verified_accuracy": [
+   100,
+   160
+  ],
+  "value_accuracy": [
+   100,
+   160
+  ],
+  "citation_exists": [
+   87,
+   87
+  ],
+  "value_in_citation": [
+   87,
+   87
+  ],
+  "not_found": [
+   66,
+   160
+  ],
+  "hallucination": [
+   0,
+   87
+  ],
+  "wrong_shown": [
+   20,
+   160
+  ],
+  "over_abstention": [
+   31,
+   125
+  ]
+ },
+ "model": {
+  "model_file": "Qwen3.5-9B-Q4_K_M.gguf",
+  "calls": 68,
+  "failed_calls": 0,
+  "model_seconds": 2377.0
+ },
+ "documents_scored": 23
+}
