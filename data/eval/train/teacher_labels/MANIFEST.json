@@ -1,0 +1,922 @@
+{
+ "dataset": "teacher_labels",
+ "writer": "openai/gpt-6 through Codex",
+ "files": [
+  {
+   "doc_id": "09b6b67b1d7dc6405e0dd7d9130fd51f0451c9d9b828c5311d9b388ed8b58ca4",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "6e0de93898e2db7ba12776a222bdc2a528fd695657c85891e6fe0b02a1babab2",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "10be3ae3df341944e162faafa85ace8105d4beb7c887f3e4c6f0e64c3a9d8019",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "spec",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "738e231cf9ca4b9a160a8eee94c49560ec4928578f8df4e145e6bac5ca376449",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "19370d91371fcf7179e656b91634103a785ca3c7c7024e05d9d5b904e905c1e6",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "f820244777e2b095d70c62f7677813dcdce512372c9b93c942616d8c8fd847a7",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "1b38eb87c6f0f9aa04d33c74710fe25baf8f18c06b9d2190afaf5711fef5f196",
+   "set": "main",
+   "organization": "サイバー通信情報監理委員会",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "525e4c51a3c87305dd00937bd09e02baefe9d1c365e4b40e4e5cd883286b798a",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "delivery_deadline"
+   ]
+  },
+  {
+   "doc_id": "22e6f85ecdaf637b21232eaecf51cb3383243d7c8010e56662b10b1ba4063f1c",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "spec",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "534cc5c4bdc05bc93b43ff15e455c5b063b08bf2f967bbc7e66ed45a6ae851d1",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "2baf60234d670bba7b8ce478ffea622ca6440fe16ec25a8a780621c9d3d5cd93",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "bid_instructions",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "5d12783197c1261fa1eebf0db55fcbfed96ac56da73a0b3dfe2f78101b68ecb6",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "contracting_officer",
+    "eligibility"
+   ]
+  },
+  {
+   "doc_id": "3ae7ba273a27dfa0142269709c88e0b766911e692c66165ad059994e7305b3f7",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "ee1f88524d5f3e22e3397484850f4ea52aab42cd38a2f1404ac147e00b3b0fd4",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "required_documents"
+   ]
+  },
+  {
+   "doc_id": "40e49be4fc5644a65e07340d0c00eefc8165044ad78b9c3f5c219b110720e2b7",
+   "set": "main",
+   "organization": "人事院",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "f3ad0138fe251916ca2f84ae1459690941d4d7ea3e4b348e9089438e35ae974e",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "required_documents"
+   ]
+  },
+  {
+   "doc_id": "45f0a917bbe4ef96dc42d42ae46ebe70ac2e865a047edb9c514f6dee6b16fe40",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "spec",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "6cb9245db8a2b4fc53f231b46175164ab87ff5b10ae6eada77fd1c5e33077acd",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "4a654d8861b5c7c1d139c55c0e745f073ca32448244e1a0be2e74e07a7fac1b6",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "bid_instructions",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "1ace27c309cf9af44f0e15dde0eed5b713f18ccffcb326d5d88679daba2453f9",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "6af28f8826d91f65dee9cc3789f08b302fee7b41f6fb3e6d1020023f151b7586",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "spec",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "c7c7302c7a48f16e47aaddb4b2de7d907c7a1eeb8ff6f726d3843e7803dd0e5d",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "6c1702bcee59ed32aaa563e82bc3cceba65b617186c1790a076bd750a571d70b",
+   "set": "main",
+   "organization": "公正取引委員会",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "0d8c3004835f10b64a5d161c2cc8d6ac8b8a45d7ccabfb32df5e7398b45ab781",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "deadlines",
+    "spec_access"
+   ]
+  },
+  {
+   "doc_id": "7227951d2d9e3e790273cedd701863cd0d8863aa21ccf10c632723eaf657f82b",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "32f35d1f57703f0d64e952545796eea1faef5bf4bcd5f5c36fe4f4dca816f85d",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "723404556e75d371a8425f3e85ce8e2b143f9b4b01cae554aa0245b7f5d5dfe8",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "92f32e886cad1b89752684c460a3c11ad39dadb7b1b5f6e236d05ffacdff5414",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "required_documents"
+   ]
+  },
+  {
+   "doc_id": "74aed2a543b8a0af2e09f02b9887244c8c1d1f67f7bdca8f31af2ff68e812873",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "bid_instructions",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "d04dfb2872b77a7d47f03f65e707ddbe70780266d6644d500db194ee36c6ff8f",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "756d17c840065acfd806390bdc4af550fc586b1aa3244d85efb1e9d7af15ea6e",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "spec",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "2e00865d5080109fa0ed1295970857feb476a5f65ed25bb33cadf6418db55051",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "756e47b392f0803d73615bcdb45c7ae13f99a54492a756342e450a1fc1d132d7",
+   "set": "main",
+   "organization": "財務省",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "6b664f3e549575943591cee926fa37177b7d0e46bdc136635349dc9dc2e4835d",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "issuer_org",
+    "unified_qualification",
+    "submission_modes",
+    "contact"
+   ]
+  },
+  {
+   "doc_id": "78cbeb8224be401aa9d63e8c83ef96777d9bb81da682fee6f29cfdb701de870a",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "ca2ac496bbb1a09f6c002670a42bfb4fc9c45b6e24da118bdf5b2ce5712d7b2d",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "79db780ebd014d56180856491f15c891e98346dcc15c828142a6fdc6461f6237",
+   "set": "main",
+   "organization": "消費者庁",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "3261ed38f92df3b45ebda8a99bcfef1648a66115f77682443706cd8a28d87ae1",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "7a5c335aaed640e7643f61e178c01f22a946b0e15e68b6a540ac8d5fffac7c5b",
+   "set": "main",
+   "organization": "人事院",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "9ec9b4a644b7dc7cc9c35dc2da9561a9a8aa373d62127dfa4abcf2d7091f1c84",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "required_documents"
+   ]
+  },
+  {
+   "doc_id": "7bddb4285833e32bacae82ba29cf638ee3d91170f48c1b7e2d3e0eb908975cbc",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "09337609e59867f87f9211e1a266ea4236a4a8fd6e53bd23f5a740c549945201",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "required_documents"
+   ]
+  },
+  {
+   "doc_id": "7d2347ae583f0c56dfc807078bf64b6d308a88607c6ade3a3c87c2880301ef94",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "a89db81b5b1c6f3c6f25b2b5da684450efbf2ec1b34233d9bb014794cccb30b2",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "805667f31c6de40609a184661c69fb66b242482ba0f7149884a2f12052cc8101",
+   "set": "main",
+   "organization": "消費者庁",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "4608c0f08882f5341e3596c7ef132c364e42efe67001ecaf1050d496a4b16461",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "8a00ce8d8cae92badba7dbc56c9f55b7ddad4bee775d28fbd9e8b3a5b5eb85e1",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "spec",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "b86ba4b734aeb1e764766aab1924cc3ec42b6efd938f57e479c4d0dba7702343",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "8c37e49587b299df8386e0a014b5d3dc040b81f6518dfc3fb211315292adff1b",
+   "set": "main",
+   "organization": "財務省",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "0be56dc22470fb8caed36a4537a2ed85725f7f93648693d33cb2c879071a0c77",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "issuer_org",
+    "submission_modes",
+    "contact"
+   ]
+  },
+  {
+   "doc_id": "937425e413cf2a421c086a3ffc3ed03359708803cbd31cefdb598b5c02a23a20",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "f7630ee6e88ad9515ab63c42755ae936070cb2869949315eaf7d6b8f881e00bb",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "required_documents"
+   ]
+  },
+  {
+   "doc_id": "9564721452794cc6623b17df8878d7ac5d78cbc3e37a5e7a6827cb92b79820d5",
+   "set": "main",
+   "organization": "財務省",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "3f57d4065fbb383bac81b0554282b4dada3d9e582b806ebd77c95caba66cf54b",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "b04d58bd9f93a5529186b8f4ff84a60e9f63b692b1a83e117538422195193ee1",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "bid_instructions",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "5a6fd3af052b57559450130577c347a16bcba9aa290d39d55667759015419195",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "bf7e14e1e736af21931e1219dcf9173ab74baf0a56738bba8f2f3ce80502f466",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "eb4d2efbaf685c31ea5cecf1ef348d329ed68ccf9b299c785db08d9bb7500aa9",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "c3113881c5aa8f9326fa854f606683f936b114706324fea83572b3d664434898",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "f414233e55a80c72b77bcfd3db9ccba7f74627cbf01250521cab8f6ceca3bbbd",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "c8448fb9a3284bfc4ded68b0f6d916e7c120c6ee6d81a9dcdeb3daddb1442d1a",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "bid_instructions",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "de7d69e27e067fe20d86139ffe59eb9ec7ffbb55d7409a6e10cb53373f7ebeb1",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "c9dfe066f99327bfb945539e1abc1d3257d6d803c68127f06339ec5a4cf8a7e7",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "df129040d3e015c05b8d8f06578980d9438806b89dcd72c391f82b83e12b5d1e",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "cca048bcb26bbd8e1777348bde68856bc2436391217c78c7f47eb76de5a87b95",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "bid_instructions",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "20394cc11adf1682b412d28cad15c49bb59f28816df8b243490f1cea7006215b",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "cd66d317e7bf6c23721ccf6a479c57907e7fe939d1d160db03af4db19d3730bb",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "bec4146c4d6d281dd3a45f048e917d02b058a13cfcee6cf2272d91c3e28df7c2",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "required_documents"
+   ]
+  },
+  {
+   "doc_id": "d313a5093ec965c7d109d167031bb2fd32f9243000b028cf85a3c78ddb57842a",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "spec",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "9805177b85cf89ee8fa65aa74eef7897a35f4b08d3cd2916722e796fb6b41828",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "d4be540887cfd4c747781759ef5d52e50c36cfca94c29bfb77cccf4d76f49967",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "bid_instructions",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "78999814b025f350dcc3f822dcbe163a5e653412998e2777a3b28175888b0372",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "award_method",
+    "performance_period"
+   ]
+  },
+  {
+   "doc_id": "d610caefd88c79249ab202b2e38d61e11e7ec130ee530d9ee811e329e8e7b468",
+   "set": "main",
+   "organization": "こども家庭庁",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "d569628e5d9bb13cb72f2f7d4cbd0d1f64581ee0281f284452ef8073942a8b9e",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "d69caea0a2c2a98c8da8a384a67c9ce63b81f89d53de00b3f40e0b46ce6f28c3",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "bid_instructions",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "632279cc145aa98a5fd7a49755666aef092cd5ba6be39d4ef56c2b2dcfc6b7ad",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "contracting_officer"
+   ]
+  },
+  {
+   "doc_id": "e3a0688227fa26c524228d3e54aab29276b8f6ae6048d0bff596e99cdb6d6bbb",
+   "set": "main",
+   "organization": "財務省",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "447c4149feb9c58e0f58ebd0cf4b7c78a7de5999b16a941bd9cdcdc045754ce5",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "issuer_org",
+    "unified_qualification",
+    "submission_modes",
+    "contact"
+   ]
+  },
+  {
+   "doc_id": "e74184761fa329e4c4ec9937fe22583c61ff626be65b582571cb2630b6170f16",
+   "set": "main",
+   "organization": "デジタル庁",
+   "doc_type": "spec",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "公共データ利用規約 第1.0版 (PDL1.0), checked on site https://www.digital.go.jp/copyright-policy 2026-10-02",
+   "sha256": "716065b64b10cecab571004b20db21ff47b45ee6c4f9a944d1ef4a3c94378ca6",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "efff93968fbfa6a6a7ee59d543a39c5886886f235e9bb47196ac0e4549c364c7",
+   "set": "main",
+   "organization": "財務省",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "83e06777272ce553b41d73b3ceb4de14c26c3ba11f9c64a9ce5e09ba9d7be2d1",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "issuer_org",
+    "unified_qualification",
+    "submission_modes",
+    "contact"
+   ]
+  },
+  {
+   "doc_id": "f6682b29774c76e41bf6334c5bfdb5f3136b64467aaff991f9858714f8439961",
+   "set": "main",
+   "organization": "財務省",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "a9c234a6085339db05eb127832de64e4a51f11b42bb98002424a9a5bbb3bc5b9",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "issuer_org",
+    "submission_modes",
+    "contact"
+   ]
+  },
+  {
+   "doc_id": "f6d46ea3aaa9182c508c5a37c45b25ed7e97152582175c80032c524585c36495",
+   "set": "main",
+   "organization": "財務省",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "e260862740885d8081d463edac3e946724c167c7ec3d5cd00a0b8ebba40bc685",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "issuer_org",
+    "unified_qualification",
+    "submission_modes",
+    "contact"
+   ]
+  },
+  {
+   "doc_id": "f88c8dbea2c187aef579dccfe73d0376c3f7c93c0c66c3d51c74fc1527ee8eb3",
+   "set": "main",
+   "organization": "復興庁",
+   "doc_type": "notice",
+   "group": "main",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "6a3f327b13bccbc0213f9ad9147c1a1335559fa46b6a9716445dfd68e9a21ed6",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "submission_modes"
+   ]
+  },
+  {
+   "doc_id": "41b53faa95c314cf8a41f93da608892d9bb08c3f2561392a6ccc6f4cf1d23748",
+   "set": "reserve",
+   "organization": "国土交通省",
+   "doc_type": "notice",
+   "group": "buffer",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "7849010b61dd922f9c8c2d298ffe75d1ca389964dc7664c9de80f8f10fd30aae",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "issuer_org",
+    "contact"
+   ]
+  },
+  {
+   "doc_id": "43f4ff4d2fa993dc5a0aae60d0b7d1670bec4e6f6e561cbeb1105fe752e792cf",
+   "set": "reserve",
+   "organization": "個人情報保護委員会",
+   "doc_type": "notice",
+   "group": "buffer",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "0ef0c8e5411661e4df1756ed4487f51a2e9d25c6ed7946b3bf09ec708c7b1261",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "4a61127fc8b652c63a09ca58a865465c4cc5c254ae55c755156de9c242452468",
+   "set": "reserve",
+   "organization": "国土交通省",
+   "doc_type": "notice",
+   "group": "buffer",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "a36d50404a47b68eecbee5f6b1c8163ebe8dc1f27b765a3b9b065016be124fb1",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "issuer_org",
+    "contact"
+   ]
+  },
+  {
+   "doc_id": "4e1b3dd4fcfdf522cdbddd343286d9cd303e08e3d7bb311930e10bc7caed7858",
+   "set": "reserve",
+   "organization": "国土交通省",
+   "doc_type": "notice",
+   "group": "buffer",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "fe3b43ec70f6a8e99f982ffa99f645c7ffd7b81447d1a1dbd586566d7b889a51",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "issuer_org",
+    "contact"
+   ]
+  },
+  {
+   "doc_id": "568ec732332ac6f005148c7c4223bc5c39d8923d4ea54359f708404caa7011bf",
+   "set": "reserve",
+   "organization": "個人情報保護委員会",
+   "doc_type": "notice",
+   "group": "buffer",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "34418beaa420045c622e2616c11cf49ec7e10d6e557d59d5b558e92469699262",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "5c428ce7d99de2199f39e93f8692439dd8cf086bee360f014e309100cfb0365e",
+   "set": "reserve",
+   "organization": "衆議院",
+   "doc_type": "notice",
+   "group": "buffer",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "65a02f3b10b8852866e1c38470451c83c96982b82a060f61378a7a4b0f16c70d",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "spec_access"
+   ]
+  },
+  {
+   "doc_id": "815f8e0519965ed56fde62c0184c8707c74405f5d8fdec7b9459b279bf1fe052",
+   "set": "reserve",
+   "organization": "国土交通省",
+   "doc_type": "notice",
+   "group": "buffer",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "f86e57529e19e2935b1f499a9a0f08bf10a3ba383269c16cb20370b1ccd1d25b",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "issuer_org",
+    "contact"
+   ]
+  },
+  {
+   "doc_id": "836c1996d0cb8661adfc94267126767144c6fcd63176d676f83b3fbce491f7b3",
+   "set": "reserve",
+   "organization": "衆議院",
+   "doc_type": "notice",
+   "group": "buffer",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "c20507a75ccf95249e18fb36f548fda282dac787100a6d7a64c7a0e552c18b16",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "spec_access"
+   ]
+  },
+  {
+   "doc_id": "b7283266517f927c22ee72d24ee3c99c412a1b3c530ff5abb93f2c3d56d91d75",
+   "set": "reserve",
+   "organization": "国土交通省",
+   "doc_type": "notice",
+   "group": "buffer",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "8c01e69d54563225e50b0dccd01fb4fd335ba3bb10a10c9de3879a0d841d3b5c",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "issuer_org",
+    "contact"
+   ]
+  },
+  {
+   "doc_id": "e9196a6d57be29041306ff21e16d560b7d61d6fca72d56919a9e2d4f7312be4a",
+   "set": "reserve",
+   "organization": "国土交通省",
+   "doc_type": "notice",
+   "group": "buffer",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "6f82b0db0c9adf8acd0620d251bdc8886ab7d952c68620081d2d4805d39a74de",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "issuer_org",
+    "contact"
+   ]
+  },
+  {
+   "doc_id": "ec4355a2190d979243ef21d227a8cd35330c46cf7ec6fe81876993cacebb61ee",
+   "set": "reserve",
+   "organization": "個人情報保護委員会",
+   "doc_type": "notice",
+   "group": "buffer",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "f0e024a462d8b5cc452f25884867cc780dd2eeb0de3f80871b72a49c339532eb",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": []
+  },
+  {
+   "doc_id": "fa3c1d8294a343503494530722e76f69fb50614a90c927a5b6036097efb65902",
+   "set": "reserve",
+   "organization": "国土交通省",
+   "doc_type": "notice",
+   "group": "buffer",
+   "license_class": "open",
+   "license_note": "政府標準利用規約 第2.0版 (CC BY 4.0 compatible), checked https://www.p-portal.go.jp/pps-web-biz/resources/app/html/sitepolicy.html 2026-10-02",
+   "sha256": "c48ca05e4aa0efaf2a1ed0c3603f85225b5023c2b3fd5afb31adfabc41ae9e52",
+   "model": "openai/gpt-6",
+   "date": "2026-12-29",
+   "lines": 23,
+   "unsure_fields": [
+    "issuer_org",
+    "contact"
+   ]
+  }
+ ],
+ "not_stored": [
+  {
+   "doc_id": "6444d13cb7ba17fd482b06cbc8f8fec2e2b31fe71ee041f45aa2584eb57c3ad3",
+   "set": "main",
+   "errors": [
+    "deadline bid_opening: time 10:30 not read",
+    "deadline bid_opening: time 11:15 not read"
+   ]
+  },
+  {
+   "doc_id": "6e073c8a3189c6d2b7a6a287038604ca15e01cc8cf0efeefaba7fbaba8c8291d",
+   "set": "main",
+   "errors": [
+    "deadline other: date 2026-10-14 not read in citations"
+   ]
+  },
+  {
+   "doc_id": "7cd8b37f61c9dd146b57043156a925dbbb3ae3f7223d90810e7d9abf0e28a665",
+   "set": "main",
+   "errors": [
+    "deadline other: date 2026-09-29 not read in citations"
+   ]
+  },
+  {
+   "doc_id": "9577b796f78d45aaf59c0248ec5902e614e61da9f9828b5ede882fd82e71cdd0",
+   "set": "main",
+   "errors": [
+    "deadline other: date 2026-10-06 not read in citations"
+   ]
+  },
+  {
+   "doc_id": "28e4e61233d5131346ad61ce09d026d0c15eeb0d75bc0fabfecdf5e6d05d60b7",
+   "set": "reserve",
+   "errors": [
+    "deadline briefing: time 14:00 not read"
+   ]
+  },
+  {
+   "doc_id": "6f9dfa9369ed3aa9454fa74bbd9fee381a708cae67c10ad6a3ac83e92b9d2ac6",
+   "set": "reserve",
+   "errors": [
+    "notice_date: 2025-01-21 not read in citations",
+    "performance_period.end: 2026-03-31 not read in citations",
+    "deadline document_request: date 2025-02-07 not read in citations",
+    "deadline other: date 2025-02-14 not read in citations",
+    "deadline electronic: date 2025-02-26 not read in citations",
+    "deadline bid_opening: date 2025-02-27 not read in citations"
+   ]
+  }
+ ]
+}

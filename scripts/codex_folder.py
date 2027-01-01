@@ -10,6 +10,10 @@ docs_reserve/<doc id>.txt for each open document of group `buffer` (the output o
 dev label file as the format example, and README.md. Nothing else. Refuses a document that is not open in both
 key_plan.json and the manifest. Dev-time only; no model, no network.
 
+build-restricted (2026-12-29, D-151 addendum): docs_restricted/<doc id>.txt for each restricted or unknown document of group `main`
+(never open, check or buffer), plus the "Restricted documents" section in README.md. Only with the owner's say-so: these documents
+go to Codex only with ChatGPT model training turned off. `check` then also verifies docs_restricted/.
+
 check: every document id in the folder is licence class open (manifest) and in group main (docs/) or buffer
 (docs_reserve/) of the plan, never check; the file set is exactly the one above (existing labels, a dev or test
 document, anything else is a failure); prints the counts. Exit 1 on any failure.
@@ -109,6 +113,19 @@ skip that document, so the job can stop and resume. Do not delete or edit a fini
 """
 
 
+README_RESTRICTED = """
+## Restricted documents (second job, only after `docs/` and `docs_reserve/` are done)
+
+- `docs_restricted/<doc id>.txt`: main documents whose licence class is restricted or unknown. The first line says which:
+  `doc <full doc id> | doc_type <type> | license restricted` (or `unknown`). Everything else about the file is the same as in `docs/`.
+- Write the labels to `labels_restricted/<doc id>.jsonl` (create the folder yourself). Same rules as above, in full: the whole
+  document, 23 lines, `value_ja` copied exactly, citations, `UNSURE:` in `review_note`, the same provenance block, one file at a time,
+  skip a document whose file exists, nothing else written.
+- These documents are not open. Do not copy their text anywhere outside this folder: not into notes, not into the log workbook,
+  not into a message. Ids and counts only.
+"""
+
+
 def plan_docs() -> tuple[list[str], list[str]]:
     plan = json.loads(PLAN.read_text())
     rows = {r.doc_id: r for r in read_rows()}
@@ -134,8 +151,34 @@ def build(d: Path) -> int:
     for g in GUIDES:
         shutil.copy(Path("docs") / g, d / g)
     shutil.copy(EXAMPLE_SRC, d / EXAMPLE)
-    (d / "README.md").write_text(README)
+    (d / "README.md").write_text(
+        README + (README_RESTRICTED if (d / "docs_restricted").is_dir() else "")
+    )
     print(f"built {d}")
+    return check(d)
+
+
+def restricted_ids() -> list[str]:
+    plan = json.loads(PLAN.read_text())
+    rows = {r.doc_id: r for r in read_rows()}
+    ids = sorted(p["doc_id"] for p in plan if p["group"] == "main" and p["license_class"] != "open")  # fmt: skip
+    if bad := [i[:8] for i in ids if rows[i].license_class == "open"]:
+        raise SystemExit(f"refusing: open in the manifest but not in the plan: {bad}")
+    return ids
+
+
+def build_restricted(d: Path) -> int:
+    rows = {r.doc_id: r for r in read_rows()}
+    (d / "docs_restricted").mkdir(parents=True, exist_ok=True)
+    for doc_id in restricted_ids():
+        row = rows[doc_id]
+        head = (
+            f"doc {row.doc_id} | doc_type {row.doc_type} | license {row.license_class}"
+        )
+        text = "\n".join([head, *(line(x) for x in ja_sentences(row))]) + "\n"
+        (d / "docs_restricted" / f"{doc_id}.txt").write_text(text)
+    (d / "README.md").write_text(README + README_RESTRICTED)
+    print(f"built docs_restricted in {d}")
     return check(d)
 
 
@@ -165,16 +208,55 @@ def check(d: Path) -> int:
                 f"doc {i} | doc_type {rows[i].doc_type} | license open"
             ):
                 fails.append(f"{sub}/{i[:8]}: header line does not match the manifest")
-    want = {"README.md", EXAMPLE, *GUIDES, "docs", "docs_reserve"}
-    have = {p.name for p in d.iterdir()}
+    restricted = (d / "docs_restricted").is_dir()
+    rcount = 0
+    if restricted:
+        for f in sorted((d / "docs_restricted").glob("*")):
+            i, rcount = f.stem, rcount + 1
+            if f.suffix != ".txt" or not DOC_ID.fullmatch(i):
+                fails.append(f"docs_restricted/{f.name}: not <doc id>.txt")
+            elif i not in plan or i not in rows:
+                fails.append(
+                    f"docs_restricted/{i[:8]}: not in the plan or the manifest"
+                )
+            elif plan[i]["group"] != "main":
+                fails.append(
+                    f"docs_restricted/{i[:8]}: group {plan[i]['group']}, only main"
+                )
+            elif rows[i].license_class == "open" or plan[i]["license_class"] == "open":
+                fails.append(
+                    f"docs_restricted/{i[:8]}: open document, belongs in docs/"
+                )
+            elif rows[i].license_class != plan[i]["license_class"]:
+                fails.append(
+                    f"docs_restricted/{i[:8]}: licence class differs between plan and manifest"
+                )
+            elif not f.read_text().startswith(f"doc {i} | doc_type {rows[i].doc_type} | license {rows[i].license_class}"):  # fmt: skip
+                fails.append(
+                    f"docs_restricted/{i[:8]}: header line does not match the manifest"
+                )
+        if (
+            sorted(f.stem for f in (d / "docs_restricted").glob("*.txt"))
+            != restricted_ids()
+        ):
+            fails.append(
+                "docs_restricted/: not exactly the restricted and unknown main documents"
+            )
+        if "Restricted documents" not in (d / "README.md").read_text():
+            fails.append("README.md has no Restricted documents section")
+    want = {"README.md", EXAMPLE, *GUIDES, "docs", "docs_reserve"} | ({"docs_restricted"} if restricted else set())  # fmt: skip
+    have = {p.name for p in d.iterdir()} - {"FIX.md"}  # the owner's fix list for failing label files
     labels = {
         "labels",
         "labels_reserve",
+        "labels_restricted",
     } & have  # made by Codex; contents are checked by eval.validate_labels
     fails += [f"unexpected entry: {n}" for n in sorted(have - want - labels)]
     fails += [f"missing: {n}" for n in sorted(want - have)]
     print(f"docs/ (open, main): {counts['docs']}")
     print(f"docs_reserve/ (open, buffer): {counts['docs_reserve']}")
+    if restricted:
+        print(f"docs_restricted/ (restricted or unknown, main): {rcount}")
     print(f"other files: {sorted(have & ({'README.md', EXAMPLE, *GUIDES}))}")
     if labels:
         print(
@@ -188,7 +270,8 @@ def check(d: Path) -> int:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("build", "check"))
+    ap.add_argument("cmd", choices=("build", "check", "build-restricted"))
     ap.add_argument("--dir", default=str(DEFAULT))
     a = ap.parse_args()
-    sys.exit(build(Path(a.dir)) if a.cmd == "build" else check(Path(a.dir)))
+    run = {"build": build, "check": check, "build-restricted": build_restricted}[a.cmd]
+    sys.exit(run(Path(a.dir)))
