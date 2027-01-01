@@ -20,6 +20,8 @@ from shiori_core.fields import BY_ID, SeeOtherRef, validate_normalized
 from shiori_core.models import Sentence
 from shiori_core.normalize import normalize
 from shiori_core.value_normalize import (
+    borrow_years,
+    find_column_times,
     find_dates,
     find_deadline_flags,
     find_fiscal_years,
@@ -61,9 +63,21 @@ def _strip(s: str) -> str:
 # --- values read back through the converters ---
 
 
-def _dates(ss: list[Sentence]) -> set[date]:
+def _anchors(doc: list[Sentence]) -> dict[str, date | None]:
+    """For each sentence id, the date a yearless date in it borrows its year from."""
+    out: dict[str, date | None] = {}
+    anchor = None
+    for s in doc:
+        out[s.id] = anchor
+        anchor = borrow_years(s.text_norm, anchor)[1]
+    return out
+
+
+def _dates(ss: list[Sentence], anchors: dict[str, date | None]) -> set[date]:
     out: set[date] = set()
     for s in ss:
+        # a joined run "a+b" (_with_joins) starts where its first sentence starts
+        out |= set(borrow_years(s.text_norm, anchors.get(s.id.split("+")[0]))[0])
         out |= {f.value for f in find_dates(s.text_norm) if f.value}
         for fy in find_fiscal_years(s.text_norm):
             if fy.value:
@@ -72,7 +86,8 @@ def _dates(ss: list[Sentence]) -> set[date]:
 
 
 def _times(ss: list[Sentence]) -> set[time]:
-    return {f.value for s in ss for f in find_times(s.text_norm) if f.value}
+    out = {f.value for s in ss for f in find_times(s.text_norm) if f.value}
+    return out | {t for s in ss for t in find_column_times(s.text_orig)}
 
 
 def _rates(ss: list[Sentence]) -> set[float]:
@@ -127,10 +142,12 @@ def _with_joins(ss: list[Sentence]) -> list[Sentence]:
     return out
 
 
-def check_deadline_item(item, ss: list[Sentence]) -> list[str]:
+def check_deadline_item(
+    item, ss: list[Sentence], anchors: dict[str, date | None]
+) -> list[str]:
     errs: list[str] = []
     if item.datetime:
-        if date.fromisoformat(item.datetime[:10]) not in _dates(ss):
+        if date.fromisoformat(item.datetime[:10]) not in _dates(ss, anchors):
             errs.append(
                 f"deadline {item.kind}: date {item.datetime[:10]} not read in citations"
             )
@@ -152,6 +169,7 @@ def check_values(
     model: Any,
     ss_of: Callable[[list[str]], list[Sentence]],
     cites: list[str],
+    doc: list[Sentence],
 ) -> list[str]:
     """Re-run the converters on the cited sentences. `ss_of` maps ids to sentences.
     Sentences that follow each other in the document are also read as one text
@@ -159,19 +177,20 @@ def check_values(
     ss_one = ss_of
     ss_of = lambda ids: _with_joins(ss_one(ids))  # noqa: E731
     ss = ss_of(cites)
+    anchors = _anchors(doc)  # `doc`: every sentence, in order, for yearless dates
     errs: list[str] = []
     if field in ("notice_date", "delivery_deadline"):
         d = model.date
-        if d not in _dates(ss):
+        if d not in _dates(ss, anchors):
             errs.append(f"{field}: {d} not read in citations")
     elif field == "performance_period":
         for part in ("start", "end"):
             d = getattr(model, part)
-            if d and d not in _dates(ss):
+            if d and d not in _dates(ss, anchors):
                 errs.append(f"performance_period.{part}: {d} not read in citations")
     elif field == "deadlines":
         for item in model.items:
-            errs += check_deadline_item(item, ss_of(item.citations))
+            errs += check_deadline_item(item, ss_of(item.citations), anchors)
     elif field in ("bid_bond", "performance_bond"):
         rate = model.rate_percent
         if rate is not None and not any(abs(rate - r) < 1e-9 for r in _rates(ss)):
@@ -301,7 +320,7 @@ def values_roundtrip(c: Answer, by_id: dict[str, Sentence]) -> bool | None:
         return None
     model = validate_normalized(c.field, c.normalized)
     ss_of = lambda ids: [by_id[i] for i in ids if i in by_id]  # noqa: E731
-    return not check_values(c.field, model, ss_of, c.citations)
+    return not check_values(c.field, model, ss_of, c.citations, list(by_id.values()))
 
 
 def label_dates(c: Answer) -> list[date]:

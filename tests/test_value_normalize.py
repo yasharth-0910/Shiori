@@ -12,7 +12,9 @@ from shiori_core.normalize import normalize
 from shiori_core.value_normalize import (
     DateRange,
     WeekdayMismatch,
+    borrow_years,
     find_amounts,
+    find_column_times,
     find_dates,
     find_deadline_flags,
     find_fiscal_years,
@@ -209,13 +211,55 @@ def test_durations_are_not_times() -> None:
     ("text", "reason"),
     [
         ("午前0時", "ambiguous 午前0時"),  # DATE-7, constructed
-        ("午後12時", "ambiguous 午後12時"),
+        ("午前12時", "ambiguous 午前12時"),
         ("24時まで", "24:00 (end of day)"),
         ("25時", "hour out of range"),
     ],
 )
 def test_ambiguous_times(text: str, reason: str) -> None:
     assert [(f.value, f.reason) for f in find_times(text)] == [(None, reason)]
+
+
+# --- B56 (P-053) ------------------------------------------------------------
+
+
+def test_6f9dfa93_spaced_era() -> None:
+    [f] = find_dates(_n("令 和 7 年 1 月 21 日"))
+    assert f.value == date(2025, 1, 21)
+
+
+def test_6e073c8a_month_and_day_borrow_the_year() -> None:
+    text = _n("開催日時 令和8年10月13日(火)、10月14日(水)(予備日)")
+    assert borrow_years(text, None) == ([date(2026, 10, 14)], date(2026, 10, 14))
+    assert [f.value for f in find_dates(text)] == [date(2026, 10, 13), None]
+
+
+def test_borrowed_year_at_a_year_boundary() -> None:
+    # constructed
+    before = date(2026, 12, 25)
+    assert borrow_years("1月5日", before)[0] == [date(2027, 1, 5)]
+    assert borrow_years("1月5日(火)", before)[0] == [date(2027, 1, 5)]
+    assert borrow_years("12月28日", before)[0] == [date(2026, 12, 28)]
+    assert borrow_years("1月5日", None)[0] == []
+
+
+def test_borrowed_year_follows_the_written_weekday() -> None:
+    # constructed from doc 76f425cd's shape: an end date sits before the schedule
+    before = date(2027, 3, 31)
+    assert borrow_years("9月11日(金)", before)[0] == [date(2026, 9, 11)]
+    assert borrow_years("9月11日(水)", before)[0] == []  # fits no nearby year
+
+
+def test_28e4e612_afternoon_with_a_24_hour_hour() -> None:
+    [f] = find_times(_n("令和８年８月７日（金）午後14時"))
+    assert f.value == time(14, 0)
+    assert find_times("午後12時")[0].value == time(12, 0)
+
+
+def test_6444d13c_lot_number_glued_to_the_hour() -> None:
+    orig = "区分２\u300011時15分\u3000税務大学校和光校舎"
+    assert find_times(_n(orig)) == []
+    assert find_column_times(orig) == [time(11, 15)]
 
 
 # --- deadline flags ---------------------------------------------------------

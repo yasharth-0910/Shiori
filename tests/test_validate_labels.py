@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
-from shiori_core.fields import FIELD_IDS, SCHEMA_VERSION
+from shiori_core.checks import check_values
+from shiori_core.fields import FIELD_IDS, SCHEMA_VERSION, validate_normalized
 from shiori_core.models import EXTRACTOR_VERSION, Sentence
 from shiori_core.normalize import normalize
 
@@ -294,3 +295,15 @@ def test_present_text_field_label_has_no_normalized() -> None:
     assert validate_lines(file(delivery_location=ok), row(), POINTER) == []
     with pytest.raises(ValidationError, match="text fields have normalized: null"):
         LabelLine.model_validate({**ok, "normalized": {"x": 1}})
+
+
+def test_7cd8b37f_yearless_date_borrows_from_an_earlier_sentence() -> None:
+    # the year is in an earlier sentence, the cited one has month and day only
+    ss = [
+        sent("p1_s1", "開催日時 令和8年9月28日(月)"),
+        sent("p1_s2", "9月29日(火)(予備日)"),
+    ]
+    model = validate_normalized("notice_date", {"date": "2026-09-29"})
+    ss_of = lambda ids: [s for s in ss if s.id in ids]  # noqa: E731
+    assert not check_values("notice_date", model, ss_of, ["p1_s2"], ss)
+    assert check_values("notice_date", model, ss_of, ["p1_s2"], ss[1:])

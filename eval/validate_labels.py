@@ -87,7 +87,7 @@ def validate_lines(
             model = validate_normalized(ln.field, ln.normalized)
             if model is not None:
                 ss_of = lambda ids: _texts(by_id, ids)  # noqa: E731
-                errs += check_values(ln.field, model, ss_of, ln.citations)
+                errs += check_values(ln.field, model, ss_of, ln.citations, sentences)
     return errs
 
 

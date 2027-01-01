@@ -84,6 +84,8 @@ _WD = (
     r"(?:\s*[・､、,]?\s*(?:祝日?|休日))?\s*\))?"
 )
 _ERA = r"(?P<era>令和|平成|昭和|大正|明治)"
+# Justified lines space out the era name too: 令 和 7年2月7日 (doc 6f9dfa93)
+_ERA_SPACED = r"(?P<era>令\s*和|平\s*成|昭\s*和|大\s*正|明\s*治)"
 _BLANK = r"[\s○〇●◯]*"
 _M = r"(?P<m>\d{1,2})\s*月"
 _DAY = r"(?P<d>\d{1,2})\s*日"
@@ -91,7 +93,7 @@ _DAY = r"(?P<d>\d{1,2})\s*日"
 # strings that can't be converted, so the report can count them.
 DATE_RULES: list[tuple[re.Pattern[str], object]] = [
     # western year in brackets after 年 (令和8年(2026年)) or before it (令和8(2026)年)
-    (re.compile(rf"{_ERA}\s*{_Y}\s*(?:\(\s*(?P<gy3>\d{{4}})\s*\)\s*)?年\s*"
+    (re.compile(rf"{_ERA_SPACED}\s*{_Y}\s*(?:\(\s*(?P<gy3>\d{{4}})\s*\)\s*)?年\s*"
                 rf"(?:\(\s*(?P<gy2>\d{{4}})\s*年?\s*\)\s*)?{_M}\s*{_DAY}{_WD}"), "era"),
     (re.compile(rf"(?<![A-Za-z])(?P<ab>[RHS令平昭])\.?\s?{_Y}\s?[./]\s?"
                 rf"(?P<m>\d{{1,2}})\s?[./]\s?(?P<d>\d{{1,2}})(?![\d./]){_WD}"), "abbr"),
@@ -133,7 +135,7 @@ def _date_from(
     g = m.groupdict()
     if tag not in ("era", "abbr", "western", "eom"):
         return None, tag, None
-    era = ERA_ABBR[g["ab"]] if tag == "abbr" else g.get("era")
+    era = ERA_ABBR[g["ab"]] if tag == "abbr" else "".join((g.get("era") or "").split())
     if tag == "western":
         year, month = int(g["gy"]), int(g["m"] or g["m2"])
         day = int(g["d"] or g["d2"])
@@ -183,6 +185,40 @@ def find_dates(text: str) -> list[Found[date]]:
             )
         )
     return out
+
+
+_YEARLESS = re.compile(rf"{_M}\s*{_DAY}{_WD}")
+
+
+def borrow_years(text: str, before: date | None) -> tuple[list[date], date | None]:
+    """Dates written as month and day only (`10月14日(水)`), with the year of the
+    nearest full date before them: earlier in `text`, else `before`. For the checker
+    only; find_dates never borrows. Returns those dates and the next anchor.
+
+    A month of January to March after an anchor of October to December is the next year.
+    A written weekday must fit: if it does not, the year before or after is taken when
+    the weekday fits there (an end date such as 令和9年3月31日 often sits between the
+    notice and its schedule), and that date becomes the anchor. Otherwise not read."""
+    out: list[date] = []
+    anchor = before
+    for f in find_dates(text):
+        if f.value:
+            anchor = f.value
+            continue
+        if f.reason != "no year" or anchor is None:
+            continue
+        m = _YEARLESS.match(f.text)
+        assert m is not None
+        month, day, wd = int(m["m"]), int(m["d"]), m["wd"]
+        year = anchor.year + (anchor.month >= 10 and month <= 3)
+        for y in (year, year - 1, year + 1):
+            value, _ = _make_date(None, y, month, day)
+            if value and (not wd or WEEKDAYS[value.weekday()] == wd):
+                out.append(value)
+                if wd:
+                    anchor = value
+                break
+    return out, anchor
 
 
 # --- fiscal years (DATE-6) ----------------------------------------------------
@@ -252,11 +288,13 @@ def _time_from(m: re.Match[str], tag: str) -> tuple[time | None, str | None]:
     if mi > 59:
         return None, "minute out of range"
     if tag == "ampm":
-        if h in (0, 12):
+        if h == 0 or (h == 12 and g["ampm"] == "午前"):
             return None, f"ambiguous {g['ampm']}{h}時"  # DATE-7
-        if h > 12:
-            return None, "hour out of range"
-        h += 12 if g["ampm"] == "午後" else 0
+        if g["ampm"] == "午前":
+            if h > 12:
+                return None, "hour out of range"
+        elif h < 12:
+            h += 12  # 午後14時 (doc 28e4e612) is already a 24-hour hour: as written
     if h == 24 and mi == 0:
         return None, "24:00 (end of day)"
     if h > 23:
@@ -273,6 +311,17 @@ def find_times(text: str) -> list[Found[time]]:
         out.append(Found[time](start=m.start(), end=m.end(), text=m.group(),
                                value=value, reason=reason))  # fmt: skip
     return out
+
+
+# A table column gap (U+3000) after a number: 区分１　10時30分 normalizes to
+# 区分110時30分 (doc 6444d13c), so the time is read from the original text.
+_COLUMN_TIME = re.compile(r"(?<=\d\u3000)\d{1,2}\s*時(?!間)(?:\s*\d{1,2}\s*分|\s*半)?")
+
+
+def find_column_times(text_orig: str) -> list[time]:
+    """Times that follow a number and a column gap in the original text."""
+    found = (find_times(m.group()) for m in _COLUMN_TIME.finditer(text_orig))
+    return [f.value for fs in found for f in fs if f.value]
 
 
 # --- deadline flags (DATE-8) --------------------------------------------------
