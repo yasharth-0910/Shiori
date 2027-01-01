@@ -1,3 +1,4 @@
+import { reviewed } from "./review";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { countStates, titleOf } from "./fields";
 import { Library, useEnglish } from "./Library";
@@ -53,7 +54,7 @@ export function App() {
     fetch("./fixture.json")
       .then((r) => r.json() as Promise<Fixture>)
       .then((fx) => {
-        const demo = { fx, counts: countStates(fx) };
+        const demo = { fx, counts: countStates(reviewed(fx)) };
         setDocs((all) => withDemo(all ?? [], demo));
       })
       .catch(() => setDocs((all) => all ?? [])); // no fixture: start with an empty Library
@@ -62,7 +63,7 @@ export function App() {
   useEffect(() => {
     void window.shiori?.listDocuments().then(
       (list) => {
-        const rows = list.documents.map((fx) => ({ fx, counts: countStates(fx), saved: true }));
+        const rows = list.documents.map((fx) => ({ fx, counts: countStates(reviewed(fx)), saved: true }));
         if (rows.length) setDocs((all) => withRows(all ?? [], rows));
         if (askAtStartup(list)) void askStorage(); // nothing saved: getStorage is not asked at startup
       },
@@ -104,7 +105,7 @@ export function App() {
   };
   // Stable: Processing's polling restarts when this function changes.
   const finished = useCallback((fx: Fixture) => {
-    const d = { fx, counts: countStates(fx) };
+    const d = { fx, counts: countStates(reviewed(fx)) };
     // One result per document and model: the same PDF run with another model is a separate row.
     setDocs((all) => withFinished(all ?? [], d));
     setAdding(null);
@@ -115,18 +116,17 @@ export function App() {
 
   // The user confirmed something in the open document: the Library row and the open copy carry the confirms, so the Summary,
   // the due date and the counts use them at once (P-052). The saved answer itself is not touched.
-  const confirmedNow = useCallback((keys: string[]) => {
+  const confirmedNow = useCallback((fx: Fixture) => {
     setOpen((o) => {
       if (!o) return o;
-      const fx = { ...o.fx, confirmed: keys };
-      const d = { ...o, fx, counts: countStates(fx) };
+      const d = { ...o, fx, counts: countStates(reviewed(fx)) };
       setDocs((all) => withFinished(all ?? [], d));
       return d;
     });
   }, []);
   // A Retry gave a new result for the open document: it replaces the old one in the Library and on the screen (P-052).
   const retried = useCallback((fx: Fixture) => {
-    const d = { fx, counts: countStates(fx) };
+    const d = { fx, counts: countStates(reviewed(fx)) };
     setDocs((all) => withFinished(all ?? [], d));
     setOpen(d);
   }, []);
@@ -185,7 +185,7 @@ export function App() {
 
   const openRows = useMemo(() => (open ? [open] : []), [open]);
   const english = useEnglish(openRows);
-  const name = open ? titleOf(open.fx, english[resultKey(open.fx.doc_id, open.fx.model_id)] ?? null) : null;
+  const name = open ? titleOf(reviewed(open.fx), english[resultKey(open.fx.doc_id, open.fx.model_id)] ?? null) : null;
   const nameNote = name?.shown?.tr ? enLine(name.shown.tr)?.note : null;
   return (
     <div className="app">

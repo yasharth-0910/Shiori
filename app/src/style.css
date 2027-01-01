@@ -291,3 +291,19 @@ button:disabled { cursor: default; opacity: 0.5; }
 .ocrsec { margin-top: 16px; }
 .ocrcard { display: flex; flex-direction: column; gap: 10px; }
 .ocrnote { margin: 8px 0 0; }
+
+.pdfpane > .pdfpane { flex: 1; }
+.pill-confirmed { background: #e5f5eb; color: #24563b; }
+.pill-corrected { background: #e3efff; color: #154687; }
+.pill-rejected { background: #ffe5df; color: #862916; }
+.reviewBox { padding: 0; margin: 0; border: 0; min-width: 0; }
+.reviews { overflow-wrap: anywhere; margin-bottom: 12px; }
+.reviewActions { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+.reviewItem { padding: 10px 0; border-top: 1px solid #ddd; }
+.reviewEdit { padding: 12px; background: #eef4fa; }
+.reviewEdit textarea { display: block; width: 100%; min-height: 68px; margin: 8px 0; }
+.sentencePicker { max-height: 26%; overflow: auto; background: white; }
+.sentencePicker button { display: block; width: 100%; padding: 8px; text-align: left; border: none; background: white; }
+.sentencePicker button:hover, .sentencePicker button[aria-pressed=true] { background: #deecff; }
+.pickSentence { position: absolute; border: none; background: #437ee624; padding: 0; cursor: pointer; }
+.pickSentence:hover, .pickSentence:focus { background: #437ee64d; outline: 1px solid #2864ad; }

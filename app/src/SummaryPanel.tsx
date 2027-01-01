@@ -12,7 +12,7 @@ export function SummaryPanel({ fx, tr, onCite, confirmed }: { fx: Fixture; tr: I
   const byId = new Map(fx.fields.map((f) => [f.field, f]));
   return (
     <div className="list">
-      {lines.length === 0 && <p className="empty">No source-checked fields to summarize yet.</p>}
+      {lines.length === 0 && <p className="empty">No checked or reviewed answers to summarize yet.</p>}
       <ul className="sumlines">
         {lines.map((l) => (
           <li key={l.key}>
@@ -25,7 +25,7 @@ export function SummaryPanel({ fx, tr, onCite, confirmed }: { fx: Fixture; tr: I
       </ul>
       {unused.length > 0 && (
         <>
-          <h3 className="group">Not stated or needs review</h3>
+          <h3 className="group">Not included in the summary</h3>
           <ul className="sumlines">
             {unused.map((u) => (
               <li key={u.field}>

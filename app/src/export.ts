@@ -1,11 +1,13 @@
 // Export: a CSV of every field and an .ics of the dated deadline items. Pure functions, no I/O, no network, no logging.
 // Anything the app already owns (state pill, label, answer line) is passed in so this file has no value imports
 // node's test runner cannot resolve (see summary.ts, deadlines.ts).
+import { badges, itemRows, itemValue, originalValue, reviewed } from "./review.ts";
 import type { DeadlineRow } from "./deadlines";
 import type { State } from "./status";
 import type { Field, Fixture, Item } from "./types";
 
 export type CsvDeps = {
+  original?: Fixture;
   state: (f: Field) => State;
   stateText: Record<State, string>;
   label: (f: Field) => string;
@@ -37,6 +39,33 @@ export function fieldsCsv(fx: Fixture, d: CsvDeps): string {
     const pages = uniq(found.map((id) => fx.sentences[id]!.page).filter((p) => p > 0)).sort((a, b) => a - b);
     return [d.label(f), en, ja, d.stateText[state], pages.join("; "), ids.join("\n"), found.map((id) => fx.sentences[id]!.text_orig).join("\n"), note ?? ""];
   };
+  // The app passes the original document for an audit row even when the item was removed.
+  const raw = d.original ?? (fx.reviews ? fx : undefined);
+  if (raw) {
+    const current = reviewed(raw);
+    const header = [...CSV_HEADER, "Original value", "Reviewed value", "Review state"];
+    const audit = raw.fields.flatMap((original, n) => {
+      const f = current.fields[n]!;
+      const rows = itemRows(raw, original);
+      if (rows.length) return rows.map(({ original: before, item, review, corrected }) => {
+        const decision = raw.reviews?.[f.field]?.state === "rejected" ? "rejected" : review;
+        const ids = corrected ? [corrected.sid] : before?.citations ?? [];
+        const en = item ? d.itemLine(item) ?? item.text_en ?? "" : "";
+        const state = decision ? badges[decision] : "Unreviewed";
+        const row = cells(f, ids, en, before?.text_ja ?? "", d.state(f), corrected?.removed ? "Removed" : decision ? null : d.note?.(f) ?? null);
+        if (decision) row[3] = state;
+        return [...row, itemValue(before), decision && item ? itemValue(item) : "", state];
+      });
+      const answer = d.scalar(f);
+      const row = cells(f, f.review === "rejected" ? original.citations : f.citations,
+        answer && !answer.ja ? answer.text + (answer.mt ? " [machine translation]" : "") : "",
+        original.value_ja ?? "", d.state(f), d.note?.(f) ?? null);
+      if (f.review) row[3] = badges[f.review];
+      return [[...row, originalValue(original), f.review && f.review !== "rejected" ? originalValue(f) : "",
+        f.review ? badges[f.review] : "Unreviewed"]];
+    });
+    return BOM + [header, ...audit].map(r => r.map(csvCell).join(",")).join(NL) + NL;
+  }
   const rows = fx.fields.flatMap((f) => {
     const note = d.note?.(f) ?? null;
     if (f.field === "deadlines" && d.events && f.items.length) {

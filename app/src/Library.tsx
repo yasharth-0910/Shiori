@@ -1,3 +1,4 @@
+import { reviewed } from "./review";
 import { useEffect, useState } from "react";
 import { issuerOf, titleOf } from "./fields";
 import type { En, Items } from "./fieldview";
@@ -64,7 +65,8 @@ export function Library({ docs, onOpen, onAdd, canAdd, notes, empty, onDelete, b
   const rows = docs
     .map((d, i) => {
       const tr = english[resultKey(d.fx.doc_id, d.fx.model_id)] ?? null;
-      return { d, i, t: titleOf(d.fx, tr), issuer: issuerOf(d.fx, tr), due: bidDeadline(d.fx, (f) => stateOf(f, d.fx.sentences, new Set(d.fx.confirmed))) };
+      const current = reviewed(d.fx);
+      return { d, i, t: titleOf(current, tr), issuer: issuerOf(current, tr), due: bidDeadline(current, (f) => stateOf(f, d.fx.sentences, new Set(d.fx.confirmed))) };
     })
     .filter((r) => [r.t.shown?.text, r.t.ja, r.issuer.shown?.text, r.issuer.ja].join(" ").toLowerCase().includes(q.trim().toLowerCase()))
     .sort((a, b) =>
@@ -129,7 +131,7 @@ export function Library({ docs, onOpen, onAdd, canAdd, notes, empty, onDelete, b
                 <td>
                   <div className="stack">
                     {d.notSaved && <span className="pill pill-needs_review">not saved</span>}
-                    {d.counts.verified > 0 && <span className="pill pill-verified">{d.counts.verified} verified</span>}
+                    {d.counts.verified > 0 && <span className="pill pill-verified">{d.counts.verified} checked</span>}
                     {d.counts.needs_review > 0 && <span className="pill pill-needs_review">{d.counts.needs_review} need review</span>}
                     {d.counts.other_document > 0 && <span className="pill pill-other_document">{d.counts.other_document} see other document</span>}
                   </div>

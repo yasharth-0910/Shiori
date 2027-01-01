@@ -581,9 +581,9 @@ function registerIpc(): void {
     return storage.deleteAllDocuments();
   });
   // The user's confirms of a list answer or a deadline event (P-052): kept beside the result, which stays as it was.
-  ipcMain.handle("shiori:confirm", (e, id: unknown, modelId: unknown, keys: unknown) => {
+  ipcMain.handle("shiori:confirm", (e, id: unknown, modelId: unknown, keys: unknown, reviews: unknown) => {
     own(e);
-    return storage.setConfirmed(id, modelId, keys);
+    return storage.setConfirmed(id, modelId, keys, reviews);
   });
 }
 

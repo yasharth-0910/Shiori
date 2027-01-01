@@ -1,6 +1,8 @@
 import { useEffect, useImperativeHandle, useState } from "react";
+import { badges, reviewed } from "./review";
+import { ReviewControls, type Draft } from "./ReviewControls";
 import { ConfirmEvents } from "./ConfirmEvents";
-import { countStates, groupOf, labelOf, STATES } from "./fields";
+import { groupOf, labelOf, STATES } from "./fields";
 import { collapsedLine, notApplicable, scalarAnswer, valueFirst, worthShowing, type En } from "./fieldview";
 import { MachineEn } from "./MachineEn";
 import { OCR_NOTE, readByOcr } from "./ocrinfo";
@@ -11,7 +13,7 @@ import { SummaryPanel } from "./SummaryPanel";
 import { deadlineRows, needsConfirm, type DeadlineRow } from "./deadlines";
 import { deadlinesIcs, exportName, fieldsCsv } from "./export";
 import { deadlineLine, formatWhen } from "./summary";
-import { STATE_TEXT, STATE_TIP, docTypeText, eventKey, isModelWritten, noteOf, stateOf, unusualSection, type State } from "./status";
+import { STATE_TEXT, STATE_TIP, docTypeText, eventKey, noteOf, stateOf, unusualSection, type State } from "./status";
 import type { ExportRef } from "./TopExport";
 import { enLine, idsOf, progressNote, unavailableText, working, type TrState } from "./translate";
 import type { Field, Fixture } from "./types";
@@ -34,9 +36,11 @@ function summaryOf(f: Field): string {
 // A quiet bar while a sentence waits for its English. Never the word "Translating".
 const Wait = () => <div className="enwait" aria-hidden="true" />;
 
-export function Workspace({ fx, exporter, onFixture, onConfirmed }: { fx: Fixture; exporter: ExportRef; onFixture: (fx: Fixture) => void; onConfirmed: (keys: string[]) => void }) {
+export function Workspace({ fx: raw, exporter, onFixture, onConfirmed }: { fx: Fixture; exporter: ExportRef; onFixture: (fx: Fixture) => void; onConfirmed: (next: Fixture) => void }) {
+  const fx = reviewed(raw);
+  const [draft, edit] = useState<Draft | null>(null);
   const [tab, setTab] = useState<Tab>("fields");
-  const [filter, setFilter] = useState<State | null>(null);
+  const [filter, setFilter] = useState<State | keyof typeof badges | null>(null);
   const [text, setText] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [sid, setSid] = useState<string | null>(null);
@@ -47,9 +51,11 @@ export function Workspace({ fx, exporter, onFixture, onConfirmed }: { fx: Fixtur
   const [icsSaved, setIcsSaved] = useState(false); // the .ics was written this time; shows Open in Calendar
   // Fields and deadline events the user confirmed (P-052): a list answer the model wrote shows Needs review until then.
   // Saved with the document, beside the answer (saveConfirmed), and read back from `fx.confirmed` when it is reopened.
-  const [confirmed, setConfirmed] = useState<ReadonlySet<string>>(() => new Set(fx.confirmed));
+  const confirmed = new Set(fx.confirmed);
   const st = (f: Field): State => stateOf(f, fx.sentences, confirmed);
-  const counts = countStates(fx, confirmed);
+  const badgeOf = (f: Field) => f.review ?? st(f);
+  const filters = [...STATES, "confirmed", "corrected", "rejected"] as const;
+  const counts = new Map<string, number>();
   const [retrying, setRetrying] = useState<string | null>(null); // the field whose model call is being asked again
   const [retryNote, setRetryNote] = useState<string | null>(null);
   const [asking, setAsking] = useState<{ rows: DeadlineRow[]; done: (keys: Set<string> | null) => void } | null>(null); // the export's confirm dialog
@@ -125,11 +131,17 @@ export function Workspace({ fx, exporter, onFixture, onConfirmed }: { fx: Fixtur
   };
 
   const q = text.trim().toLowerCase();
-  const applicable = fx.fields.filter((f) => !notApplicable(f, fx.doc_type));
-  const skipped = fx.fields.filter((f) => notApplicable(f, fx.doc_type) && (!q || labelOf(f).toLowerCase().includes(q)));
+  const [includeSkipped, setIncludeSkipped] = useState(false);
+  const skipped = fx.fields.filter(f => !f.review && notApplicable(f, fx.doc_type));
+  const applicable = includeSkipped ? fx.fields : fx.fields.filter(f => !skipped.includes(f));
+
+  for (const f of applicable) {
+    const key = badgeOf(f);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
   const shown = applicable.filter(
     (f) =>
-      (!filter || st(f) === filter) &&
+      (!filter || badgeOf(f) === filter) &&
       (!q || `${labelOf(f)} ${summaryOf(f)}`.toLowerCase().includes(q)),
   );
   const groups = [...new Set(shown.map(groupOf))].map((g) => [g, shown.filter((f) => groupOf(f) === g)] as const);
@@ -169,7 +181,7 @@ export function Workspace({ fx, exporter, onFixture, onConfirmed }: { fx: Fixtur
     // Scalar: one group, its answer is value_en or the enum label. List: one group per item, its answer is
     // the code-made line (deadlines) or the item's own English.
     const groups: { ans: En | null; ids: string[] }[] = f.items.length
-      ? f.items.map((i) => ({ ans: ((m) => (m ? { text: m, mt: false } : i.text_en ? { text: i.text_en, mt: true } : null))(deadlineLine(i)), ids: i.citations }))
+      ? f.items.map((i) => ({ ans: ((m) => (m ? { text: m, mt: false } : i.text_en ? { text: i.text_en, mt: i.review !== "corrected" } : null))(deadlineLine(i)), ids: i.citations }))
       : [{ ans: scalarAnswer(f, trItems), ids: valueFirst(f.citations, f.value_ja, fx.sentences) }];
     return groups.map((g, n) => {
       const ids = g.ids.filter((id) => id in fx.sentences);
@@ -197,8 +209,8 @@ export function Workspace({ fx, exporter, onFixture, onConfirmed }: { fx: Fixtur
     try {
       if (await window.shiori.retryDocument(fx.doc_id, field)) {
         const n = await window.shiori.getFields(fx.doc_id);
-        setConfirmed(new Set(n.confirmed)); // a field the retry rewrote has to be confirmed again
-        onFixture(n);
+        edit(null); // a field the retry rewrote has to be confirmed again
+        onFixture({ ...n, model_id: raw.model_id, doc_type: raw.doc_type });
       }
       else setRetryNote("Shiori could not ask again. Retry works only in the session that read the document: add it again from the Library.");
     } catch {
@@ -207,14 +219,17 @@ export function Workspace({ fx, exporter, onFixture, onConfirmed }: { fx: Fixtur
       setRetrying(null);
     }
   };
-  // Adds keys to the confirmed set and keeps them: in the Library list and, when saving is on, on disk beside the answer.
-  const remember = (keys: string[]) => {
-    const all = [...new Set([...confirmed, ...keys])];
-    setConfirmed(new Set(all));
-    onConfirmed(all);
-    void window.shiori?.saveConfirmed(fx.doc_id, fx.model_id ?? null, all).catch(() => false);
+  const save = (next: Fixture) => {
+    edit(null);
+    setFilter(null);
+    onConfirmed(next);
+    void window.shiori?.saveConfirmed(next.doc_id, next.model_id ?? null, next.confirmed ?? [], next.reviews ?? {})
+      .catch(() => false).then(ok => setRetryNote(ok ? null : "Review kept for this session only."));
   };
-  const confirm = (f: Field) => remember([f.field]);
+  const pick = (id: string) => {
+    if (draft) edit({ ...draft, sid: id });
+    cite(id);
+  };
   // Export (D-98): a CSV of every field, then an .ics of the deadline items that have a stored date. Each goes through the
   // native save dialog; cancelling the first stops. Nothing is opened afterwards.
   const doExport = async () => {
@@ -223,7 +238,7 @@ export function Workspace({ fx, exporter, onFixture, onConfirmed }: { fx: Fixtur
     setIcsSaved(false);
     try {
       let rows = deadlineRows(fx, st, formatWhen, valueFirst, confirmed);
-      const csv = fieldsCsv(fx, { state: st, stateText: STATE_TEXT, label: labelOf, scalar: (f) => scalarAnswer(f, trItems), itemLine: deadlineLine, note: (f) => noteOf(f, confirmed), events: rows });
+      const csv = fieldsCsv(fx, { original: raw, state: st, stateText: STATE_TEXT, label: labelOf, scalar: (f) => scalarAnswer(f, trItems), itemLine: deadlineLine, note: (f) => noteOf(f, confirmed), events: rows });
       if (!(await window.shiori.saveExport("csv", exportName(fx.pdf, "fields.csv"), csv))) return;
       const tf = fx.fields.find((f) => f.field === "title");
       const title = (tf && scalarAnswer(tf, trItems)?.text) || fx.pdf.replace(/\.pdf$/i, "");
@@ -233,7 +248,7 @@ export function Workspace({ fx, exporter, onFixture, onConfirmed }: { fx: Fixtur
       setAsking(null);
       if (!keys) return setExportNote("Saved the fields file. Left out the calendar file.");
       if (keys.size) {
-        remember([...keys].map(eventKey)); // a tick is a confirm: it stays with the document
+        save({ ...raw, confirmed: [...new Set([...confirmed, ...[...keys].map(eventKey)])] }); // a tick is a confirm: it stays with the document
         const now = new Set([...confirmed, ...[...keys].map(eventKey)]);
         rows = deadlineRows(fx, st, formatWhen, valueFirst, now);
       }
@@ -260,7 +275,7 @@ export function Workspace({ fx, exporter, onFixture, onConfirmed }: { fx: Fixtur
       <section className="left">
         <div className="tabs" role="tablist">
           {TABS.map(([t, label]) => (
-            <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
+            <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => { edit(null); setTab(t); }}>
               {label}
             </button>
           ))}
@@ -291,16 +306,19 @@ export function Workspace({ fx, exporter, onFixture, onConfirmed }: { fx: Fixtur
               <button className={filter === null ? "on" : ""} onClick={() => setFilter(null)}>
                 All {applicable.length}
               </button>
-              {STATES.filter((s) => s !== "unfinished" || counts.unfinished > 0).map((s) => (
-                <button key={s} className={filter === s ? "on" : ""} title={STATE_TIP[s]} onClick={() => setFilter(filter === s ? null : s)}>
-                  {STATE_TEXT[s]} {counts[s]}
+              {filters.filter(s => counts.has(s)).map((s) => (
+                <button key={s} className={filter === s ? "on" : ""} title={s in badges ? undefined : STATE_TIP[s as State]} onClick={() => setFilter(filter === s ? null : s)}>
+                  {{ ...STATE_TEXT, ...badges }[s]} {counts.get(s)}
                 </button>
               ))}
             </div>
             {progressNote(tr) && <p className="meta">{progressNote(tr)}</p>}
             <input className="input" placeholder="Filter fields" aria-label="Filter fields" value={text} onChange={(e) => setText(e.target.value)} />
             <div className="list">
-              {groups.length === 0 && skipped.length === 0 && <p className="empty">No fields match.</p>}
+              {!!skipped.length && <label className="meta"><input type="checkbox" checked={includeSkipped}
+                onChange={e => { setIncludeSkipped(e.target.checked); setFilter(null); edit(null); }} />
+                Include fields outside this document type ({skipped.length})</label>}
+              {groups.length === 0 && <p className="empty">No fields match.</p>}
               {groups.map(([g, fs]) => (
                 <div key={g}>
                   <h3 className="group">{g}</h3>
@@ -310,14 +328,17 @@ export function Workspace({ fx, exporter, onFixture, onConfirmed }: { fx: Fixtur
                     const isOpen = open === f.field;
                     return (
                       <div key={f.field} className={`field${isOpen ? " open" : ""}`}>
-                        <button className="fhead" aria-expanded={isOpen} onClick={() => toggle(f)}>
+                        <button className="fhead" aria-expanded={isOpen} onClick={() => { edit(null); toggle(f); }}>
                           <span className="flabel">{labelOf(f)}</span>
-                          <Pill s={s} />
+                          {f.review ? <span className={"pill pill-" + f.review}>{badges[f.review]}</span> : <Pill s={s} />}
                           {!isOpen && !absent && collapsed(f)}
                         </button>
                         {isOpen && (
                           <div className="fbody">
-                            {absent ? (
+                            <fieldset className="reviewBox" disabled={!!retrying}>
+                              <ReviewControls raw={raw} field={f} draft={draft} edit={edit} save={save} cite={cite} />
+                            </fieldset>
+                            {absent && f.review ? null : absent ? (
                               <>
                                 <p>{s === "unfinished" ? "Shiori couldn't finish checking this one." : "The document does not state this."}</p>
                                 {noteOf(f) && <p className="meta">{noteOf(f)}</p>}
@@ -342,9 +363,6 @@ export function Workspace({ fx, exporter, onFixture, onConfirmed }: { fx: Fixtur
                                 {sources(f)}
                                 {unusualSection(f) && <p className="meta">Found in an unusual section.</p>}
                                 {noteOf(f, confirmed) && <p className="meta">{noteOf(f, confirmed)}</p>}
-                                {isModelWritten(f) && !confirmed.has(f.field) && (
-                                  <button className="btn" onClick={() => confirm(f)} title="You read the cited sentences and the answer is right">Confirm these answers</button>
-                                )}
                                 {readByOcr(f, fx.sentences) && <p className="pnotice ocrnote" role="note">{OCR_NOTE}</p>}
                                 <button
                                   className="btn"
@@ -366,25 +384,21 @@ export function Workspace({ fx, exporter, onFixture, onConfirmed }: { fx: Fixtur
                   })}
                 </div>
               ))}
-              {!filter && skipped.length > 0 && (
-                <details className="napl">
-                  <summary>Not part of this document type ({skipped.length})</summary>
-                  <ul>
-                    {skipped.map((f) => (
-                      <li key={f.field}>{labelOf(f)}</li>
-                    ))}
-                  </ul>
-                </details>
-              )}
             </div>
           </>
         )}
       </section>
+      <div className="pdfpane">
+      {draft && <div className="sentencePicker" aria-label="Available source sentences">
+        {Object.entries(fx.sentences).sort(([,a],[,b]) => a.page - b.page).map(([id, s]) =>
+          <button key={id} aria-pressed={draft.sid === id} onClick={() => pick(id)}>{s.page ? "p. " + s.page : id} · {s.text_orig}</button>)}
+      </div>}
       {fx.format === "html" ? (
         <TextView text={fx.text ?? ""} enSummary={fx.en_summary ?? null} active={sentence?.anchor ?? null} find={find} onFindCount={setHitCount} />
       ) : (
-        <PdfView url={fx.pdf} active={sentence} find={find} onFindCount={setHitCount} />
+        <PdfView choices={draft ? fx.sentences : undefined} pick={pick} url={fx.pdf} active={sentence} find={find} onFindCount={setHitCount} />
       )}
+      </div>
     </div>
   );
 }

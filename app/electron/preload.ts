@@ -26,6 +26,6 @@ contextBridge.exposeInMainWorld("shiori", {
   deleteAllDocuments: () => ipcRenderer.invoke("shiori:delete-all"),
   ocrStatus: () => ipcRenderer.invoke("shiori:ocr"),
   downloadOcr: () => ipcRenderer.invoke("shiori:ocr-download"),
-  saveConfirmed: (docId: string, modelId: string | null, keys: string[]) => ipcRenderer.invoke("shiori:confirm", docId, modelId, keys),
+  saveConfirmed: (docId: string, modelId: string | null, keys: string[], reviews?: unknown) => ipcRenderer.invoke("shiori:confirm", docId, modelId, keys, reviews),
   retryDocument: (docId: string, field?: string) => ipcRenderer.invoke("shiori:retry", docId, field),
 });

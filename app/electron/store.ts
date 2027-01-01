@@ -59,7 +59,9 @@ export interface Keeper {
 }
 
 // The parts of a fields response that are stored (section 1). Main adds model_id and doc_type before saving.
+import type { Reviews } from "./reviews.ts";
 export type Result = {
+  reviews?: Reviews;
   doc_id: string;
   pdf?: string; // replaced on save: the sidecar sends the file's name, which is never stored
   format?: "pdf" | "html"; // absent means pdf
@@ -73,6 +75,7 @@ export type Result = {
 };
 export type Translation = { en: string; numbers_match: boolean; protected_lost?: boolean };
 export type StoredDocument = {
+  reviews?: Record<string, Reviews>;
   id: string;
   format: "pdf" | "html";
   added: string; // ISO time of the first save
@@ -242,7 +245,7 @@ export function createStore(base: string, keeper: Keeper, log: (line: string) =>
   return {
     // Adds the result to its document, or makes the document. `sourcePath` is the user's file; its path and name are
     // not stored. A PDF is copied, and only if its bytes still hash to the document id.
-    save(result: Result, sourcePath: string, appVersion: string, confirmed: string[] = []): void {
+    save(result: Result, sourcePath: string, appVersion: string, confirmed: string[] = [], reviews: Reviews = {}): void {
       guard("store_save", "save_failed", () => {
         const id = result.doc_id;
         if (!ID.test(id)) throw new StoreError("save_failed");
@@ -257,7 +260,7 @@ export function createStore(base: string, keeper: Keeper, log: (line: string) =>
         const clean: Result = { doc_id, pdf: `doc/${id}.pdf`, format: result.format, model_id, doc_type, fields, sentences, text, en_summary };
         const model = model_id ?? "none";
         const entry = { app_version: appVersion, result: clean };
-        const keys = [...new Set(confirmed.filter((k) => CONFIRM_KEY.test(k)))];
+        const keys = [...new Set(confirmed.filter((k) => CONFIRM_KEY.test(k) || /^[a-z_]{1,40}:d\d{4,6}$/.test(k)))];
 
         const old = find(id); // throws when locked, before anything is written
         if (old) {
@@ -267,6 +270,8 @@ export function createStore(base: string, keeper: Keeper, log: (line: string) =>
           old.doc.results[model] = entry;
           if (kept.length) old.doc.translations[model] = Object.fromEntries(kept);
           else delete old.doc.translations[model];
+          if (Object.keys(reviews).length) (old.doc.reviews ??= {})[model] = reviews;
+          else if (old.doc.reviews) delete old.doc.reviews[model];
           if (keys.length) (old.doc.confirmed ??= {})[model] = keys; // the caller's list is the whole truth for this result
           else if (old.doc.confirmed) delete old.doc.confirmed[model];
           log(`store_saved bytes=${writeRecord(old.folder, old.docKey, old.doc)}`);
@@ -283,7 +288,7 @@ export function createStore(base: string, keeper: Keeper, log: (line: string) =>
           write(path.join(dir, "source.enc"), blob);
           bytes = blob.length;
         }
-        bytes += writeRecord(folder, docKey, { id, format, added: new Date().toISOString(), results: { [model]: entry }, translations: {}, ...(keys.length ? { confirmed: { [model]: keys } } : {}) });
+        bytes += writeRecord(folder, docKey, { id, format, added: new Date().toISOString(), results: { [model]: entry }, translations: {}, ...(Object.keys(reviews).length ? { reviews: { [model]: reviews } } : {}), ...(keys.length ? { confirmed: { [model]: keys } } : {}) });
         write(path.join(dir, "key"), seal(key, folder, "key", docKey)); // last: only now does the document exist
         log(`store_saved bytes=${bytes}`);
       });
@@ -330,13 +335,18 @@ export function createStore(base: string, keeper: Keeper, log: (line: string) =>
 
     // The user's confirms (P-052), added to those already there, beside the result and never inside it. Never creates a
     // document or a model result: false when there is nothing to add to.
-    addConfirmed(docId: string, modelId: string | null, keys: string[]): boolean {
+    addConfirmed(docId: string, modelId: string | null, keys: string[], reviews?: Reviews): boolean {
       return guard("store_confirmed", "save_failed", () => {
         const d = find(docId);
         const model = modelId ?? "none";
         if (!d || !d.doc.results[model]) return false;
-        const merged = [...new Set([...(d.doc.confirmed?.[model] ?? []), ...keys.filter((k) => CONFIRM_KEY.test(k))])];
-        if (JSON.stringify(merged) === JSON.stringify(d.doc.confirmed?.[model] ?? [])) return true;
+        if (reviews) {
+          const sentences = d.doc.results[model]!.result.sentences;
+          if (Object.values(reviews).some(r => r.state === "corrected" && !Object.hasOwn(sentences, r.sid))) return false;
+          (d.doc.reviews ??= {})[model] = reviews;
+        }
+        const merged = reviews ? keys : [...new Set([...(d.doc.confirmed?.[model] ?? []), ...keys.filter((k) => CONFIRM_KEY.test(k))])];
+        if (!reviews && JSON.stringify(merged) === JSON.stringify(d.doc.confirmed?.[model] ?? [])) return true;
         (d.doc.confirmed ??= {})[model] = merged;
         log(`store_saved bytes=${writeRecord(d.folder, d.docKey, d.doc)}`);
         return true;

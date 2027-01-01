@@ -7,6 +7,8 @@ export type Check = { name: string; passed: boolean }; // the pipeline's stored 
 // datetime is "YYYY-MM-DD" or "YYYY-MM-DDTHH:MM:00+09:00". kind is the label's code (bid_in_person, electronic, ...).
 export type Polarity = "requirement" | "disqualification";
 export type Item = {
+  reviewKey?: string;
+  review?: "confirmed" | "corrected" | "rejected";
   text_ja: string | null;
   text_en: string | null;
   citations: string[];
@@ -15,6 +17,7 @@ export type Item = {
   polarity?: Polarity | null;
 };
 export type Field = {
+  review?: "confirmed" | "corrected" | "rejected";
   field: string;
   status: "present" | "absent" | "see_other_document";
   value_en: string | null;
@@ -28,6 +31,7 @@ export type Field = {
 };
 export type AbsentReason = "timeout" | "truncated" | "request_failed" | "all_rejected" | "completed_empty";
 export type Fixture = {
+  reviews?: import("../electron/reviews").Reviews;
   doc_id: string;
   pdf: string;
   format?: "pdf" | "html"; // absent means pdf

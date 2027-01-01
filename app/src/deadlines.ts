@@ -54,6 +54,7 @@ export type DeadlineRow = {
   sid: string | null; // the cited sentence the click opens; null when none is in the export
   page: number | null;
   state: State; // this event's state (P-052). The checks are stored per field, so it is the deadlines field's state; the user's confirm is per event (the export dialog)
+  review?: Field["review"];
   confirmed: boolean; // the user confirmed this event (kept with the document, P-052)
   mode: string; // modeLabel of the kind
   source: string | null; // the full cited sentence the click opens, for the confirm dialog
@@ -93,7 +94,7 @@ export function deadlineRows(fx: Fixture, state: (f: Field) => State, formatWhen
     // The sentence that holds the date text opens first (a heading like 公募期間 may be cited before it).
     const sid = order(i.citations, ja, fx.sentences).find((id) => id in fx.sentences) ?? null;
     return {
-      key: `d${n}`,
+      key: i.reviewKey?.split(":")[1] ?? `d${n}`,
       kind: kindLabel(i.kind),
       when: when ? (i.datetime?.includes("T") ? `${when} JST` : when) : null,
       iso: when ? (i.datetime ?? null) : null,
@@ -101,8 +102,9 @@ export function deadlineRows(fx: Fixture, state: (f: Field) => State, formatWhen
       ja,
       sid,
       page: sid ? (fx.sentences[sid]?.page || null) : null, // HTML sentences have page 0: no page
-      state: st,
-      confirmed: confirmed.has(eventKey(`d${n}`)),
+      state: i.review ? "verified" : st,
+      review: i.review,
+      confirmed: !!i.review || confirmed.has(i.reviewKey ?? eventKey(`d${n}`)),
       mode: modeLabel(i.kind),
       source: sid ? (fx.sentences[sid]?.text_orig ?? null) : null,
     };

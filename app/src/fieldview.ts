@@ -87,6 +87,7 @@ function normalizedAnswer(f: Field): string | null {
  * Issuer: the official name by code (no label) or the Japanese value (D-91). Never the whole sentence's English.
  */
 export function scalarAnswer(f: Field, tr: Items | null = null): En | null {
+  if (f.review === "corrected" && f.value_en) return { text: f.value_en, mt: false };
   if (f.items.length) return null;
   const ja = f.value_ja?.trim();
   if (f.field === "title" && ja) {
@@ -112,7 +113,7 @@ export function worthShowing(answer: string, fieldLabel: string, sentenceEn: str
 
 /** A list item's English: its text_en, else the English of its cited sentences, once all of them have it (an item can span two, and half a condition would mislead). */
 export function itemEn(i: Item, tr: Items | null): En | null {
-  if (i.text_en) return { text: i.text_en, mt: true };
+  if (i.text_en) return { text: i.text_en, mt: i.review !== "corrected" };
   const got = tr ? i.citations.flatMap((id) => tr[id] ?? []) : [];
   if (!got.length || got.length < i.citations.length) return null;
   const all: Tr = { en: got.map((t) => t.en).join(" "), numbers_match: got.every((t) => t.numbers_match), protected_lost: got.some((t) => t.protected_lost) };

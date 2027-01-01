@@ -34,6 +34,7 @@ export const REASON_TEXT: Record<AbsentReason, string> = {
 };
 // Why a field has no answer, or that the model wrote it and nobody confirmed it. Shown on the card and in the CSV.
 export function noteOf(f: Field, confirmed?: ReadonlySet<string>): string | null {
+  if (f.review) return null;
   if (f.status === "absent") return f.absent_reason ? (REASON_TEXT[f.absent_reason] ?? null) : null;
   if (!isModelWritten(f)) return null;
   return confirmed?.has(f.field) ? "Written by the local model. You confirmed it." : "Written by the local model. Not confirmed yet.";
@@ -59,6 +60,7 @@ const REVIEW = new Set(["heading_cue", "two_offices"]);
 // A list answer the model wrote (isModelWritten) is never "verified" until the user confirms it (P-052): `confirmed` holds
 // the field ids the user confirmed. Rules answers and results saved before this existed have no source and are unchanged.
 export function stateOf(f: Field, sentences: Fixture["sentences"], confirmed?: ReadonlySet<string>): State {
+  if (f.review && f.status === "present") return "verified";
   if (f.status === "absent") return f.absent_reason && UNFINISHED.has(f.absent_reason) ? "unfinished" : "not_found";
   if (f.status === "see_other_document") return "other_document";
   const ids = [...f.citations, ...f.items.flatMap((i) => i.citations)];

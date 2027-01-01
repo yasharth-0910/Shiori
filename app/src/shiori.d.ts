@@ -102,7 +102,7 @@ declare global {
       downloadOcr(): Promise<void>;
       // The user's confirms of one result (P-052): field ids and "deadlines:dN" events. Saved beside the stored answer, which is
       // not edited; true when they are on disk (saving is on and the document is saved).
-      saveConfirmed(docId: string, modelId: string | null, keys: string[]): Promise<boolean>;
+      saveConfirmed(docId: string, modelId: string | null, keys: string[], reviews?: import("../electron/reviews").Reviews): Promise<boolean>;
       retryDocument(docId: string, field?: string): Promise<boolean>;
     };
   }

@@ -1,3 +1,4 @@
+import { badges } from "./review";
 import { deadlineRows } from "./deadlines";
 import { valueFirst } from "./fieldview";
 import { noteOf, STATE_TEXT, STATE_TIP, stateOf } from "./status";
@@ -15,7 +16,7 @@ export function DeadlinesPanel({ fx, onCite, confirmed, onRetry, retrying }: { f
     return (
       <div className="list">
         <p className="empty">
-          {st === "unfinished" ? "Shiori couldn't finish checking for deadlines." : "No deadlines were found in this document. Check the notice or bid instructions."}
+          {f?.review ? "No deadlines remain after review." : st === "unfinished" ? "Shiori couldn't finish checking for deadlines." : "No deadlines were found in this document. Check the notice or bid instructions."}
           {(st === "other_document" || st === "unfinished") && <> <span className={`pill pill-${st}`} title={STATE_TIP[st]}>{STATE_TEXT[st]}</span></>}
         </p>
         {f && noteOf(f) && <p className="meta">{noteOf(f)}</p>}
@@ -30,7 +31,7 @@ export function DeadlinesPanel({ fx, onCite, confirmed, onRetry, retrying }: { f
           <li key={r.key}>
             <button className="dlrow" data-sid={r.sid ?? undefined} disabled={!r.sid} onClick={() => r.sid && onCite(r.sid)} aria-label={`${r.kind}: show the source${r.page ? ` on page ${r.page}` : ""}`}>
               <span className="dlkind">{r.kind}</span>
-              <span className={`pill pill-${r.state}`} title={STATE_TIP[r.state]}>{STATE_TEXT[r.state]}</span>
+              <span className={`pill pill-${r.state}`} title={r.review ? undefined : STATE_TIP[r.state]}>{r.review ? badges[r.review] : STATE_TEXT[r.state]}</span>
               {r.confirmed && r.state === "needs_review" && <span className="pill pill-verified" title="You confirmed this event">Confirmed</span>}
               <span className="dlwhen">{r.when ?? "No date stored"}</span>
               {r.local && <span className="dllocal">({r.local})</span>}

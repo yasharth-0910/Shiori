@@ -16,6 +16,8 @@ export type Find = { q: string; step: number };
 const fold = (s: string) => s.normalize("NFKC").toLowerCase();
 
 export function PdfView(props: {
+  choices?: Record<string, Sentence>;
+  pick?: (id: string) => void;
   url: string;
   active: Sentence | null;
   find: Find | null;
@@ -204,6 +206,10 @@ export function PdfView(props: {
             {hits.flatMap((h, hi) =>
               h.page === p.n ? h.boxes.map((b, i) => <div key={`${hi}-${i}`} className={`hit${hi === hitNo ? " cur" : ""}`} style={box(b)} />) : [],
             )}
+            {props.choices && Object.entries(props.choices).map(([id, s]) =>
+              s.boxes.filter(b => b.page === p.n).map((b,i) =>
+                <button className="pickSentence" key={id + ":" + i} aria-label={s.text_orig} title={s.text_orig}
+                  style={box(b.bbox)} onClick={() => props.pick?.(id)} />))}
             {active?.boxes.filter((b) => b.page === p.n).map((b, i) => <div key={i} className="hl" style={box(b.bbox)} />)}
           </div>
         ))}

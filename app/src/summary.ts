@@ -119,8 +119,8 @@ export function bidDeadline(fx: Fixture, state: (f: Field) => State, today = new
 // The field itself when it is Source checked; for deadlines that are not, only the events the user confirmed (null when none).
 function withConfirmedItems(f: Field, st: State, confirmed: ReadonlySet<string>): Field | null {
   if (st === "verified") return f;
-  if (f.field !== "deadlines" || f.status !== "present") return null;
-  const items = f.items.filter((_, n) => confirmed.has(eventKey(`d${n}`)));
+  if (f.status !== "present") return null;
+  const items = f.items.filter((i, n) => i.review || (f.field === "deadlines" && confirmed.has(i.reviewKey ?? eventKey(`d${n}`))));
   return items.length ? { ...f, items } : null;
 }
 

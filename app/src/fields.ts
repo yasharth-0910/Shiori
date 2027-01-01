@@ -36,7 +36,7 @@ export const STATES: State[] = ["verified", "needs_review", "unfinished", "not_f
 
 export function countStates(fx: Fixture, confirmed: ReadonlySet<string> = new Set(fx.confirmed)): Record<State, number> {
   const out: Record<State, number> = { verified: 0, needs_review: 0, unfinished: 0, not_found: 0, other_document: 0 };
-  for (const f of fx.fields) if (!notApplicable(f, fx.doc_type)) out[stateOf(f, fx.sentences, confirmed)]++;
+  for (const f of fx.fields) if (f.review || !notApplicable(f, fx.doc_type)) out[stateOf(f, fx.sentences, confirmed)]++;
   return out;
 }
 
